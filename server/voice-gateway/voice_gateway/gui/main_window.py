@@ -16,6 +16,7 @@ import httpx
 
 from ..config import Settings
 from ..device_store import DeviceStore, atomic_write_json
+from .autostart import start_everything
 from .devices_panel import DeniedPanel, DevicesPanel
 from .process_runner import ManagedProcess, split_command
 from .vieneu_controls import VieneuControls
@@ -25,7 +26,7 @@ MAX_LOG_LINES = 1000
 
 
 class MainWindow:
-    def __init__(self, root: tk.Tk, settings: Settings, start_vieneu: bool = False):
+    def __init__(self, root: tk.Tk, settings: Settings, autostart: bool = False):
         self.root = root
         self.settings = settings
         self.gui_settings_path = settings.data_dir / "gui-settings.json"
@@ -49,8 +50,8 @@ class MainWindow:
         tabs.add(self.denied, text="Bị từ chối")
         tabs.add(self.log, text="Log")
 
-        if start_vieneu:
-            self.vieneu.autostart(self._vieneu_health() == 200)
+        if autostart:
+            start_everything(self)
         threading.Thread(target=self._poll_vieneu, daemon=True).start()
         self._tick()
 
@@ -122,7 +123,7 @@ class MainWindow:
 
     # -- polling ---------------------------------------------------------------------------
 
-    def _vieneu_health(self, timeout: float = 1.0) -> int | None:
+    def vieneu_health(self, timeout: float = 1.0) -> int | None:
         """Status code of VieNeu's /health, or None when nothing answers."""
         try:
             return self._get_vieneu_health(timeout).status_code

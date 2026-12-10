@@ -1,4 +1,4 @@
-"""Run with: uv run python -m voice_gateway.gui [--start-vieneu]"""
+"""Run with: uv run python -m voice_gateway.gui [--autostart]"""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ def main() -> None:
         messagebox.showerror("Cấu hình sai", str(e))
         return
     settings.data_dir.mkdir(parents=True, exist_ok=True)
-    MainWindow(root, settings, start_vieneu="--start-vieneu" in sys.argv[1:])
+    MainWindow(root, settings, autostart="--autostart" in sys.argv[1:])
     root.mainloop()
 
 
