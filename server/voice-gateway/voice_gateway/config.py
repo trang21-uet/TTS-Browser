@@ -1,0 +1,56 @@
+"""Gateway settings, read once from environment variables."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+
+def _env_float(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    try:
+        return float(raw)
+    except ValueError as e:
+        raise RuntimeError(f"{name} must be a number") from e
+
+
+@dataclass(frozen=True)
+class Settings:
+    token: str
+    vieneu_url: str
+    vieneu_api_key: str
+    data_dir: Path
+    ytdlp_bin: str
+    ffmpeg_bin: str
+    # Seconds of audio fetched when the caller gives no start: the sample is picked inside it.
+    search_window: float
+    download_timeout: float
+    enroll_timeout: float
+    speech_timeout: float
+
+    @property
+    def voices_dir(self) -> Path:
+        return self.data_dir / "voices"
+
+
+def load_settings() -> Settings:
+    token = os.environ.get("GATEWAY_TOKEN", "")
+    if len(token) < 16:
+        # The gateway is reachable from the phone: an empty or short token is an open door.
+        raise RuntimeError("GATEWAY_TOKEN must be set (at least 16 characters)")
+    default_data = Path(__file__).resolve().parent.parent / "data"
+    return Settings(
+        token=token,
+        vieneu_url=os.environ.get("VIENEU_URL", "http://127.0.0.1:8000").rstrip("/"),
+        vieneu_api_key=os.environ.get("VIENEU_API_KEY", ""),
+        data_dir=Path(os.environ.get("GATEWAY_DATA_DIR", str(default_data))),
+        ytdlp_bin=os.environ.get("YTDLP_BIN", "yt-dlp"),
+        ffmpeg_bin=os.environ.get("FFMPEG_BIN", "ffmpeg"),
+        search_window=_env_float("SAMPLE_SEARCH_WINDOW", 45.0),
+        download_timeout=_env_float("DOWNLOAD_TIMEOUT", 120.0),
+        enroll_timeout=_env_float("ENROLL_TIMEOUT", 90.0),
+        speech_timeout=_env_float("SPEECH_TIMEOUT", 60.0),
+    )
