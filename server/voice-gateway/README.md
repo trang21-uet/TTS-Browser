@@ -17,7 +17,9 @@ uv run python -m voice_gateway      # mặc định 127.0.0.1:8100
 
 ## Cửa sổ quản lý
 
-`uv run python -m voice_gateway.gui` mở cửa sổ Tkinter:
+Double-click `open-voice-gateway-manager.cmd` (có thể tạo shortcut ra Desktop), hoặc chạy `uv run python -m voice_gateway.gui`. File `.cmd` mở cửa sổ bằng `uvw` + `pythonw`, không để lại cửa sổ dòng lệnh; lỗi khi khởi động vì thế cũng không hiện ra, nếu cửa sổ không mở thì chạy lệnh `uv run` để xem lỗi.
+
+Cửa sổ Tkinter gồm:
 
 - **Gateway: Bật/Tắt** chạy gateway như một tiến trình con. Đóng cửa sổ thì gateway dừng theo.
 - **cloudflared: Bật/Tắt** chạy lệnh trong ô bên cạnh (mặc định quick tunnel `cloudflared tunnel --url http://127.0.0.1:8100`, URL `trycloudflare.com` hiện trong tab Log và đổi mỗi lần bật; muốn địa chỉ cố định thì dùng named tunnel, xem [docs/voice-clone-server.md](../../docs/voice-clone-server.md#kết-nối-từ-app-v090)). Lệnh được nhớ trong `data/gui-settings.json`.
