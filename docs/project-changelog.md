@@ -2,6 +2,12 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.8.1] - 2026-12-11
+
+### Changed
+
+- Nội bộ: tách vòng tiền tải và playlist ExoPlayer của Edge thành engine phát theo câu dùng chung, chuẩn bị cho nguồn giọng mới. Hành vi Edge không đổi.
+
 ## [0.8.0] - 2026-11-22
 
 ### Added
