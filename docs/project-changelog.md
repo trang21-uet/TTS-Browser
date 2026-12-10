@@ -2,6 +2,12 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.9.2] - 2026-12-11
+
+### Changed
+
+- VieNeu dùng địa chỉ máy chủ cố định `tts-server.crysp.online` (cloudflared named tunnel): **Cài đặt** không còn ô nhập địa chỉ, chỉ cần nhập token rồi bấm **Lưu và kiểm tra kết nối**.
+
 ## [0.9.1] - 2026-12-11
 
 ### Changed

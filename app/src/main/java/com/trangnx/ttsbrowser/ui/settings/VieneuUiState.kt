@@ -8,7 +8,6 @@ import com.trangnx.ttsbrowser.tts.vieneu.VieneuVoice
 import java.io.InterruptedIOException
 import java.net.ConnectException
 import java.net.UnknownHostException
-import java.net.UnknownServiceException
 import javax.net.ssl.SSLException
 
 /** A message for the user: a string resource, or the gateway's own (already Vietnamese) text. */
@@ -38,8 +37,6 @@ sealed interface CloneState {
 /** What went wrong talking to the gateway, in words the user can act on. */
 internal fun vieneuMessage(error: Throwable): VieneuMessage = when (error) {
     is VieneuException -> VieneuMessage(R.string.vieneu_error_server, error.message)
-    // Android blocks plain http in release builds.
-    is UnknownServiceException -> VieneuMessage(R.string.vieneu_error_cleartext)
     is InterruptedIOException -> VieneuMessage(R.string.vieneu_error_timeout)
     is UnknownHostException, is ConnectException -> VieneuMessage(R.string.vieneu_error_unreachable)
     is SSLException -> VieneuMessage(R.string.vieneu_error_tls)

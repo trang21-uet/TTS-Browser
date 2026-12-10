@@ -256,19 +256,19 @@ Lưu ý khi thử bằng `curl` trên Git Bash: chuỗi tiếng Việt truyền 
 
 ## Kết nối từ app (v0.9.0)
 
+Từ 0.9.2, địa chỉ gateway được **cố định lúc build** (`VIENEU_GATEWAY_URL` trong `app/build.gradle.kts`, hiện là `https://tts-server.crysp.online/`); app không có ô nhập địa chỉ, chỉ nhập token. Đổi địa chỉ thì sửa dòng đó và build lại.
+
 Trong app: **Cài đặt → Nguồn giọng → VieNeu (máy chủ riêng)**.
 
 1. Trên PC, mở cửa sổ quản lý gateway, tab **Thiết bị → Thêm thiết bị**, sao chép token (chỉ hiện một lần).
-2. Đưa gateway ra điện thoại bằng cloudflared (bấm **cloudflared: Bật** trong cửa sổ quản lý; lệnh sửa được trong ô bên cạnh). Chọn một trong hai:
-   - **Quick tunnel** (mặc định, không cần tài khoản): lệnh `cloudflared tunnel --url http://127.0.0.1:8100`. Địa chỉ `https://….trycloudflare.com` hiện trong tab **Log** và **đổi mỗi lần bật**, nên phải nhập lại trong app. Hợp để thử.
-   - **Named tunnel** (địa chỉ cố định, cần tài khoản Cloudflare và một tên miền đã đưa vào Cloudflare). Làm một lần:
-     ```powershell
-     cloudflared tunnel login
-     cloudflared tunnel create tts-gateway
-     cloudflared tunnel route dns tts-gateway tts.<tên-miền>
-     ```
-     rồi đổi lệnh trong cửa sổ quản lý thành `cloudflared tunnel run --url http://127.0.0.1:8100 tts-gateway`. Địa chỉ là `https://tts.<tên-miền>`.
-3. Trong app nhập địa chỉ và token, bấm **Lưu và kiểm tra kết nối**. Thành công thì hiện backend của VieNeu và danh sách giọng.
+2. Đưa gateway ra điện thoại bằng một **named tunnel** của cloudflared trỏ tới đúng tên miền đã build vào app. Làm một lần (cần tài khoản Cloudflare quản lý tên miền đó):
+   ```powershell
+   cloudflared tunnel login
+   cloudflared tunnel create tts-gateway
+   cloudflared tunnel route dns tts-gateway tts-server.crysp.online
+   ```
+   rồi đặt lệnh trong ô cloudflared của cửa sổ quản lý thành `cloudflared tunnel run --url http://127.0.0.1:8100 tts-gateway` và bấm **cloudflared: Bật**. Quick tunnel (`trycloudflare.com`) đổi địa chỉ mỗi lần bật nên không dùng được với app.
+3. Trong app nhập token, bấm **Lưu và kiểm tra kết nối**. Thành công thì hiện backend của VieNeu và danh sách giọng.
 4. Chọn giọng, hoặc **Thêm giọng từ YouTube**: dán link, đặt tên, nhập mốc bắt đầu nếu video có nhạc nền, đánh dấu xác nhận có quyền dùng giọng. Nghe thử; chưa ưng thì **Thử mốc khác**.
 
 Cách app dùng gateway:
@@ -277,21 +277,20 @@ Cách app dùng gateway:
 - Tốc độ và cao độ do ExoPlayer áp lúc phát (VieNeu bỏ qua `speed`), nên đổi tốc độ không phải sinh lại audio.
 - Token lưu trong DataStore riêng của app (`vieneu_credentials`), không nằm trong bản sao lưu Android.
 - Tunnel mở gateway ra Internet: ai biết địa chỉ cũng gọi tới được, chỉ token theo thiết bị và giới hạn request chặn lại. Cloudflare giải mã TLS ở biên, nên văn bản câu đang đọc và token đi qua hạ tầng của Cloudflare.
-- Bản release chỉ kết nối HTTPS. Build debug cho phép http tới `127.0.0.1` để thử bằng `adb reverse tcp:8100 tcp:8100` khi điện thoại cắm cáp vào PC.
-- Gateway không trả lời (PC tắt/ngủ, gateway hoặc cloudflared chưa chạy, địa chỉ quick tunnel đã đổi) → app chuyển sang **giọng hệ thống** và thông báo một lần. Không bao giờ chuyển sang Edge.
+- App chỉ kết nối HTTPS (không có cấu hình cleartext, kể cả bản debug).
+- Gateway không trả lời (PC tắt/ngủ, gateway hoặc cloudflared chưa chạy) → app chuyển sang **giọng hệ thống** và thông báo một lần. Không bao giờ chuyển sang Edge.
 
 ## Xử lý lỗi thường gặp
 
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
-| App báo "Không kết nối được máy chủ" | PC tắt/ngủ, gateway hoặc cloudflared chưa bật, quick tunnel đã đổi địa chỉ | Bật PC, VieNeu, gateway, cloudflared; nếu dùng quick tunnel, lấy địa chỉ mới trong tab Log và nhập lại trong app |
+| App báo "Không kết nối được máy chủ" | PC tắt/ngủ, gateway hoặc cloudflared chưa bật, lệnh cloudflared đang là quick tunnel thay vì named tunnel | Bật PC, VieNeu, gateway, cloudflared; kiểm tra ô lệnh cloudflared là `tunnel run … tts-gateway` |
 | 502 / 530 từ Cloudflare | Tunnel chạy nhưng gateway tắt, hoặc cloudflared đã tắt | Bật gateway; xem tab Log của cloudflared |
 | 524 khi clone giọng | Cloudflare cắt request không trả lời sau khoảng 100 s | Nhập mốc bắt đầu để gateway chỉ tải đoạn ngắn |
 | 401 / app báo lỗi token | Token sai hoặc đã đổi/xóa trong cửa sổ quản lý | Tạo token mới cho thiết bị và nhập lại trong app |
 | 403 `device_disabled` / `ip_not_allowed` | Thiết bị bị khóa, hoặc IP điện thoại ngoài danh sách cho phép | Mở khóa, hoặc để trống ô IP được phép (IP đổi theo wifi/4G) |
 | 429 `rate_limited` | Quá `RATE_LIMIT_PER_MINUTE` request/phút | Tăng biến này (tiền tải 6 câu tốn nhiều request khi tua liên tục) |
 | 503 `vieneu_offline` | Gateway chạy nhưng VieNeu chưa sẵn sàng (nạp model mất khoảng 20 s) | Chờ VieNeu in dòng sẵn sàng, xem `/health` của VieNeu |
-| "Bản này chỉ kết nối qua https" | Nhập địa chỉ `http://` trên bản release | Dùng địa chỉ `https://` của tunnel |
 | 422 `sample_no_pauses` khi clone | Video có nhạc nền liên tục, không tìm được chỗ ngắt | Nhập mốc bắt đầu của một đoạn chỉ có giọng nói |
 | 502 `download_failed` | Link sai, video riêng tư hoặc yt-dlp cũ | Kiểm tra link; cập nhật `yt-dlp` |
 | Giọng clone mất sau khi khởi động lại VieNeu | VieNeu chỉ giữ giọng clone trong RAM | Không cần làm gì: gateway tự clone lại từ `data/voices/` |

@@ -34,9 +34,9 @@ class VieneuSettingsViewModel internal constructor(
     private var voicesJob: Job? = null
     private var cloneJob: Job? = null
 
-    /** Saves the address and token, then checks them against the gateway's /health. */
-    fun saveAndCheck(baseUrl: String, token: String) {
-        val server = VieneuServer(baseUrl.trim(), token.trim())
+    /** Saves the token, then checks it against the gateway's /health. */
+    fun saveAndCheck(token: String) {
+        val server = VieneuServer(token = token.trim())
         val client = clientFor(server)
         if (client == null) {
             _connection.value = ConnectionState.Failed(VieneuMessage(R.string.vieneu_error_url))
@@ -45,7 +45,7 @@ class VieneuSettingsViewModel internal constructor(
         _connection.value = ConnectionState.Checking
         viewModelScope.launch {
             try {
-                repository.setVieneuServer(server)
+                repository.setVieneuToken(server.token)
                 _connection.value = ConnectionState.Connected(client.health())
                 loadVoices(client)
             } catch (e: CancellationException) {
@@ -56,7 +56,7 @@ class VieneuSettingsViewModel internal constructor(
         }
     }
 
-    /** Lists the voices of the saved server; does nothing until an address is saved. */
+    /** Lists the gateway's voices with the saved token. */
     fun refreshVoices() {
         viewModelScope.launch { savedClient()?.let(::loadVoices) }
     }

@@ -2,6 +2,7 @@ package com.trangnx.ttsbrowser.data.settings
 
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.mutablePreferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -52,13 +53,14 @@ class SpeechPreferencesTest {
     }
 
     @Test
-    fun `VieNeu keeps its own speed, server and voice, with the token from the credentials store`() {
+    fun `VieNeu keeps its own speed and voice, uses the fixed gateway and the token from the credentials store`() {
         val prefs = mutablePreferencesOf(
             SpeechPreferences.ENGINE to SpeechEngine.VieNeu.name,
             SpeechPreferences.EDGE_RATE to 2.3f,
             SpeechPreferences.VIENEU_RATE to 1.4f,
             SpeechPreferences.VIENEU_PITCH to 0.9f,
-            SpeechPreferences.VIENEU_BASE_URL to "https://tts.example.com",
+            // The address field of 0.9.0/0.9.1 is gone: an old stored address is ignored.
+            stringPreferencesKey("vieneuBaseUrl") to "https://old.example.com",
             SpeechPreferences.VIENEU_VOICE to "  Giọng của tôi  ",
             // A token left in the main store (never written there) is ignored.
             SpeechPreferences.VIENEU_TOKEN to "wrong-store",
@@ -67,7 +69,7 @@ class SpeechPreferencesTest {
         assertEquals(
             SpeechSettings(
                 engine = SpeechEngine.VieNeu,
-                vieneuServer = VieneuServer("https://tts.example.com", "secret"),
+                vieneuServer = VieneuServer(VieneuServer.GATEWAY_URL, "secret"),
                 vieneuVoice = "Giọng của tôi",
                 rate = 1.4f,
                 pitch = 0.9f,

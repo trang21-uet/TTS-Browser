@@ -112,7 +112,7 @@ Không có pause/resume trong interface: player pause = `stop()` + nhớ index, 
 - `SettingsViewModel` đọc `speechSettings` bằng lifecycle state; UI chọn System/Edge, hai giọng Việt, tốc độ 0.5–3.0 và cao độ 0.5–2.0. Slider chỉ lưu khi nhả tay để tránh đọc lại câu liên tục; lỗi lưu hiện snackbar.
 - `readerSettings.rate` phản ánh engine được chọn; tốc độ trong sheet reader và Settings cùng một nguồn dữ liệu. `rate` cũ được giữ cho system, Edge có tốc độ riêng. Giá trị không hữu hạn/không hợp lệ được đưa về mặc định hoặc giới hạn an toàn.
 - Chỉ khi bật Edge mới gửi các câu đang đọc/tiền tải tới Microsoft. UI giải thích yêu cầu mạng và dữ liệu gửi đi; system là mặc định.
-- VieNeu (v0.9.0): nguồn giọng "VieNeu (máy chủ riêng)". Khi chọn, Settings hiện ô địa chỉ gateway + token, nút "Lưu và kiểm tra kết nối" (`GET /health`), danh sách giọng (`GET /v1/voices`, giọng clone có nhãn), và hộp thoại "Thêm giọng từ YouTube" (link, tên, mốc bắt đầu tùy chọn, checkbox xác nhận có quyền dùng giọng; kết quả có "Nghe thử", "Thử mốc khác", "Dùng giọng này"). `AppContainer` thay engine khi đổi engine, giọng Edge, URL, token hoặc giọng VieNeu (`engineIdentity()`).
+- VieNeu (v0.9.0): nguồn giọng "VieNeu (máy chủ riêng)". Khi chọn, Settings hiện địa chỉ gateway (cố định lúc build bằng `BuildConfig.VIENEU_GATEWAY_URL`, từ 0.9.2) + ô token, nút "Lưu và kiểm tra kết nối" (`GET /health`), danh sách giọng (`GET /v1/voices`, giọng clone có nhãn), và hộp thoại "Thêm giọng từ YouTube" (link, tên, mốc bắt đầu tùy chọn, checkbox xác nhận có quyền dùng giọng; kết quả có "Nghe thử", "Thử mốc khác", "Dùng giọng này"). `AppContainer` thay engine khi đổi engine, giọng Edge, token hoặc giọng VieNeu (`engineIdentity()`).
 
 ### Trích nội dung (Phase 3)
 - `assets/js/`: `Readability.js` (Mozilla 0.6.0, Apache-2.0), `extract-page.js`, `element-picker.js`.
@@ -145,7 +145,7 @@ Không có pause/resume trong interface: player pause = `stop()` + nhớ index, 
 
 Schema Room export ra `app/schemas/` (Room Gradle plugin); thêm bảng ở phase sau bằng AutoMigration. Phase 2 có `history`, `bookmark` (v1); Phase 3 thêm `site_rule` (v2); Phase 6 thêm `book`, `progress` (v3). Bảng `chapter` (cache nội dung) và `book.coverUrl`/`currentChapterUrl` chưa làm: chưa có đọc offline, vị trí nằm ở `progress`.
 
-DataStore: `engine`, `edgeVoice`, `rate` (system, giữ key cũ), `edgeRate`, `systemPitch`, `edgePitch`, `vieneuBaseUrl`, `vieneuVoice`, `vieneuRate`, `vieneuPitch`, `fontSize`, `readerTheme`. Token VieNeu (`vieneuToken`) nằm ở DataStore riêng `vieneu_credentials`, bị loại khỏi sao lưu đám mây và chuyển máy (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`). Khóa cũ giữ nguyên, nâng cấp không mất cài đặt. `systemVoice` chưa có lựa chọn riêng; hẹn giờ không có mặc định lưu.
+DataStore: `engine`, `edgeVoice`, `rate` (system, giữ key cũ), `edgeRate`, `systemPitch`, `edgePitch`, `vieneuVoice`, `vieneuRate`, `vieneuPitch`, `fontSize`, `readerTheme`. Token VieNeu (`vieneuToken`) nằm ở DataStore riêng `vieneu_credentials`, bị loại khỏi sao lưu đám mây và chuyển máy (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`). Khóa cũ giữ nguyên, nâng cấp không mất cài đặt; `vieneuBaseUrl` của 0.9.0/0.9.1 không còn được đọc. `systemVoice` chưa có lựa chọn riêng; hẹn giờ không có mặc định lưu.
 
 ## 6. Quyền & Manifest
 
@@ -153,7 +153,7 @@ DataStore: `engine`, `edgeVoice`, `rate` (system, giữ key cũ), `edgeRate`, `s
 - Phase 7: `WAKE_LOCK` cho ExoPlayer local wake mode. Sau: `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (Phase 8, sideload).
 - `<service android:name=".playback.PlaybackService" android:foregroundServiceType="mediaPlayback" android:exported="true">` với intent-filter `androidx.media3.session.MediaSessionService`.
 - `<queries>` intent `android.intent.action.TTS_SERVICE` để liệt kê engine TTS (Android 11+).
-- v0.9.0: `dataExtractionRules`/`fullBackupContent` loại token VieNeu khỏi backup. Bản release không cho cleartext (mặc định Android); chỉ build debug (`src/debug`) có `network_security_config` cho phép http tới `127.0.0.1`/`localhost` (dùng với `adb reverse tcp:8100 tcp:8100`). Build debug có `applicationIdSuffix = ".debug"` để cài song song bản release.
+- v0.9.0: `dataExtractionRules`/`fullBackupContent` loại token VieNeu khỏi backup. Không cho cleartext (mặc định Android), kể cả bản debug. Build debug có `applicationIdSuffix = ".debug"` để cài song song bản release.
 
 ## 7. Bảo mật
 
@@ -161,7 +161,7 @@ DataStore: `engine`, `edgeVoice`, `rate` (system, giữ key cũ), `edgeRate`, `s
 - Không cho phép `file://` access, tắt `allowUniversalAccessFromFileURLs`.
 - Không lưu cookie/mật khẩu ngoài cơ chế mặc định của WebView.
 - Edge chỉ nhận văn bản câu và thông số giọng khi được bật; không gửi URL trang/cookie WebView, không ghi log văn bản. Audio cache chỉ trong RAM, bị xóa khi release engine.
-- VieNeu: văn bản câu chỉ gửi tới địa chỉ gateway người dùng nhập, và chỉ khi chọn VieNeu. Token gửi trong header `Authorization: Bearer`, lưu trong bộ nhớ riêng của app, không vào backup, `VieneuServer.toString()` che token. Gateway cấp token theo thiết bị (lưu hash), bind loopback, ra điện thoại qua cloudflared tunnel (HTTPS; mở ra Internet nên chỉ token và giới hạn request bảo vệ; Cloudflare giải mã TLS ở biên nên thấy văn bản câu và token); chi tiết ở [voice-clone-server.md](voice-clone-server.md). Clone giọng bắt buộc xác nhận quyền dùng giọng (`consent`), gateway lưu cờ này cùng mẫu.
+- VieNeu: văn bản câu chỉ gửi tới địa chỉ gateway cố định của người dùng, và chỉ khi chọn VieNeu. Token gửi trong header `Authorization: Bearer`, lưu trong bộ nhớ riêng của app, không vào backup, `VieneuServer.toString()` che token. Gateway cấp token theo thiết bị (lưu hash), bind loopback, ra điện thoại qua cloudflared tunnel (HTTPS; mở ra Internet nên chỉ token và giới hạn request bảo vệ; Cloudflare giải mã TLS ở biên nên thấy văn bản câu và token); chi tiết ở [voice-clone-server.md](voice-clone-server.md). Clone giọng bắt buộc xác nhận quyền dùng giọng (`consent`), gateway lưu cờ này cùng mẫu.
 
 ## 8. Kiểm tra còn lại
 

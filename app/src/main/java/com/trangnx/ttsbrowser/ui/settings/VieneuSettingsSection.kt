@@ -32,7 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 
-/** Server address, token, voice list and cloning; shown only while VieNeu is the voice source. */
+/** Token, voice list and cloning; shown only while VieNeu is the voice source. */
 @Composable
 internal fun VieneuSettingsSection(
     settings: SpeechSettings,
@@ -81,18 +81,11 @@ internal fun VieneuSettingsSection(
 }
 
 @Composable
-private fun ServerFields(settings: SpeechSettings, enabled: Boolean, onSave: (String, String) -> Unit) {
-    var url by rememberSaveable(settings.vieneuServer.baseUrl) { mutableStateOf(settings.vieneuServer.baseUrl) }
+private fun ServerFields(settings: SpeechSettings, enabled: Boolean, onSave: (String) -> Unit) {
     var token by rememberSaveable(settings.vieneuServer.token) { mutableStateOf(settings.vieneuServer.token) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.settings_vieneu_server))
-        OutlinedTextField(
-            value = url, onValueChange = { url = it }, enabled = enabled, singleLine = true,
-            label = { Text(stringResource(R.string.vieneu_url_label)) },
-            placeholder = { Text(stringResource(R.string.vieneu_url_placeholder)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        StatusText(settings.vieneuServer.baseUrl.removePrefix("https://").trimEnd('/'))
         OutlinedTextField(
             value = token, onValueChange = { token = it }, enabled = enabled, singleLine = true,
             label = { Text(stringResource(R.string.vieneu_token_label)) },
@@ -100,7 +93,7 @@ private fun ServerFields(settings: SpeechSettings, enabled: Boolean, onSave: (St
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
-        Button(onClick = { onSave(url, token) }, enabled = enabled && url.isNotBlank()) {
+        Button(onClick = { onSave(token) }, enabled = enabled && token.isNotBlank()) {
             Text(stringResource(R.string.vieneu_check))
         }
     }

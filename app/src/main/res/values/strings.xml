@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="playback_edge_fallback">Edge TTS không khả dụng. Đang chuyển sang giọng hệ thống.</string>
-    <string name="playback_vieneu_fallback">Máy chủ VieNeu không phản hồi (PC tắt, đang ngủ hoặc chưa bật cloudflared). Đang chuyển sang giọng hệ thống.</string>
+    <string name="playback_vieneu_fallback">Máy chủ VieNeu không phản hồi (PC tắt, đang ngủ hoặc chưa bật gateway/cloudflared). Đang chuyển sang giọng hệ thống.</string>
     <string name="app_name">TTS Browser</string>
     <string name="nav_browser">Trình duyệt</string>
     <string name="nav_library">Thư viện</string>
@@ -138,22 +138,19 @@
     <string name="settings_edge_voice">Giọng tiếng Việt</string>
     <string name="settings_engine_vieneu">VieNeu (máy chủ riêng)</string>
     <string name="settings_vieneu_hint">Giọng clone chạy trên PC của bạn · Cần PC bật, gateway và cloudflared đang chạy</string>
-    <string name="settings_vieneu_privacy">Khi dùng VieNeu, các câu đang đọc và được tải trước chỉ được gửi tới máy chủ bạn nhập dưới đây, đi qua Cloudflare nếu bạn dùng cloudflared tunnel. Token được lưu trong bộ nhớ riêng của app và không nằm trong bản sao lưu. Nếu máy chủ không phản hồi, app chuyển sang TTS hệ thống, không chuyển sang Edge.</string>
+    <string name="settings_vieneu_privacy">Khi dùng VieNeu, các câu đang đọc và được tải trước chỉ được gửi tới máy chủ của bạn dưới đây, đi qua Cloudflare. Token được lưu trong bộ nhớ riêng của app và không nằm trong bản sao lưu. Nếu máy chủ không phản hồi, app chuyển sang TTS hệ thống, không chuyển sang Edge.</string>
     <string name="settings_vieneu_server">Máy chủ</string>
     <string name="settings_vieneu_voice">Giọng VieNeu</string>
-    <string name="vieneu_url_label">Địa chỉ gateway</string>
-    <string name="vieneu_url_placeholder">https://tts.ten-mien-cua-ban.com</string>
     <string name="vieneu_token_label">Token</string>
     <string name="vieneu_check">Lưu và kiểm tra kết nối</string>
     <string name="vieneu_connected">Đã kết nối · VieNeu chạy %1$s</string>
-    <string name="vieneu_voices_need_server">Nhập địa chỉ máy chủ và kiểm tra kết nối để xem danh sách giọng.</string>
+    <string name="vieneu_voices_need_server">Nhập token và kiểm tra kết nối để xem danh sách giọng.</string>
     <string name="vieneu_voices_refresh">Làm mới</string>
     <string name="vieneu_voice_cloned">Giọng clone</string>
-    <string name="vieneu_error_url">Địa chỉ không hợp lệ. Dùng địa chỉ https của cloudflared, dạng https://tts.ten-mien-cua-ban.com</string>
+    <string name="vieneu_error_url">Địa chỉ máy chủ trong bản cài này không hợp lệ</string>
     <string name="vieneu_error_server">Máy chủ báo lỗi</string>
-    <string name="vieneu_error_cleartext">Bản này chỉ kết nối qua https. Hãy dùng địa chỉ https của cloudflared tunnel.</string>
     <string name="vieneu_error_timeout">Máy chủ phản hồi quá lâu</string>
-    <string name="vieneu_error_unreachable">Không kết nối được máy chủ. Kiểm tra PC đã bật, gateway và cloudflared đang chạy. Nếu dùng tunnel tạm (trycloudflare.com), địa chỉ đổi mỗi lần bật: hãy nhập lại địa chỉ mới.</string>
+    <string name="vieneu_error_unreachable">Không kết nối được máy chủ. Kiểm tra PC đã bật, gateway và cloudflared đang chạy.</string>
     <string name="vieneu_error_tls">Lỗi chứng chỉ https của máy chủ</string>
     <string name="vieneu_error_generic">Không nói chuyện được với máy chủ</string>
     <string name="vieneu_clone_open">Thêm giọng từ YouTube</string>
