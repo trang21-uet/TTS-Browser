@@ -120,4 +120,16 @@ class VieneuTtsClientTest {
         assertEquals("/tts/health", server.takeRequest().url.encodedPath)
         assertEquals("/tts/voices/abc/sample", server.takeRequest().url.encodedPath)
     }
+
+    @Test fun `demo asks for the voice by query and returns the WAV`() = runBlocking {
+        val wav = ByteArray(64) { it.toByte() }
+        server.enqueue(MockResponse.Builder().addHeader("Content-Type", "audio/wav").body(Buffer().write(wav)).build())
+
+        assertArrayEquals(wav, client().demo("Giọng tôi & bạn"))
+
+        val request = server.takeRequest()
+        assertEquals("/v1/voices/demo", request.url.encodedPath)
+        assertEquals("Giọng tôi & bạn", request.url.queryParameter("voice"))
+        assertEquals("Bearer secret", request.headers["Authorization"])
+    }
 }

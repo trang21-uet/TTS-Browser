@@ -27,6 +27,13 @@ sealed interface VoiceListState {
     data class Failed(val message: VieneuMessage) : VoiceListState
 }
 
+/** The voice demo being fetched or played; one at a time. */
+sealed interface DemoState {
+    data object Idle : DemoState
+    data class Loading(val voice: String) : DemoState
+    data class Failed(val voice: String, val message: VieneuMessage) : DemoState
+}
+
 sealed interface CloneState {
     data object Editing : CloneState
     data object Working : CloneState

@@ -21,6 +21,7 @@ class FakeVieneu:
         self.enrolled: list[str] = []
         self.online = True
         self.reject_enroll: set[str] = set()
+        self.spoken: list[str] = []
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         if not self.online:
@@ -40,6 +41,7 @@ class FakeVieneu:
             return httpx.Response(200, json={"id": name, "name": name})
         if path == "/v1/audio/speech":
             voice = json.loads(request.read()).get("voice")
+            self.spoken.append(voice)
             if voice not in self.voices:
                 return httpx.Response(400, json={"error": {"message": f"unknown voice '{voice}'"}})
             return httpx.Response(200, stream=httpx.ByteStream(b"RIFF....WAVEdata"), headers={"content-type": "audio/wav"})
@@ -49,7 +51,8 @@ class FakeVieneu:
 def make_settings(tmp_path: Path) -> Settings:
     return Settings(token=TOKEN, vieneu_url="http://vieneu", vieneu_api_key="", data_dir=tmp_path,
                     ytdlp_bin="yt-dlp", ffmpeg_bin="ffmpeg", search_window=90.0,
-                    download_timeout=5.0, enroll_timeout=5.0, speech_timeout=5.0)
+                    download_timeout=5.0, enroll_timeout=5.0, speech_timeout=5.0,
+                    prepare_demos=False)
 
 
 @pytest.fixture

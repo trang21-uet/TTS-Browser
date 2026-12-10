@@ -7,7 +7,7 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Optional
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -20,6 +20,7 @@ from .device_store import DeviceStore
 from .errors import GatewayError, error_response, gateway_error_handler
 from .speech_proxy import proxy_speech
 from .vieneu_client import VieneuClient
+from .voice_demos import DemoStore
 from .voice_store import VoiceStore
 
 log = logging.getLogger("voice_gateway")
@@ -37,6 +38,7 @@ class FromYoutubeRequest(BaseModel):
 def create_app(settings: Settings | None = None, client: VieneuClient | None = None) -> FastAPI:
     settings = settings or load_settings()
     store = VoiceStore(settings.voices_dir)
+    demos = DemoStore(settings.demos_dir)
     client = client or VieneuClient(settings.vieneu_url, settings.vieneu_api_key,
                                     settings.enroll_timeout, settings.speech_timeout)
     clone_lock = asyncio.Lock()
@@ -53,6 +55,8 @@ def create_app(settings: Settings | None = None, client: VieneuClient | None = N
     async def _reenroll_on_start() -> None:
         try:
             await client.ensure_registered(store)
+            if settings.prepare_demos:
+                await demos.prepare_all(client, store)
         except GatewayError as e:
             log.info("stored voices not re-enrolled at start (%s); will retry on demand", e.code)
 
@@ -90,8 +94,12 @@ def create_app(settings: Settings | None = None, client: VieneuClient | None = N
             raise GatewayError(429, "clone_busy", "Đang clone một giọng khác, hãy đợi",
                                {"Retry-After": "10"})
         async with clone_lock:
-            return await clone_from_youtube(settings, store, client, url=req.url, name=req.name,
-                                            start_seconds=req.start_seconds, denoise=req.denoise)
+            result = await clone_from_youtube(settings, store, client, url=req.url, name=req.name,
+                                              start_seconds=req.start_seconds, denoise=req.denoise)
+        # Same name again replaces the sample, so the old demo no longer matches the voice.
+        demos.discard(result["voice"])
+        demos.schedule(client, store, result["voice"])
+        return result
 
     @app.get("/voices/{vid}/sample", dependencies=auth)
     async def sample(vid: str):
@@ -106,6 +114,13 @@ def create_app(settings: Settings | None = None, client: VieneuClient | None = N
         cloned = {v.name for v in store.all()}
         data = [{**v, "cloned": v.get("name") in cloned} for v in await client.voices()]
         return {"object": "list", "data": data}
+
+    @app.get("/v1/voices/demo", dependencies=auth)
+    async def demo(voice: str = Query(min_length=1, max_length=64)):
+        names = {v.get("name") for v in await client.voices()} | {v.name for v in store.all()}
+        if voice not in names:
+            raise GatewayError(404, "voice_not_found", "Không có giọng này")
+        return FileResponse(await demos.get(client, store, voice), media_type="audio/wav")
 
     @app.post("/v1/audio/speech", dependencies=auth)
     async def speech(request: Request):
