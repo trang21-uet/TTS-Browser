@@ -12,7 +12,7 @@ import pytest
 from voice_gateway.errors import GatewayError
 from voice_gateway.gui.voice_dialogs import format_start, parse_start
 from voice_gateway.vieneu_client import VieneuClient
-from voice_gateway.voice_manager import VoiceForm, VoiceManager, source_of
+from voice_gateway.voice_manager import VoiceForm, VoiceManager, _is_builtin, source_of
 from voice_gateway.voice_store import StoredVoice
 
 NAME = "Giọng thử"
@@ -128,3 +128,16 @@ def test_start_field_parsing():
             parse_start(bad)
     for s in (0.0, 70.0, 75.5, 12345.67):
         assert parse_start(format_start(s)) == s
+
+
+def test_vieneu_only_lists_enrolled_voices_without_a_stored_sample(manager, stored, fake):
+    fake.voices |= {"Từ phiên trước", "an old one"}
+    assert run(manager.vieneu_only()) == ["an old one", "Từ phiên trước"]  # not built-in, not stored
+    assert run(manager.forget("Từ phiên trước")) is True
+    assert "Từ phiên trước" not in fake.voices and manager.store.get(NAME) is not None
+
+
+def test_builtin_guess_for_a_vieneu_without_the_flag():
+    assert _is_builtin({"name": "Hải Đăng", "description": "Nam · Bắc"})
+    assert not _is_builtin({"name": "clone", "description": "", "gender": ""})
+    assert not _is_builtin({"name": "Giong", "description": "x", "builtin": False})

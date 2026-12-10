@@ -34,6 +34,7 @@ Cửa sổ Tkinter gồm:
   - *Sửa*: đổi nguồn hoặc mốc thì cắt và clone lại; chỉ đổi tên hoặc khử nhiễu thì dùng lại clip đã lưu.
   - *Đổi tên*, *Xóa*: có hiệu lực ngay, kể cả khi VieNeu đang tắt. App đang chọn tên cũ sẽ phải chọn lại giọng. Để VieNeu quên tên cũ ngay, VieNeu cần route `DELETE /v1/voices/{name}` (xem [docs/voice-clone-server.md](../../docs/voice-clone-server.md#xóa-giọng-đã-clone-qua-api)); thiếu route thì tên cũ còn tới khi VieNeu khởi động lại.
   - *Nghe mẫu*: phát clip mẫu đã cắt.
+  - Giọng clone mà VieNeu đang giữ nhưng máy này không có đoạn mẫu (ví dụ clone bằng thư mục dữ liệu khác) hiện là *Chỉ có trên VieNeu, chưa lưu trên máy*: sẽ mất khi VieNeu khởi động lại. *Sửa* để clone lại từ nguồn và lưu, hoặc *Xóa*. Danh sách này đọc `GET /v1/voices` của VieNeu mỗi 5 giây.
 - Tab **Bị từ chối**: 200 request bị từ chối gần nhất (sai token, thiết bị bị khóa, IP chưa cho phép, gọi quá nhiều) từ `data/denied.log`.
 - Tab **Log**: output của gateway và cloudflared.
 

@@ -36,7 +36,7 @@ class VoiceDialog(simpledialog.Dialog):
 
     def __init__(self, parent: tk.Misc, title: str, form: VoiceForm | None = None):
         self._form = form or VoiceForm("", "", None, True)
-        self._adding = form is None
+        self._adding = not self._form.source  # a form without a source is a new clone: ask for consent
         self.result: VoiceForm | None = None
         super().__init__(parent, title)
 

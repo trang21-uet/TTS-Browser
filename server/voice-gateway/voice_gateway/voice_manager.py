@@ -77,7 +77,18 @@ class VoiceManager:
 
     async def delete(self, voice: StoredVoice) -> bool:
         """False when VieNeu is running but could not forget it (until VieNeu restarts)."""
-        return await self._run(lambda c: self._forget(c, voice.name))
+        return await self.forget(voice.name)
+
+    async def forget(self, name: str) -> bool:
+        """Delete by name: also works for a voice VieNeu has but this machine never stored."""
+        return await self._run(lambda c: self._forget(c, name))
+
+    async def vieneu_only(self) -> list[str]:
+        """Voices enrolled on VieNeu (not built in) with no stored sample: gone when VieNeu restarts."""
+        stored = {v.name for v in self.store.all()}
+        voices = await self._run(lambda c: c.voices())
+        return sorted((v["name"] for v in voices if isinstance(v.get("name"), str)
+                       and v["name"] not in stored and not _is_builtin(v)), key=str.casefold)
 
     # -- helpers ----------------------------------------------------------------------------------
 
@@ -121,3 +132,10 @@ class VoiceManager:
             if e is OFFLINE:
                 return True
             raise
+
+
+def _is_builtin(voice: dict) -> bool:
+    if "builtin" in voice:
+        return bool(voice["builtin"])
+    # A VieNeu without the flag: built-in voices come with a description, enrolled ones do not.
+    return bool(voice.get("description") or voice.get("gender"))

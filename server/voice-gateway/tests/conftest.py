@@ -33,7 +33,8 @@ class FakeVieneu:
         if path == "/health":
             return httpx.Response(200, json={"status": "ok", "backend": "pytorch"})
         if path == "/v1/voices" and request.method == "GET":
-            return httpx.Response(200, json={"data": [{"id": v, "name": v} for v in sorted(self.voices)]})
+            return httpx.Response(200, json={"data": [{"id": v, "name": v, "builtin": v in self.builtin}
+                                                   for v in sorted(self.voices)]})
         if path == "/v1/voices" and request.method == "POST":
             body = request.read().decode("utf-8", "replace")
             name = body.split('name="name"\r\n\r\n', 1)[1].split("\r\n", 1)[0]
