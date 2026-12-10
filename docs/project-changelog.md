@@ -4,33 +4,16 @@ Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấ
 
 ## [0.9.2] - 2026-12-11
 
-### Changed
-
-- VieNeu dùng địa chỉ máy chủ cố định `tts-server.crysp.online` (cloudflared named tunnel): **Cài đặt** không còn ô nhập địa chỉ, chỉ cần nhập token rồi bấm **Lưu và kiểm tra kết nối**.
-
-## [0.9.1] - 2026-12-11
-
-### Changed
-
-- VieNeu kết nối máy chủ qua cloudflared tunnel thay cho Tailscale: hướng dẫn, gợi ý địa chỉ và thông báo lỗi trong **Cài đặt** đổi theo. Khi không kết nối được, app nhắc rằng địa chỉ tunnel tạm (trycloudflare.com) đổi mỗi lần bật.
-
-## [0.9.0] - 2026-12-11
-
 ### Added
 
-- Nguồn giọng mới **VieNeu (máy chủ riêng)** trong **Cài đặt**: đọc truyện bằng giọng clone chạy trên PC của bạn (VieNeu-TTS qua `server/voice-gateway`). Nhập địa chỉ gateway và token, bấm **Lưu và kiểm tra kết nối**, rồi chọn giọng trong danh sách của máy chủ. Tốc độ và cao độ chỉnh riêng cho VieNeu.
+- Nguồn giọng mới **VieNeu (máy chủ riêng)** trong **Cài đặt**: đọc truyện bằng giọng clone chạy trên PC của bạn (VieNeu-TTS qua `server/voice-gateway`), kết nối qua địa chỉ cố định `tts-server.crysp.online` (cloudflared tunnel). Chỉ cần nhập token, bấm **Lưu và kiểm tra kết nối**, rồi chọn giọng trong danh sách của máy chủ. Tốc độ và cao độ chỉnh riêng cho VieNeu.
 - **Thêm giọng từ YouTube**: dán link, đặt tên, nhập mốc bắt đầu nếu cần, xác nhận có quyền dùng giọng này; máy chủ cắt một đoạn 3–8 giây để clone. Có **Nghe thử** đoạn mẫu và **Thử mốc khác**.
-- Khi máy chủ VieNeu không phản hồi (PC tắt, đang ngủ, mất kết nối Tailscale), app chuyển sang giọng hệ thống và báo một lần. Văn bản không bao giờ được chuyển sang Edge.
+- Khi máy chủ VieNeu không phản hồi (PC tắt, đang ngủ, gateway hoặc cloudflared chưa chạy), app chuyển sang giọng hệ thống và báo một lần. Văn bản không bao giờ được chuyển sang Edge.
 
 ### Changed
 
-- Token VieNeu được lưu riêng và không nằm trong bản sao lưu Android. Bản release chỉ kết nối máy chủ qua https.
-
-## [0.8.1] - 2026-12-11
-
-### Changed
-
-- Nội bộ: tách vòng tiền tải và playlist ExoPlayer của Edge thành engine phát theo câu dùng chung, chuẩn bị cho nguồn giọng mới. Hành vi Edge không đổi.
+- Token VieNeu được lưu riêng và không nằm trong bản sao lưu Android. App chỉ kết nối máy chủ qua https.
+- Nội bộ: vòng tiền tải và playlist ExoPlayer của Edge được tách thành engine phát theo câu dùng chung cho Edge và VieNeu. Hành vi Edge không đổi.
 
 ## [0.8.0] - 2026-11-22
 

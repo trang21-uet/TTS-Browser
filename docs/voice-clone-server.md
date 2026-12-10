@@ -2,7 +2,7 @@
 
 Tài liệu cài và vận hành máy chủ đọc truyện bằng giọng clone, chạy trên PC (RTX 3070 Ti). App Android gọi tới qua cloudflared tunnel.
 
-> Trạng thái: Giai đoạn 1 (server VieNeu) đã chạy và đo. Giai đoạn 2 (gateway `server/voice-gateway/`) đã chạy end-to-end với YouTube và VieNeu thật; chất lượng giọng clone từ YouTube chờ người dùng nghe. Giai đoạn 3 (app, v0.9.0) đã build và qua unit test, **chưa thử trên điện thoại**.
+> Trạng thái: Giai đoạn 1 (server VieNeu) đã chạy và đo. Giai đoạn 2 (gateway `server/voice-gateway/`) đã chạy end-to-end với YouTube và VieNeu thật; chất lượng giọng clone từ YouTube chờ người dùng nghe. Giai đoạn 3 (app, v0.9.2) đã build và qua unit test, **chưa thử trên điện thoại**.
 
 ## Phiên bản đã kiểm chứng
 
@@ -219,7 +219,7 @@ Bảo mật:
 - yt-dlp chạy không qua shell, với `--ignore-config`, `--use-extractors youtube`, `--no-playlist` và `--` trước URL; có giới hạn thời gian và chỉ tải đoạn cần.
 - Mẫu được tải về thư mục tạm, xóa ngay sau khi clone xong.
 
-Ra điện thoại bằng cloudflared tunnel, xem [Kết nối từ app](#kết-nối-từ-app-v090). cloudflared chỉ kết nối ra ngoài, nên không cần mở cổng router hay sửa Windows Firewall.
+Ra điện thoại bằng cloudflared tunnel, xem [Kết nối từ app](#kết-nối-từ-app-v092). cloudflared chỉ kết nối ra ngoài, nên không cần mở cổng router hay sửa Windows Firewall.
 
 ### Kiểm tra với VieNeu thật (10/12/2026)
 
@@ -254,9 +254,9 @@ Phát hiện:
 
 Lưu ý khi thử bằng `curl` trên Git Bash: chuỗi tiếng Việt truyền bằng `-d '...'` bị sai bảng mã, nên VieNeu trả 400. Hãy ghi JSON ra file rồi gửi bằng `--data-binary @file.json`.
 
-## Kết nối từ app (v0.9.0)
+## Kết nối từ app (v0.9.2)
 
-Từ 0.9.2, địa chỉ gateway được **cố định lúc build** (`VIENEU_GATEWAY_URL` trong `app/build.gradle.kts`, hiện là `https://tts-server.crysp.online/`); app không có ô nhập địa chỉ, chỉ nhập token. Đổi địa chỉ thì sửa dòng đó và build lại.
+Địa chỉ gateway được **cố định lúc build** (`VIENEU_GATEWAY_URL` trong `app/build.gradle.kts`, hiện là `https://tts-server.crysp.online/`); app không có ô nhập địa chỉ, chỉ nhập token. Đổi địa chỉ thì sửa dòng đó và build lại.
 
 Trong app: **Cài đặt → Nguồn giọng → VieNeu (máy chủ riêng)**.
 

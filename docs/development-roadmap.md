@@ -23,7 +23,7 @@ Phase 6 và 7 có thể làm song song.
 - Đã thử 5 domain: Akay/TruyenFull mở được Reader; 3 domain còn lại lỗi timeout/DNS/502. Cần kiểm tra toàn chương, link và chọn vùng thủ công.
 - Còn thử pin/lock screen/tai nghe và APK release đã ký; hiện giữ APK unsigned theo lựa chọn người dùng. Xem [hướng dẫn release và ma trận QA](release-guide.md).
 
-## Giọng clone VieNeu (v0.9.0)
+## Giọng clone VieNeu (v0.9.2)
 
 Server và gateway: [voice-clone-server.md](voice-clone-server.md).
 
@@ -33,7 +33,7 @@ Server và gateway: [voice-clone-server.md](voice-clone-server.md).
 | 1 | Server VieNeu-TTS v3 Turbo trên GPU, đo RTF, thử clone; fine-tune LoRA giọng người dùng | Xong |
 | 2 | `server/voice-gateway`: clone từ YouTube, token theo thiết bị, proxy speech, cửa sổ quản lý | Xong; e2e với YouTube + VieNeu thật pass |
 | 3 | App: `StreamingTtsEngine` dùng chung, `VieneuTtsEngine`/`Client`, Settings, clone từ YouTube, dự phòng về giọng hệ thống | Xong; build + 141 test + lint pass; chưa thử trên máy thật |
-| 4 | Tài liệu, version 0.9.0, commit | Xong |
+| 4 | Tài liệu, version 0.9.2, commit | Xong |
 
 Còn lại: thử trên điện thoại qua cloudflared tunnel (đọc chương, tắt gateway giữa chừng, clone trong app), người dùng nghe đánh giá giọng clone từ video có nhạc nền (có cần tách giọng bằng Demucs không).
 
