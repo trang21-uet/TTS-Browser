@@ -58,7 +58,7 @@ class SpeechPreferencesTest {
             SpeechPreferences.EDGE_RATE to 2.3f,
             SpeechPreferences.VIENEU_RATE to 1.4f,
             SpeechPreferences.VIENEU_PITCH to 0.9f,
-            SpeechPreferences.VIENEU_BASE_URL to "https://pc.tail1.ts.net",
+            SpeechPreferences.VIENEU_BASE_URL to "https://tts.example.com",
             SpeechPreferences.VIENEU_VOICE to "  Giọng của tôi  ",
             // A token left in the main store (never written there) is ignored.
             SpeechPreferences.VIENEU_TOKEN to "wrong-store",
@@ -67,7 +67,7 @@ class SpeechPreferencesTest {
         assertEquals(
             SpeechSettings(
                 engine = SpeechEngine.VieNeu,
-                vieneuServer = VieneuServer("https://pc.tail1.ts.net", "secret"),
+                vieneuServer = VieneuServer("https://tts.example.com", "secret"),
                 vieneuVoice = "Giọng của tôi",
                 rate = 1.4f,
                 pitch = 0.9f,

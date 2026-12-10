@@ -2,7 +2,7 @@
 
 Dịch vụ nhỏ đứng trước máy chủ VieNeu-TTS. App TTS Browser chỉ cần một base URL và một token. Gateway clone giọng từ link YouTube và chuyển tiếp yêu cầu đọc sang VieNeu.
 
-Cài và chạy VieNeu, Tailscale, xử lý lỗi: xem [docs/voice-clone-server.md](../../docs/voice-clone-server.md).
+Cài và chạy VieNeu, cloudflared tunnel, xử lý lỗi: xem [docs/voice-clone-server.md](../../docs/voice-clone-server.md).
 
 ## Chạy
 
@@ -20,7 +20,7 @@ uv run python -m voice_gateway      # mặc định 127.0.0.1:8100
 `uv run python -m voice_gateway.gui` mở cửa sổ Tkinter:
 
 - **Gateway: Bật/Tắt** chạy gateway như một tiến trình con. Đóng cửa sổ thì gateway dừng theo.
-- **cloudflared: Bật/Tắt** chạy lệnh trong ô bên cạnh (mặc định quick tunnel `cloudflared tunnel --url http://127.0.0.1:8100`, URL `trycloudflare.com` hiện trong tab Log). Lệnh được nhớ trong `data/gui-settings.json`.
+- **cloudflared: Bật/Tắt** chạy lệnh trong ô bên cạnh (mặc định quick tunnel `cloudflared tunnel --url http://127.0.0.1:8100`, URL `trycloudflare.com` hiện trong tab Log và đổi mỗi lần bật; muốn địa chỉ cố định thì dùng named tunnel, xem [docs/voice-clone-server.md](../../docs/voice-clone-server.md#kết-nối-từ-app-v090)). Lệnh được nhớ trong `data/gui-settings.json`.
 - **VieNeu**: trạng thái `/health` của VieNeu, kiểm tra mỗi 5 giây.
 - Tab **Thiết bị**: chỉ thiết bị trong danh sách mới gọi được API.
   - *Thêm thiết bị* tạo token và hiện **một lần** để sao chép vào app (Cài đặt → VieNeu → Token).
@@ -39,7 +39,7 @@ Cửa sổ chỉ ghi `devices.json`, gateway chỉ đọc file này, nên có th
 | `VIENEU_URL` | `http://127.0.0.1:8000` | Địa chỉ VieNeu |
 | `VIENEU_API_KEY` | trống | Khóa VieNeu, nếu VieNeu có đặt `VIENEU_API_KEY` |
 | `GATEWAY_DATA_DIR` | `server/voice-gateway/data` | Nơi lưu mẫu giọng và metadata |
-| `HOST`, `PORT` | `127.0.0.1`, `8100` | Không bind `0.0.0.0`; ra điện thoại bằng `tailscale serve` hoặc cloudflared |
+| `HOST`, `PORT` | `127.0.0.1`, `8100` | Không bind `0.0.0.0`; ra điện thoại bằng cloudflared tunnel |
 | `SAMPLE_SEARCH_WINDOW` | `45` | Số giây đầu video dùng để tìm đoạn mẫu khi không có mốc |
 | `DOWNLOAD_TIMEOUT`, `ENROLL_TIMEOUT`, `SPEECH_TIMEOUT` | `120`, `90`, `60` | Giây |
 

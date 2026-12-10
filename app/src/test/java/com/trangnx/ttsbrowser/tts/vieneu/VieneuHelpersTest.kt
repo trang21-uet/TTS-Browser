@@ -35,15 +35,15 @@ class VieneuHelpersTest {
     }
 
     @Test fun `base URL accepts http and https roots and paths`() {
-        assertEquals("https://pc.tail1.ts.net/", VieneuTtsClient.parseBaseUrl(" https://pc.tail1.ts.net ").toString())
-        assertEquals("https://pc.tail1.ts.net/tts/", VieneuTtsClient.parseBaseUrl("https://pc.tail1.ts.net/tts").toString())
+        assertEquals("https://tts.example.com/", VieneuTtsClient.parseBaseUrl(" https://tts.example.com ").toString())
+        assertEquals("https://tts.example.com/tts/", VieneuTtsClient.parseBaseUrl("https://tts.example.com/tts").toString())
         assertEquals("http://127.0.0.1:8100/", VieneuTtsClient.parseBaseUrl("http://127.0.0.1:8100/").toString())
     }
 
     @Test fun `base URL refuses other schemes, user info, queries and junk`() {
         listOf(
-            "", "pc.tail1.ts.net", "ftp://pc/", "file:///data", "javascript:alert(1)",
-            "https://user:pw@pc.ts.net/", "https://pc.ts.net/?a=1", "https://pc.ts.net/#x",
+            "", "tts.example.com", "ftp://pc/", "file:///data", "javascript:alert(1)",
+            "https://user:pw@tts.example.com/", "https://tts.example.com/?a=1", "https://tts.example.com/#x",
         ).forEach { assertNull(it, VieneuTtsClient.parseBaseUrl(it)) }
     }
 }

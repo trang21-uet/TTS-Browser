@@ -16,7 +16,7 @@ _LOOPBACK = {"127.0.0.1", "::1"}
 
 
 def client_ip(peer: str | None, headers) -> str:
-    """The caller's real IP. cloudflared and `tailscale serve` connect from loopback and pass
+    """The caller's real IP. cloudflared connects from loopback and passes
     the caller in a header; that header is trusted only from loopback, where no one else
     can connect, never from a direct caller who could set it to anything."""
     peer = peer or ""

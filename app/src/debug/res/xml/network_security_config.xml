@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Debug only. Release builds keep Android's default (no cleartext): use the https address
-    from `tailscale serve`. Here http is allowed to loopback alone, for `adb reverse tcp:8100 tcp:8100`.
+    of the cloudflared tunnel. Here http is allowed to loopback alone, for `adb reverse tcp:8100 tcp:8100`.
 -->
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
