@@ -1,6 +1,6 @@
 # Máy chủ giọng clone (VieNeu-TTS v3 Turbo)
 
-Tài liệu cài và vận hành máy chủ đọc truyện bằng giọng clone, chạy trên PC (RTX 3070 Ti). App Android gọi tới qua Tailscale.
+Tài liệu cài và vận hành máy chủ đọc truyện bằng giọng clone, chạy trên PC (RTX 3070 Ti). App Android gọi tới qua cloudflared tunnel.
 
 > Trạng thái: Giai đoạn 1 (server VieNeu) đã chạy và đo. Giai đoạn 2 (gateway `server/voice-gateway/`) đã chạy end-to-end với YouTube và VieNeu thật; chất lượng giọng clone từ YouTube chờ người dùng nghe. Giai đoạn 3 (app, v0.9.0) đã build và qua unit test, **chưa thử trên điện thoại**.
 
@@ -186,7 +186,7 @@ uv run python -m apps.openai_speech
 App không gọi VieNeu trực tiếp mà gọi qua `server/voice-gateway/` (FastAPI). Chi tiết biến môi trường và API: [server/voice-gateway/README.md](../server/voice-gateway/README.md).
 
 ```
-Điện thoại ──HTTPS (tailscale serve)──▶ gateway 127.0.0.1:8100 ──▶ VieNeu 127.0.0.1:8000
+Điện thoại ──HTTPS──▶ Cloudflare ──cloudflared tunnel──▶ gateway 127.0.0.1:8100 ──▶ VieNeu 127.0.0.1:8000
                                           │ yt-dlp + ffmpeg (cắt mẫu 3–8 s)
                                           └ data/voices/ (mẫu + metadata, cờ consent)
 ```
@@ -209,7 +209,7 @@ Bảo mật:
 
 - Cả hai dịch vụ chỉ bind loopback. Mọi endpoint của gateway, kể cả `/health`, đều cần token của một thiết bị đang được cho phép.
 - `data/devices.json` chỉ lưu SHA-256 của token. Thiết bị có thể bị khóa, đổi token, xóa, hoặc chỉ cho gọi từ một số IP/dải CIDR; thay đổi có hiệu lực từ request kế tiếp, không cần khởi động lại.
-- IP thật lấy từ `CF-Connecting-IP` hoặc `X-Forwarded-For`, và chỉ tin header này khi kết nối đến từ loopback (cloudflared, `tailscale serve`).
+- IP thật lấy từ `CF-Connecting-IP` hoặc `X-Forwarded-For`, và chỉ tin header này khi kết nối đến từ loopback (cloudflared).
 - Mỗi thiết bị tối đa `RATE_LIMIT_PER_MINUTE` request/phút (mặc định 120), quá thì 429 `rate_limited`. Request bị từ chối ghi vào `data/denied.log`.
 - Gateway không ghi log token hay văn bản truyện.
 - Lỗi chỉ trả `{"code","message"}`, không có đường dẫn hay stack trace; thông báo lỗi clone của VieNeu chỉ ghi vào log.
@@ -217,7 +217,7 @@ Bảo mật:
 - yt-dlp chạy không qua shell, với `--ignore-config`, `--use-extractors youtube`, `--no-playlist` và `--` trước URL; có giới hạn thời gian và chỉ tải đoạn cần.
 - Mẫu được tải về thư mục tạm, xóa ngay sau khi clone xong.
 
-Ra điện thoại (chưa làm, cần người dùng đồng ý vì là cấu hình mạng): `tailscale serve --bg 8100` phát gateway qua HTTPS trên tên `pc-home.<tailnet>.ts.net` với cert hợp lệ, chỉ trong tailnet. Không dùng `tailscale funnel`, vì funnel mở ra Internet.
+Ra điện thoại bằng cloudflared tunnel, xem [Kết nối từ app](#kết-nối-từ-app-v090). cloudflared chỉ kết nối ra ngoài, nên không cần mở cổng router hay sửa Windows Firewall.
 
 ### Kiểm tra với VieNeu thật (10/12/2026)
 
@@ -257,9 +257,15 @@ Lưu ý khi thử bằng `curl` trên Git Bash: chuỗi tiếng Việt truyền 
 Trong app: **Cài đặt → Nguồn giọng → VieNeu (máy chủ riêng)**.
 
 1. Trên PC, mở cửa sổ quản lý gateway, tab **Thiết bị → Thêm thiết bị**, sao chép token (chỉ hiện một lần).
-2. Đưa gateway ra điện thoại, chọn một trong hai:
-   - **Tailscale** (nên dùng): cài Tailscale trên PC và điện thoại, cùng tailnet, rồi trên PC chạy `tailscale serve --bg 8100`. Địa chỉ là `https://<tên-pc>.<tailnet>.ts.net`, cert hợp lệ, chỉ máy trong tailnet gọi được. Không dùng `tailscale funnel`.
-   - **cloudflared**: nút **cloudflared: Bật** trong cửa sổ quản lý. Quick tunnel cho URL `https://….trycloudflare.com` đổi mỗi lần bật và mở ra Internet; chỉ token bảo vệ gateway.
+2. Đưa gateway ra điện thoại bằng cloudflared (bấm **cloudflared: Bật** trong cửa sổ quản lý; lệnh sửa được trong ô bên cạnh). Chọn một trong hai:
+   - **Quick tunnel** (mặc định, không cần tài khoản): lệnh `cloudflared tunnel --url http://127.0.0.1:8100`. Địa chỉ `https://….trycloudflare.com` hiện trong tab **Log** và **đổi mỗi lần bật**, nên phải nhập lại trong app. Hợp để thử.
+   - **Named tunnel** (địa chỉ cố định, cần tài khoản Cloudflare và một tên miền đã đưa vào Cloudflare). Làm một lần:
+     ```powershell
+     cloudflared tunnel login
+     cloudflared tunnel create tts-gateway
+     cloudflared tunnel route dns tts-gateway tts.<tên-miền>
+     ```
+     rồi đổi lệnh trong cửa sổ quản lý thành `cloudflared tunnel run --url http://127.0.0.1:8100 tts-gateway`. Địa chỉ là `https://tts.<tên-miền>`.
 3. Trong app nhập địa chỉ và token, bấm **Lưu và kiểm tra kết nối**. Thành công thì hiện backend của VieNeu và danh sách giọng.
 4. Chọn giọng, hoặc **Thêm giọng từ YouTube**: dán link, đặt tên, nhập mốc bắt đầu nếu video có nhạc nền, đánh dấu xác nhận có quyền dùng giọng. Nghe thử; chưa ưng thì **Thử mốc khác**.
 
@@ -268,20 +274,22 @@ Cách app dùng gateway:
 - Mỗi câu gọi `POST /v1/audio/speech` với `response_format=pcm`, `sample_rate=24000`, rồi tự bọc header WAV. Tiền tải 6 câu song song, cache 16 MiB trong RAM.
 - Tốc độ và cao độ do ExoPlayer áp lúc phát (VieNeu bỏ qua `speed`), nên đổi tốc độ không phải sinh lại audio.
 - Token lưu trong DataStore riêng của app (`vieneu_credentials`), không nằm trong bản sao lưu Android.
+- Tunnel mở gateway ra Internet: ai biết địa chỉ cũng gọi tới được, chỉ token theo thiết bị và giới hạn request chặn lại. Cloudflare giải mã TLS ở biên, nên văn bản câu đang đọc và token đi qua hạ tầng của Cloudflare.
 - Bản release chỉ kết nối HTTPS. Build debug cho phép http tới `127.0.0.1` để thử bằng `adb reverse tcp:8100 tcp:8100` khi điện thoại cắm cáp vào PC.
-- Gateway không trả lời (PC tắt/ngủ, gateway chưa chạy, mất Tailscale) → app chuyển sang **giọng hệ thống** và thông báo một lần. Không bao giờ chuyển sang Edge.
+- Gateway không trả lời (PC tắt/ngủ, gateway hoặc cloudflared chưa chạy, địa chỉ quick tunnel đã đổi) → app chuyển sang **giọng hệ thống** và thông báo một lần. Không bao giờ chuyển sang Edge.
 
 ## Xử lý lỗi thường gặp
 
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
-| App báo "Không kết nối được máy chủ" | PC tắt/ngủ, gateway chưa bật, điện thoại chưa bật Tailscale, `tailscale serve` chưa chạy | Bật PC, VieNeu, gateway; kiểm tra `tailscale status` và `tailscale serve status` |
+| App báo "Không kết nối được máy chủ" | PC tắt/ngủ, gateway hoặc cloudflared chưa bật, quick tunnel đã đổi địa chỉ | Bật PC, VieNeu, gateway, cloudflared; nếu dùng quick tunnel, lấy địa chỉ mới trong tab Log và nhập lại trong app |
+| 502 / 530 từ Cloudflare | Tunnel chạy nhưng gateway tắt, hoặc cloudflared đã tắt | Bật gateway; xem tab Log của cloudflared |
+| 524 khi clone giọng | Cloudflare cắt request không trả lời sau khoảng 100 s | Nhập mốc bắt đầu để gateway chỉ tải đoạn ngắn |
 | 401 / app báo lỗi token | Token sai hoặc đã đổi/xóa trong cửa sổ quản lý | Tạo token mới cho thiết bị và nhập lại trong app |
 | 403 `device_disabled` / `ip_not_allowed` | Thiết bị bị khóa, hoặc IP điện thoại ngoài danh sách cho phép | Mở khóa, hoặc để trống ô IP được phép (IP đổi theo wifi/4G) |
 | 429 `rate_limited` | Quá `RATE_LIMIT_PER_MINUTE` request/phút | Tăng biến này (tiền tải 6 câu tốn nhiều request khi tua liên tục) |
 | 503 `vieneu_offline` | Gateway chạy nhưng VieNeu chưa sẵn sàng (nạp model mất khoảng 20 s) | Chờ VieNeu in dòng sẵn sàng, xem `/health` của VieNeu |
-| "Bản này chỉ kết nối qua https" | Nhập địa chỉ `http://` trên bản release | Dùng địa chỉ `https://…ts.net` từ `tailscale serve` |
-| Lỗi chứng chỉ https | Dùng IP Tailscale (`100.x`) thay vì tên `*.ts.net` | Dùng đúng tên máy mà `tailscale serve` in ra |
+| "Bản này chỉ kết nối qua https" | Nhập địa chỉ `http://` trên bản release | Dùng địa chỉ `https://` của tunnel |
 | 422 `sample_no_pauses` khi clone | Video có nhạc nền liên tục, không tìm được chỗ ngắt | Nhập mốc bắt đầu của một đoạn chỉ có giọng nói |
 | 502 `download_failed` | Link sai, video riêng tư hoặc yt-dlp cũ | Kiểm tra link; cập nhật `yt-dlp` |
 | Giọng clone mất sau khi khởi động lại VieNeu | VieNeu chỉ giữ giọng clone trong RAM | Không cần làm gì: gateway tự clone lại từ `data/voices/` |
@@ -291,6 +299,6 @@ Cách app dùng gateway:
 
 - Chất lượng giọng clone (người dùng chưa nghe hết; giọng fine-tune đã được chọn).
 - Chất lượng audio int8 so với GPU (cần nghe).
-- Kết nối qua Tailscale (`tailscale serve`) từ điện thoại; `tailscale serve` chưa được bật trên PC.
+- Kết nối từ điện thoại qua cloudflared tunnel (quick hoặc named); clone giọng có vượt giới hạn 100 s của Cloudflare không.
 - App trên điện thoại thật: đọc một chương bằng VieNeu, tắt gateway giữa chừng để xem dự phòng, clone giọng từ YouTube trong app.
 - Chất lượng giọng clone từ video có nhạc nền (mốc 1797 s), chờ người dùng nghe. Có nên tách giọng bằng Demucs trước khi clone không.

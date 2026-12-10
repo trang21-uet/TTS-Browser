@@ -35,7 +35,7 @@ Server và gateway: [voice-clone-server.md](voice-clone-server.md).
 | 3 | App: `StreamingTtsEngine` dùng chung, `VieneuTtsEngine`/`Client`, Settings, clone từ YouTube, dự phòng về giọng hệ thống | Xong; build + 141 test + lint pass; chưa thử trên máy thật |
 | 4 | Tài liệu, version 0.9.0, commit | Xong |
 
-Còn lại: bật `tailscale serve` (cần người dùng đồng ý), thử trên điện thoại (đọc chương, tắt gateway giữa chừng, clone trong app), người dùng nghe đánh giá giọng clone từ video có nhạc nền (có cần tách giọng bằng Demucs không).
+Còn lại: thử trên điện thoại qua cloudflared tunnel (đọc chương, tắt gateway giữa chừng, clone trong app), người dùng nghe đánh giá giọng clone từ video có nhạc nền (có cần tách giọng bằng Demucs không).
 
 ## Phase 2 (sau MVP)
 

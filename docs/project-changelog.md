@@ -2,6 +2,12 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.9.1] - 2026-12-11
+
+### Changed
+
+- VieNeu kết nối máy chủ qua cloudflared tunnel thay cho Tailscale: hướng dẫn, gợi ý địa chỉ và thông báo lỗi trong **Cài đặt** đổi theo. Khi không kết nối được, app nhắc rằng địa chỉ tunnel tạm (trycloudflare.com) đổi mỗi lần bật.
+
 ## [0.9.0] - 2026-12-11
 
 ### Added
