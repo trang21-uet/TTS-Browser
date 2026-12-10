@@ -198,15 +198,19 @@ Chạy, theo thứ tự VieNeu rồi tới gateway:
 cd D:\vieneu-server
 $env:VIENEU_BACKBONE = "D:\vieneu-server\finetune\output\v2_e20\merged"
 uv run python -m apps.openai_speech
-# cửa sổ 2
+# cửa sổ 2: cửa sổ quản lý (bật/tắt gateway, cloudflared, cấp quyền thiết bị)
 cd E:\Code\Personal\TTS-Browser\server\voice-gateway
-$env:GATEWAY_TOKEN = "<token>"
-uv run python -m voice_gateway
+uv run python -m voice_gateway.gui
 ```
+
+Quyền gọi gateway cấp theo thiết bị: mỗi thiết bị một token riêng, tạo trong cửa sổ quản lý (xem [README của gateway](../server/voice-gateway/README.md#cửa-sổ-quản-lý)). Không còn token dùng chung; `GATEWAY_TOKEN` cũ được nhập thành thiết bị "GATEWAY_TOKEN" ở lần chạy đầu.
 
 Bảo mật:
 
-- Cả hai dịch vụ chỉ bind loopback. Mọi endpoint của gateway, kể cả `/health`, đều cần bearer token, so sánh hằng thời gian.
+- Cả hai dịch vụ chỉ bind loopback. Mọi endpoint của gateway, kể cả `/health`, đều cần token của một thiết bị đang được cho phép.
+- `data/devices.json` chỉ lưu SHA-256 của token. Thiết bị có thể bị khóa, đổi token, xóa, hoặc chỉ cho gọi từ một số IP/dải CIDR; thay đổi có hiệu lực từ request kế tiếp, không cần khởi động lại.
+- IP thật lấy từ `CF-Connecting-IP` hoặc `X-Forwarded-For`, và chỉ tin header này khi kết nối đến từ loopback (cloudflared, `tailscale serve`).
+- Mỗi thiết bị tối đa `RATE_LIMIT_PER_MINUTE` request/phút (mặc định 120), quá thì 429 `rate_limited`. Request bị từ chối ghi vào `data/denied.log`.
 - Gateway không ghi log token hay văn bản truyện.
 - Lỗi chỉ trả `{"code","message"}`, không có đường dẫn hay stack trace; thông báo lỗi clone của VieNeu chỉ ghi vào log.
 - URL chỉ nhận `https` tới `youtube.com`, `www.youtube.com`, `m.youtube.com`, `youtu.be`, không có userinfo hay cổng lạ.

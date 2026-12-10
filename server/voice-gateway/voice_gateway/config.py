@@ -30,17 +30,23 @@ class Settings:
     download_timeout: float
     enroll_timeout: float
     speech_timeout: float
+    # Requests per device per minute; 0 turns the limit off.
+    rate_limit_per_minute: int = 120
 
     @property
     def voices_dir(self) -> Path:
         return self.data_dir / "voices"
 
+    @property
+    def devices_path(self) -> Path:
+        return self.data_dir / "devices.json"
+
 
 def load_settings() -> Settings:
+    # Optional since devices are managed in the GUI: a set token becomes the first device.
     token = os.environ.get("GATEWAY_TOKEN", "")
-    if len(token) < 16:
-        # The gateway is reachable from the phone: an empty or short token is an open door.
-        raise RuntimeError("GATEWAY_TOKEN must be set (at least 16 characters)")
+    if token and len(token) < 16:
+        raise RuntimeError("GATEWAY_TOKEN must be at least 16 characters")
     default_data = Path(__file__).resolve().parent.parent / "data"
     return Settings(
         token=token,
@@ -53,4 +59,5 @@ def load_settings() -> Settings:
         download_timeout=_env_float("DOWNLOAD_TIMEOUT", 120.0),
         enroll_timeout=_env_float("ENROLL_TIMEOUT", 90.0),
         speech_timeout=_env_float("SPEECH_TIMEOUT", 60.0),
+        rate_limit_per_minute=int(_env_float("RATE_LIMIT_PER_MINUTE", 120)),
     )

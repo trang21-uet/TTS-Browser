@@ -11,23 +11,41 @@ Cần `uv`, `ffmpeg` và `yt-dlp` trong PATH, hoặc chỉ đường qua `FFMPEG
 ```powershell
 cd server\voice-gateway
 uv sync
-$env:GATEWAY_TOKEN = "<chuỗi ngẫu nhiên, ít nhất 16 ký tự>"
+uv run python -m voice_gateway.gui  # cửa sổ quản lý; hoặc chạy gateway trần:
 uv run python -m voice_gateway      # mặc định 127.0.0.1:8100
 ```
 
+## Cửa sổ quản lý
+
+`uv run python -m voice_gateway.gui` mở cửa sổ Tkinter:
+
+- **Gateway: Bật/Tắt** chạy gateway như một tiến trình con. Đóng cửa sổ thì gateway dừng theo.
+- **cloudflared: Bật/Tắt** chạy lệnh trong ô bên cạnh (mặc định quick tunnel `cloudflared tunnel --url http://127.0.0.1:8100`, URL `trycloudflare.com` hiện trong tab Log). Lệnh được nhớ trong `data/gui-settings.json`.
+- **VieNeu**: trạng thái `/health` của VieNeu, kiểm tra mỗi 5 giây.
+- Tab **Thiết bị**: chỉ thiết bị trong danh sách mới gọi được API.
+  - *Thêm thiết bị* tạo token và hiện **một lần** để sao chép vào app (Cài đặt → VieNeu → Token).
+  - *IP được phép*: mỗi dòng một IP hoặc dải CIDR, để trống là mọi IP. IP điện thoại đổi theo wifi/4G, nên chỉ đặt khi IP cố định (wifi nhà có IP tĩnh, VPN).
+  - *Khóa / Mở khóa*, *Đổi token*, *Xóa* có hiệu lực ngay, không cần tắt gateway.
+  - Cột IP gần nhất, lần gọi gần nhất và số lần gọi đọc từ `data/device-activity.json`.
+- Tab **Bị từ chối**: 200 request bị từ chối gần nhất (sai token, thiết bị bị khóa, IP chưa cho phép, gọi quá nhiều) từ `data/denied.log`.
+- Tab **Log**: output của gateway và cloudflared.
+
+Cửa sổ chỉ ghi `devices.json`, gateway chỉ đọc file này, nên có thể sửa thiết bị khi gateway đang chạy (kể cả gateway chạy bằng lệnh riêng).
+
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `GATEWAY_TOKEN` | (bắt buộc) | Token app gửi qua `Authorization: Bearer` |
+| `GATEWAY_TOKEN` | trống | Chỉ để chuyển từ bản cũ: nếu chưa có `data/devices.json`, token này được nhập thành thiết bị "GATEWAY_TOKEN" |
+| `RATE_LIMIT_PER_MINUTE` | `120` | Số request tối đa mỗi thiết bị mỗi phút; `0` để tắt |
 | `VIENEU_URL` | `http://127.0.0.1:8000` | Địa chỉ VieNeu |
 | `VIENEU_API_KEY` | trống | Khóa VieNeu, nếu VieNeu có đặt `VIENEU_API_KEY` |
 | `GATEWAY_DATA_DIR` | `server/voice-gateway/data` | Nơi lưu mẫu giọng và metadata |
-| `HOST`, `PORT` | `127.0.0.1`, `8100` | Không bind `0.0.0.0`; ra điện thoại bằng `tailscale serve` |
+| `HOST`, `PORT` | `127.0.0.1`, `8100` | Không bind `0.0.0.0`; ra điện thoại bằng `tailscale serve` hoặc cloudflared |
 | `SAMPLE_SEARCH_WINDOW` | `45` | Số giây đầu video dùng để tìm đoạn mẫu khi không có mốc |
 | `DOWNLOAD_TIMEOUT`, `ENROLL_TIMEOUT`, `SPEECH_TIMEOUT` | `120`, `90`, `60` | Giây |
 
 ## API
 
-Mọi endpoint cần `Authorization: Bearer <GATEWAY_TOKEN>`. Lỗi trả về `{"code", "message"}`.
+Mọi endpoint cần `Authorization: Bearer <token của thiết bị>`. Lỗi trả về `{"code", "message"}`: 401 `unauthorized`, 403 `device_disabled` / `ip_not_allowed`, 429 `rate_limited` (kèm `Retry-After`).
 
 | Endpoint | Việc |
 |---|---|
