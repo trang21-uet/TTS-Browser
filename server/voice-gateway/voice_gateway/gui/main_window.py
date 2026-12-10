@@ -1,4 +1,4 @@
-"""Main window: start/stop the gateway, cloudflared and VieNeu, VieNeu status, devices, logs."""
+"""Main window: start/stop the gateway, cloudflared and VieNeu, VieNeu status, devices, voices, logs."""
 
 from __future__ import annotations
 
@@ -15,12 +15,14 @@ import httpx
 
 from ..config import Settings
 from ..device_store import DeviceStore
+from ..voice_manager import VoiceManager
 from .autostart import start_everything
 from .devices_panel import DeniedPanel, DevicesPanel
 from .gui_settings import GuiSettings
 from .gateway_port import GatewayPortField, parse_port, retarget_tunnel
 from .process_runner import ManagedProcess, split_command
 from .vieneu_controls import VieneuControls
+from .voices_panel import VoicesPanel
 
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 MAX_LOG_LINES = 1000
@@ -45,10 +47,11 @@ class MainWindow:
         tabs.pack(fill="both", expand=True, padx=8, pady=(0, 8))
         self.devices = DevicesPanel(tabs, self.store, settings.data_dir)
         self.denied = DeniedPanel(tabs, settings.data_dir)
+        self.voices = VoicesPanel(tabs, VoiceManager(settings))
         self.log = scrolledtext.ScrolledText(tabs, height=10, state="disabled", font=("Consolas", 9))
-        tabs.add(self.devices, text="Thiết bị")
-        tabs.add(self.denied, text="Bị từ chối")
-        tabs.add(self.log, text="Log")
+        for panel, text in [(self.devices, "Thiết bị"), (self.voices, "Giọng clone"),
+                            (self.denied, "Bị từ chối"), (self.log, "Log")]:
+            tabs.add(panel, text=text)
 
         if autostart:
             start_everything(self)
@@ -58,8 +61,6 @@ class MainWindow:
     @property
     def address(self) -> str:
         return self.port_field.address
-
-    # -- layout ----------------------------------------------------------------------------
 
     def _build_controls(self) -> None:
         box = ttk.Frame(self.root, padding=8)
@@ -90,8 +91,6 @@ class MainWindow:
         self.vieneu_label.grid(row=2, column=2, sticky="w")
         self.warning = ttk.Label(box, foreground="#b00")
         self.warning.grid(row=5, column=0, columnspan=3, sticky="w")
-
-    # -- actions ---------------------------------------------------------------------------
 
     def toggle_gateway(self) -> None:
         if self.gateway.running:
@@ -138,8 +137,6 @@ class MainWindow:
         self.vieneu.proc.stop()
         self.root.destroy()
 
-    # -- polling ---------------------------------------------------------------------------
-
     def vieneu_health(self, timeout: float = 1.0) -> int | None:
         """Status code of VieNeu's /health, or None when nothing answers."""
         try:
@@ -172,8 +169,8 @@ class MainWindow:
         self.vieneu_label.config(text=self.vieneu_status + self.vieneu.exit_note())
         self.warning.config(text="" if self.store.all() else
                             "Chưa có thiết bị nào: gateway từ chối mọi request. Bấm \"Thêm thiết bị\".")
-        self.devices.refresh()
-        self.denied.refresh()
+        for panel in (self.devices, self.voices, self.denied):
+            panel.refresh()
         self._drain_log()
         self.root.after(1000, self._tick)
 

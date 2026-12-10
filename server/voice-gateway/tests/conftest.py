@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from urllib.parse import unquote
 
 import httpx
 import pytest
@@ -22,6 +23,8 @@ class FakeVieneu:
         self.online = True
         self.reject_enroll: set[str] = set()
         self.spoken: list[str] = []
+        self.builtin = {"Hai Dang"}
+        self.can_delete = True  # False: a VieNeu without the DELETE /v1/voices/{name} patch
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         if not self.online:
@@ -39,6 +42,16 @@ class FakeVieneu:
             self.voices.add(name)
             self.enrolled.append(name)
             return httpx.Response(200, json={"id": name, "name": name})
+        if path.startswith("/v1/voices/") and request.method == "DELETE":
+            name = unquote(path.removeprefix("/v1/voices/"))
+            if not self.can_delete:
+                return httpx.Response(404, json={"detail": "Not Found"})
+            if name in self.builtin:
+                return httpx.Response(409, json={"error": {"message": "built-in"}})
+            if name not in self.voices:
+                return httpx.Response(404, json={"error": {"message": f"unknown voice '{name}'"}})
+            self.voices.discard(name)
+            return httpx.Response(200, json={"id": name, "deleted": True})
         if path == "/v1/audio/speech":
             voice = json.loads(request.read()).get("voice")
             self.spoken.append(voice)

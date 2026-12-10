@@ -181,6 +181,12 @@ uv run python -m apps.openai_speech
 
 Đã kiểm tra: server sẵn sàng sau 22,9 s. `POST /v1/audio/speech` với `voice: "Giong cua toi"` trả về 7,2 s audio trong 3,3 s (lần gọi đầu).
 
+### Xóa giọng đã clone qua API
+
+Sửa local thứ hai trong `apps/openai_speech.py`: `DELETE /v1/voices/{name}` gọi `remove_voice` của SDK để VieNeu quên một giọng đã thêm bằng `POST /v1/voices`. Giọng có sẵn trả 409, tên không có trả 404 `unknown voice`. Tab **Giọng clone** của cửa sổ quản lý gateway dùng lệnh này khi xóa hoặc đổi tên. VieNeu chưa có bản sửa này thì giọng đã xóa vẫn còn trong danh sách tới khi VieNeu khởi động lại.
+
+Đã kiểm tra trên VieNeu thật (11/12/2026, instance riêng ở cổng 8011): thêm từ file, đổi tên, đổi khử nhiễu, cắt lại từ mốc 1 s, xóa đều cập nhật `/v1/voices` ngay; đọc bằng tên đã xóa trả 400; xóa giọng có sẵn trả 409.
+
 ## Voice gateway (Giai đoạn 2)
 
 App không gọi VieNeu trực tiếp mà gọi qua `server/voice-gateway/` (FastAPI). Chi tiết biến môi trường và API: [server/voice-gateway/README.md](../server/voice-gateway/README.md).

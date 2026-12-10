@@ -29,6 +29,11 @@ Cửa sổ Tkinter gồm:
   - *IP được phép*: mỗi dòng một IP hoặc dải CIDR, để trống là mọi IP. IP điện thoại đổi theo wifi/4G, nên chỉ đặt khi IP cố định (wifi nhà có IP tĩnh, VPN).
   - *Khóa / Mở khóa*, *Đổi token*, *Xóa* có hiệu lực ngay, không cần tắt gateway.
   - Cột IP gần nhất, lần gọi gần nhất và số lần gọi đọc từ `data/device-activity.json`.
+- Tab **Giọng clone**: các giọng đã clone, lưu trong `data/voices/` (clip mẫu + metadata).
+  - *Thêm giọng*: nguồn là link YouTube hoặc file audio trên máy (*Chọn file…*), mốc bắt đầu (để trống = tự tìm đoạn nói), khử nhiễu, và xác nhận được phép dùng giọng. Cắt mẫu 3–8 giây rồi clone lên VieNeu, nên VieNeu phải đang chạy.
+  - *Sửa*: đổi nguồn hoặc mốc thì cắt và clone lại; chỉ đổi tên hoặc khử nhiễu thì dùng lại clip đã lưu.
+  - *Đổi tên*, *Xóa*: có hiệu lực ngay, kể cả khi VieNeu đang tắt. App đang chọn tên cũ sẽ phải chọn lại giọng. Để VieNeu quên tên cũ ngay, VieNeu cần route `DELETE /v1/voices/{name}` (xem [docs/voice-clone-server.md](../../docs/voice-clone-server.md#xóa-giọng-đã-clone-qua-api)); thiếu route thì tên cũ còn tới khi VieNeu khởi động lại.
+  - *Nghe mẫu*: phát clip mẫu đã cắt.
 - Tab **Bị từ chối**: 200 request bị từ chối gần nhất (sai token, thiết bị bị khóa, IP chưa cho phép, gọi quá nhiều) từ `data/denied.log`.
 - Tab **Log**: output của gateway và cloudflared.
 

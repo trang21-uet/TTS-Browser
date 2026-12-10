@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 
@@ -61,6 +62,26 @@ class VieneuClient:
             log.warning("VieNeu rejected the sample: %s", r.text[:300])
             raise GatewayError(422, "enroll_failed", "VieNeu không clone được từ đoạn mẫu này, hãy thử mốc khác")
         self._raise_for_status(r)
+
+    async def remove(self, name: str) -> bool:
+        """Make VieNeu forget an enrolled voice; False when this VieNeu cannot (no DELETE route).
+
+        Offline is fine for the caller: VieNeu keeps voices in memory only, so a stopped
+        server has already forgotten it.
+        """
+        try:
+            r = await self.http.delete(f"/v1/voices/{quote(name, safe='')}", timeout=10.0)
+        except httpx.HTTPError:
+            raise OFFLINE from None
+        if r.status_code == 404 and "unknown voice" in r.text:
+            return True  # already gone
+        if r.status_code in (404, 405):
+            log.warning("VieNeu has no DELETE /v1/voices; a removed voice stays until it restarts")
+            return False
+        if r.status_code == 409:
+            raise GatewayError(409, "voice_builtin", "Đây là giọng có sẵn của VieNeu, không xóa được")
+        self._raise_for_status(r)
+        return True
 
     async def synthesize_pcm(self, text: str, voice: str, sample_rate: int) -> bytes:
         """Whole s16le mono audio for a short text (demo clips; the app's reading is proxied)."""

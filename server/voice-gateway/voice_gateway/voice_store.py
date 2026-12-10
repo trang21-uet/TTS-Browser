@@ -52,6 +52,11 @@ class VoiceStore:
         tmp_meta.write_text(json.dumps(asdict(voice), ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(tmp_meta, self._meta_path(voice.name))
 
+    def delete(self, name: str) -> None:
+        """Remove the voice's metadata first, so a half-done delete never lists it."""
+        self._meta_path(name).unlink(missing_ok=True)
+        self.clip_path(name).unlink(missing_ok=True)
+
     def clip_by_id(self, vid: str) -> Path | None:
         """The stored clip for an id from voice_id(), or None; vid is checked before use."""
         if len(vid) != 16 or any(c not in "0123456789abcdef" for c in vid):
