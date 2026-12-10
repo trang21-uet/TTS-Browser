@@ -2,7 +2,7 @@
 
 Tài liệu cài và vận hành máy chủ đọc truyện bằng giọng clone, chạy trên PC (RTX 3070 Ti). App Android gọi tới qua Tailscale.
 
-> Trạng thái: Giai đoạn 1 (server VieNeu) đã chạy và đo. Giai đoạn 2 (gateway `server/voice-gateway/`) đã chạy end-to-end với YouTube và VieNeu thật; chất lượng giọng clone từ YouTube chờ người dùng nghe. Phần app chưa làm.
+> Trạng thái: Giai đoạn 1 (server VieNeu) đã chạy và đo. Giai đoạn 2 (gateway `server/voice-gateway/`) đã chạy end-to-end với YouTube và VieNeu thật; chất lượng giọng clone từ YouTube chờ người dùng nghe. Giai đoạn 3 (app, v0.9.0) đã build và qua unit test, **chưa thử trên điện thoại**.
 
 ## Phiên bản đã kiểm chứng
 
@@ -252,9 +252,45 @@ Phát hiện:
 
 Lưu ý khi thử bằng `curl` trên Git Bash: chuỗi tiếng Việt truyền bằng `-d '...'` bị sai bảng mã, nên VieNeu trả 400. Hãy ghi JSON ra file rồi gửi bằng `--data-binary @file.json`.
 
+## Kết nối từ app (v0.9.0)
+
+Trong app: **Cài đặt → Nguồn giọng → VieNeu (máy chủ riêng)**.
+
+1. Trên PC, mở cửa sổ quản lý gateway, tab **Thiết bị → Thêm thiết bị**, sao chép token (chỉ hiện một lần).
+2. Đưa gateway ra điện thoại, chọn một trong hai:
+   - **Tailscale** (nên dùng): cài Tailscale trên PC và điện thoại, cùng tailnet, rồi trên PC chạy `tailscale serve --bg 8100`. Địa chỉ là `https://<tên-pc>.<tailnet>.ts.net`, cert hợp lệ, chỉ máy trong tailnet gọi được. Không dùng `tailscale funnel`.
+   - **cloudflared**: nút **cloudflared: Bật** trong cửa sổ quản lý. Quick tunnel cho URL `https://….trycloudflare.com` đổi mỗi lần bật và mở ra Internet; chỉ token bảo vệ gateway.
+3. Trong app nhập địa chỉ và token, bấm **Lưu và kiểm tra kết nối**. Thành công thì hiện backend của VieNeu và danh sách giọng.
+4. Chọn giọng, hoặc **Thêm giọng từ YouTube**: dán link, đặt tên, nhập mốc bắt đầu nếu video có nhạc nền, đánh dấu xác nhận có quyền dùng giọng. Nghe thử; chưa ưng thì **Thử mốc khác**.
+
+Cách app dùng gateway:
+
+- Mỗi câu gọi `POST /v1/audio/speech` với `response_format=pcm`, `sample_rate=24000`, rồi tự bọc header WAV. Tiền tải 6 câu song song, cache 16 MiB trong RAM.
+- Tốc độ và cao độ do ExoPlayer áp lúc phát (VieNeu bỏ qua `speed`), nên đổi tốc độ không phải sinh lại audio.
+- Token lưu trong DataStore riêng của app (`vieneu_credentials`), không nằm trong bản sao lưu Android.
+- Bản release chỉ kết nối HTTPS. Build debug cho phép http tới `127.0.0.1` để thử bằng `adb reverse tcp:8100 tcp:8100` khi điện thoại cắm cáp vào PC.
+- Gateway không trả lời (PC tắt/ngủ, gateway chưa chạy, mất Tailscale) → app chuyển sang **giọng hệ thống** và thông báo một lần. Không bao giờ chuyển sang Edge.
+
+## Xử lý lỗi thường gặp
+
+| Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
+|---|---|---|
+| App báo "Không kết nối được máy chủ" | PC tắt/ngủ, gateway chưa bật, điện thoại chưa bật Tailscale, `tailscale serve` chưa chạy | Bật PC, VieNeu, gateway; kiểm tra `tailscale status` và `tailscale serve status` |
+| 401 / app báo lỗi token | Token sai hoặc đã đổi/xóa trong cửa sổ quản lý | Tạo token mới cho thiết bị và nhập lại trong app |
+| 403 `device_disabled` / `ip_not_allowed` | Thiết bị bị khóa, hoặc IP điện thoại ngoài danh sách cho phép | Mở khóa, hoặc để trống ô IP được phép (IP đổi theo wifi/4G) |
+| 429 `rate_limited` | Quá `RATE_LIMIT_PER_MINUTE` request/phút | Tăng biến này (tiền tải 6 câu tốn nhiều request khi tua liên tục) |
+| 503 `vieneu_offline` | Gateway chạy nhưng VieNeu chưa sẵn sàng (nạp model mất khoảng 20 s) | Chờ VieNeu in dòng sẵn sàng, xem `/health` của VieNeu |
+| "Bản này chỉ kết nối qua https" | Nhập địa chỉ `http://` trên bản release | Dùng địa chỉ `https://…ts.net` từ `tailscale serve` |
+| Lỗi chứng chỉ https | Dùng IP Tailscale (`100.x`) thay vì tên `*.ts.net` | Dùng đúng tên máy mà `tailscale serve` in ra |
+| 422 `sample_no_pauses` khi clone | Video có nhạc nền liên tục, không tìm được chỗ ngắt | Nhập mốc bắt đầu của một đoạn chỉ có giọng nói |
+| 502 `download_failed` | Link sai, video riêng tư hoặc yt-dlp cũ | Kiểm tra link; cập nhật `yt-dlp` |
+| Giọng clone mất sau khi khởi động lại VieNeu | VieNeu chỉ giữ giọng clone trong RAM | Không cần làm gì: gateway tự clone lại từ `data/voices/` |
+| Câu đầu chậm | Lần gọi đầu sau khi nạp model | Bình thường; các câu sau được tiền tải |
+
 ## Chưa xác nhận
 
 - Chất lượng giọng clone (người dùng chưa nghe hết; giọng fine-tune đã được chọn).
 - Chất lượng audio int8 so với GPU (cần nghe).
-- Kết nối qua Tailscale (`tailscale serve`) từ điện thoại.
+- Kết nối qua Tailscale (`tailscale serve`) từ điện thoại; `tailscale serve` chưa được bật trên PC.
+- App trên điện thoại thật: đọc một chương bằng VieNeu, tắt gateway giữa chừng để xem dự phòng, clone giọng từ YouTube trong app.
 - Chất lượng giọng clone từ video có nhạc nền (mốc 1797 s), chờ người dùng nghe. Có nên tách giọng bằng Demucs trước khi clone không.

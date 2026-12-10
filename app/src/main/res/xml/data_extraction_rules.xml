@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+. Everything is backed up and transferred except the VieNeu token store. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/vieneu_credentials.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="datastore/vieneu_credentials.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

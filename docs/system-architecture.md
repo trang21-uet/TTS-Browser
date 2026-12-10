@@ -10,7 +10,8 @@
 | Trích nội dung | `Readability.js` (Mozilla) bundle trong `assets/` | Thuật toán reader mode của Firefox, chạy tốt trên đa số trang |
 | TTS offline | `android.speech.tts.TextToSpeech` | Miễn phí, offline, dùng engine người dùng đã cài (Google TTS…) |
 | TTS online | Edge TTS qua WebSocket (OkHttp) | Giọng neural vi-VN chất lượng cao, miễn phí |
-| Phát audio Edge | Media3 ExoPlayer | Playlist MP3 theo câu, tiền tải giới hạn trong RAM |
+| TTS máy chủ riêng | VieNeu-TTS v3 Turbo (giọng clone) qua `server/voice-gateway` (FastAPI), HTTPS + bearer token (OkHttp) | Giọng clone chạy trên PC của người dùng, văn bản không ra bên thứ ba |
+| Phát audio Edge/VieNeu | Media3 ExoPlayer | Playlist theo câu (MP3 Edge, WAV VieNeu), tiền tải giới hạn trong RAM |
 | Phát nền | Media3 `MediaSessionService` + `SimpleBasePlayer` | Thông báo, màn hình khóa, tai nghe — chuẩn Android |
 | Lưu trữ | Room (thư viện, tiến độ, lịch sử) + DataStore Preferences (cài đặt) | Chuẩn Jetpack |
 | DI | Manual DI (`AppContainer`) | Dự án nhỏ, tránh overhead Hilt (KISS) |
@@ -26,19 +27,21 @@ app/src/main/java/com/trangnx/ttsbrowser/
 │   ├── reader/        ReaderScreen, ReaderViewModel, ReaderText (highlight, chạm câu, tự cuộn), ReaderControls, ReaderDisplaySheet (phông, cỡ chữ, màu nền/chữ), ReaderColors, ReaderFonts, ReaderSwatches, SentenceSpans
 │   ├── common/        AutoHideBars (BarsVisibility: ẩn thanh khi cuộn xuống, hiện khi cuộn lên; dùng cho trình duyệt và reader)
 │   ├── library/       LibraryScreen, LibraryViewModel (mở truyện đã lưu qua ChapterLoader), DownloadChaptersDialog (tải chương offline)
-│   ├── settings/      SettingsScreen, SettingsViewModel (chặn quảng cáo, tự ẩn thanh công cụ, nguồn giọng, hai giọng Edge, tốc độ/cao độ)
+│   ├── settings/      SettingsScreen, SettingsViewModel (chặn quảng cáo, tự ẩn thanh công cụ, nguồn giọng, hai giọng Edge, tốc độ/cao độ); VieneuSettingsSection, VieneuSettingsViewModel, VieneuUiState, VieneuCloneDialog, SampleAudioPlayer (máy chủ, giọng, clone từ YouTube)
 │   └── player/        MiniPlayerBar, PlayPauseButton, SleepTimerSheet
 ├── extraction/        ReadabilityExtractor, ChapterLinkFinder, TextCleaner, JsResult/RawPage, PageScriptRunner, PageWebViewSettings, ElementPicker (chọn vùng thủ công), ChapterLoader/OfflineFirstChapterLoader, HeadlessPageLoader, AdBlocker/AdHostBlocklist (chặn host quảng cáo từ assets/ad-hosts.txt cho WebView trình duyệt và headless)
 ├── text/              SentenceSegmenter, Sentence, ResumePosition (khôi phục câu theo charOffset), BookTitleSuggester
 ├── tts/
 │   ├── TtsEngine.kt          interface chung (+ TtsEvent, TtsInitException)
-│   ├── FallbackTtsEngine.kt  Edge lỗi → hệ thống, đọc lại câu hiện tại
+│   ├── FallbackTtsEngine.kt  Edge/VieNeu lỗi → hệ thống, đọc lại câu hiện tại
 │   ├── system/               SystemTtsEngine, UtteranceId
-│   └── edge/                 EdgeTtsEngine, EdgeTtsClient (WebSocket), EdgeProtocol, EdgeTokenGenerator, AudioMemoryCache
+│   ├── stream/               StreamingTtsEngine (tiền tải + ExoPlayer playlist dùng chung), StreamingAudioConfig, SentenceSynthesizer, AudioMemoryCache
+│   ├── edge/                 EdgeTtsEngine, EdgeTtsClient (WebSocket), EdgeProtocol, EdgeTokenGenerator
+│   └── vieneu/               VieneuTtsEngine, VieneuTtsClient (HTTP tới gateway), VieneuHttp (đọc phản hồi có giới hạn, ánh xạ lỗi), VieneuJson, PcmWav
 ├── playback/          PlaybackService (MediaSessionService), PlaybackConnection (MediaController, state cho UI), PlaybackUiState, TtsPlayer (SimpleBasePlayer), SpeechDriver, SentencePlaylist, AudioFocusHandler, BecomingNoisyReceiver, SleepTimer, ProgressTracker, AdjacentChapterLoader
 ├── data/
 │   ├── db/            AppDatabase, entities (Book, Progress, History, Bookmark, SiteRule), DAOs
-│   ├── settings/      SettingsRepository (DataStore: chặn quảng cáo, cỡ chữ, phông, nền và màu chữ reader, tự ẩn thanh, engine/giọng, tốc độ/cao độ riêng mỗi engine)
+│   ├── settings/      SpeechSettings (SpeechEngine, VieneuServer, SpeechPreferences), SettingsRepository (DataStore: chặn quảng cáo, cỡ chữ, phông, nền và màu chữ reader, tự ẩn thanh, engine/giọng, tốc độ/cao độ riêng mỗi engine)
 │   └── repo/          BrowsingRepository (history, bookmark), SiteRuleRepository, LibraryRepository (truyện + tiến độ), OfflineChapterRepository (chương tải offline)
 └── di/                AppContainer
 ```
@@ -56,6 +59,9 @@ flowchart LR
   TP --> ENG{TtsEngine}
   ENG --> SYS[SystemTtsEngine]
   ENG --> EDGE[EdgeTtsEngine -> ExoPlayer]
+  ENG --> VN[VieneuTtsEngine -> ExoPlayer]
+  VN -- HTTPS + token --> GW[voice-gateway trên PC]
+  GW --> VNS[VieNeu-TTS GPU]
   TP -- Player.Listener → PlaybackUiState --> RUI[ReaderScreen highlight / MiniPlayer]
   TP -- MediaSession --> NOTI[Thông báo / Lock screen / BT]
   TP -- debounce --> PR[ProgressRepository / Room]
@@ -80,7 +86,10 @@ Không có pause/resume trong interface: player pause = `stop()` + nhớ index, 
 - **EdgeTtsEngine:** mỗi câu → SSML escape XML (voice allowlist, rate, pitch) → `EdgeTtsClient` → MP3 → ExoPlayer playlist (`ByteArrayDataSource`, mỗi câu 1 nguồn). Cửa sổ tiền tải tối đa 3 câu gồm câu hiện tại; cache LRU RAM 4 MiB theo `(text, voice, rate, pitch)`, không lưu audio xuống đĩa. Nguồn đã phát bị gỡ cả khi queue thiếu dữ liệu rồi phát tiếp. `stop/seek/release` hủy coroutine/request, giải phóng ExoPlayer và lọc callback theo generation. ExoPlayer không tự xin audio focus; `TtsPlayer` quản lý chung. Wake mode local chỉ dùng trong thời gian phát.
 - **EdgeTtsClient:** mỗi câu một WebSocket TLS tới `speech.platform.bing.com/.../readaloud/edge/v1`. Timeout toàn yêu cầu 25s, SSML tối đa 8 KiB, audio tối đa 2 MiB/câu; không có audio hoặc framing lỗi → failure. HTTP 403 có `Date` → hiệu chỉnh lệch đồng hồ rồi thử lại một lần. Timeout yêu cầu thành `IOException`; thao tác pause/seek vẫn truyền cancellation và hủy socket.
 - **EdgeTokenGenerator:** `Sec-MS-GEC` v2 theo mốc Windows ticks làm tròn 5 phút, biến thể SHA-256 + CS64, đối chiếu vector độc lập từ upstream `edge-tts`. Port từ mã LGPL-3.0-only, attribution tại đầu file và bản license bundle trong `assets/licenses/edge-tts-LICENSE.txt`, `GPL-3.0.txt`. Endpoint không chính thức có thể đổi giao thức.
-- **FallbackTtsEngine:** một lần thử Edge trong mỗi vòng đời engine; khi init hoặc phát lỗi, release Edge rồi init system (timeout 15s), đọc lại câu hiện tại với tốc độ/cao độ đang chọn. Giữ system qua pause/seek; lần tạo engine mới có thể thử Edge lại. Thông báo một lần: snackbar khi Activity STARTED, Toast khi nền; lỗi khởi tạo system vẫn báo lỗi phát.
+- **StreamingTtsEngine** (`tts/stream`): vòng tiền tải + ExoPlayer playlist dùng chung cho Edge và VieNeu. Nhận một `SentenceSynthesizer` (câu → file audio hoàn chỉnh) và `StreamingAudioConfig` (số câu tiền tải, đuôi file gợi ý, dung lượng cache, `playerAppliesSpeed`). Khi `playerAppliesSpeed = true`, audio sinh ở tốc độ gốc, ExoPlayer áp `PlaybackParameters(speed, pitch)` và cache key không chứa rate/pitch, nên đổi tốc độ không phải sinh lại.
+- **VieneuTtsEngine:** `StreamingTtsEngine` với tiền tải 6 câu (mỗi luồng GPU chạy khoảng RTF 0,4, các luồng song song gần như không chậm thêm), cache LRU RAM 16 MiB, `playerAppliesSpeed = true` (VieNeu không có SSML và bỏ qua `speed`).
+- **VieneuTtsClient:** gọi gateway (`server/voice-gateway`), không gọi VieNeu trực tiếp. `POST v1/audio/speech` với `response_format=pcm`, `sample_rate=24000` (gateway/VieNeu chỉ có WAV stream không biết trước độ dài, hoặc PCM), rồi bọc header WAV (`PcmWav`). Timeout: kết nối 5 s (PC ngủ thì rơi về dự phòng nhanh), mỗi câu 30 s, `health`/`voices`/mẫu 15 s, clone 150 s. Phản hồi đọc có giới hạn: PCM 8 MiB/câu, JSON 512 KiB, mẫu 4 MiB. Lỗi `{"code","message"}` của gateway thành `VieneuException`; ánh xạ sang mã `TextToSpeech` (400 → `ERROR_INVALID_REQUEST`, 504/timeout → `ERROR_NETWORK_TIMEOUT`, lỗi khác của gateway → `ERROR_SERVICE`, còn lại `ERROR_NETWORK`). URL gateway chỉ nhận http(s), không userinfo/query/fragment.
+- **FallbackTtsEngine:** dùng cho cả Edge và VieNeu. VieNeu chỉ rơi về giọng hệ thống, **không rơi sang Edge** (Edge gửi văn bản ra Microsoft mà người dùng có thể chưa chọn); URL VieNeu không hợp lệ thì dùng hệ thống ngay. Thông báo dự phòng riêng cho từng engine (`playback_edge_fallback`, `playback_vieneu_fallback`). Một lần thử Edge/VieNeu trong mỗi vòng đời engine; khi init hoặc phát lỗi, release Edge rồi init system (timeout 15s), đọc lại câu hiện tại với tốc độ/cao độ đang chọn. Giữ system qua pause/seek; lần tạo engine mới có thể thử Edge lại. Thông báo một lần: snackbar khi Activity STARTED, Toast khi nền; lỗi khởi tạo system vẫn báo lỗi phát.
 
 ### TtsPlayer (SimpleBasePlayer) — Phase 4
 - Bọc engine thành `Player` của Media3 → MediaSession tự xử lý thông báo, lock screen, nút tai nghe.
@@ -103,6 +112,7 @@ Không có pause/resume trong interface: player pause = `stop()` + nhớ index, 
 - `SettingsViewModel` đọc `speechSettings` bằng lifecycle state; UI chọn System/Edge, hai giọng Việt, tốc độ 0.5–3.0 và cao độ 0.5–2.0. Slider chỉ lưu khi nhả tay để tránh đọc lại câu liên tục; lỗi lưu hiện snackbar.
 - `readerSettings.rate` phản ánh engine được chọn; tốc độ trong sheet reader và Settings cùng một nguồn dữ liệu. `rate` cũ được giữ cho system, Edge có tốc độ riêng. Giá trị không hữu hạn/không hợp lệ được đưa về mặc định hoặc giới hạn an toàn.
 - Chỉ khi bật Edge mới gửi các câu đang đọc/tiền tải tới Microsoft. UI giải thích yêu cầu mạng và dữ liệu gửi đi; system là mặc định.
+- VieNeu (v0.9.0): nguồn giọng "VieNeu (máy chủ riêng)". Khi chọn, Settings hiện ô địa chỉ gateway + token, nút "Lưu và kiểm tra kết nối" (`GET /health`), danh sách giọng (`GET /v1/voices`, giọng clone có nhãn), và hộp thoại "Thêm giọng từ YouTube" (link, tên, mốc bắt đầu tùy chọn, checkbox xác nhận có quyền dùng giọng; kết quả có "Nghe thử", "Thử mốc khác", "Dùng giọng này"). `AppContainer` thay engine khi đổi engine, giọng Edge, URL, token hoặc giọng VieNeu (`engineIdentity()`).
 
 ### Trích nội dung (Phase 3)
 - `assets/js/`: `Readability.js` (Mozilla 0.6.0, Apache-2.0), `extract-page.js`, `element-picker.js`.
@@ -135,7 +145,7 @@ Không có pause/resume trong interface: player pause = `stop()` + nhớ index, 
 
 Schema Room export ra `app/schemas/` (Room Gradle plugin); thêm bảng ở phase sau bằng AutoMigration. Phase 2 có `history`, `bookmark` (v1); Phase 3 thêm `site_rule` (v2); Phase 6 thêm `book`, `progress` (v3). Bảng `chapter` (cache nội dung) và `book.coverUrl`/`currentChapterUrl` chưa làm: chưa có đọc offline, vị trí nằm ở `progress`.
 
-DataStore: `engine`, `edgeVoice`, `rate` (system, giữ key cũ), `edgeRate`, `systemPitch`, `edgePitch`, `fontSize`, `readerTheme`. `systemVoice` chưa có lựa chọn riêng; hẹn giờ không có mặc định lưu.
+DataStore: `engine`, `edgeVoice`, `rate` (system, giữ key cũ), `edgeRate`, `systemPitch`, `edgePitch`, `vieneuBaseUrl`, `vieneuVoice`, `vieneuRate`, `vieneuPitch`, `fontSize`, `readerTheme`. Token VieNeu (`vieneuToken`) nằm ở DataStore riêng `vieneu_credentials`, bị loại khỏi sao lưu đám mây và chuyển máy (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`). Khóa cũ giữ nguyên, nâng cấp không mất cài đặt. `systemVoice` chưa có lựa chọn riêng; hẹn giờ không có mặc định lưu.
 
 ## 6. Quyền & Manifest
 
@@ -143,6 +153,7 @@ DataStore: `engine`, `edgeVoice`, `rate` (system, giữ key cũ), `edgeRate`, `s
 - Phase 7: `WAKE_LOCK` cho ExoPlayer local wake mode. Sau: `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (Phase 8, sideload).
 - `<service android:name=".playback.PlaybackService" android:foregroundServiceType="mediaPlayback" android:exported="true">` với intent-filter `androidx.media3.session.MediaSessionService`.
 - `<queries>` intent `android.intent.action.TTS_SERVICE` để liệt kê engine TTS (Android 11+).
+- v0.9.0: `dataExtractionRules`/`fullBackupContent` loại token VieNeu khỏi backup. Bản release không cho cleartext (mặc định Android); chỉ build debug (`src/debug`) có `network_security_config` cho phép http tới `127.0.0.1`/`localhost` (dùng với `adb reverse tcp:8100 tcp:8100`). Build debug có `applicationIdSuffix = ".debug"` để cài song song bản release.
 
 ## 7. Bảo mật
 
@@ -150,8 +161,11 @@ DataStore: `engine`, `edgeVoice`, `rate` (system, giữ key cũ), `edgeRate`, `s
 - Không cho phép `file://` access, tắt `allowUniversalAccessFromFileURLs`.
 - Không lưu cookie/mật khẩu ngoài cơ chế mặc định của WebView.
 - Edge chỉ nhận văn bản câu và thông số giọng khi được bật; không gửi URL trang/cookie WebView, không ghi log văn bản. Audio cache chỉ trong RAM, bị xóa khi release engine.
+- VieNeu: văn bản câu chỉ gửi tới địa chỉ gateway người dùng nhập, và chỉ khi chọn VieNeu. Token gửi trong header `Authorization: Bearer`, lưu trong bộ nhớ riêng của app, không vào backup, `VieneuServer.toString()` che token. Gateway cấp token theo thiết bị (lưu hash), bind loopback, ra điện thoại qua `tailscale serve` (HTTPS, chỉ trong tailnet) hoặc cloudflared; chi tiết ở [voice-clone-server.md](voice-clone-server.md). Clone giọng bắt buộc xác nhận quyền dùng giọng (`consent`), gateway lưu cờ này cùng mẫu.
 
 ## 8. Kiểm tra còn lại
+
+- v0.9.0 (VieNeu): `assembleDebug testDebugUnitTest lintDebug` pass, 141 unit test (gồm MockWebServer cho client, ánh xạ lỗi, parse giọng, DataStore, trạng thái UI); lint không có lỗi, chỉ warning. **Chưa kiểm tra trên máy thật:** đọc chương qua Tailscale, tắt gateway giữa chừng để xem dự phòng, clone từ YouTube trong app.
 
 - Phase 7: kiểm tra cuối `assembleDebug`, 78 unit tests và `lintDebug` pass; lint còn 3 warning baseline (`OldTargetApi`, `ExportedService`, `ObsoleteSdkInt`). Live endpoint trả 11.232 byte MP3 cho câu tổng hợp. Xiaomi 13 cài/mở app, cài đặt Edge Nam Minh tồn tại qua force-stop/relaunch, không crash. Giọng thật, pause/seek, mất mạng/fallback, chuyển engine khi đang đọc, phát nền và sleep fade chưa xác nhận đầy đủ.
 - Phase 8: kiểm tra lỗi sẵn có `SystemTtsEngine.queueMore`: khi `speak()` từ chối đồng bộ, `Failed` được emit rồi tăng generation khiến event bị lọc bỏ; watchdog có thể chỉ báo lỗi sau 90s.

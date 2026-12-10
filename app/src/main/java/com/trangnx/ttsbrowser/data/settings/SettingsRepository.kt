@@ -7,14 +7,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.trangnx.ttsbrowser.tts.TtsEngine
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
@@ -29,48 +28,8 @@ enum class ReaderTextColor { Auto, Black, Charcoal, Brown, Gray, Cream, White }
 /** Reader typeface: [Default] is the system font, [Serif]/[Mono] the system families, the rest are bundled. */
 enum class ReaderFont { Default, BeVietnamPro, Lora, Serif, Mono }
 
-enum class SpeechEngine { System, Edge }
-
 /** How the library shows its stories: two cover cards per row, or one row each. */
 enum class LibraryLayout { Grid, List }
-
-data class SpeechSettings(
-    val engine: SpeechEngine = SpeechEngine.System,
-    val edgeVoice: String = EDGE_VOICES.first(),
-    val rate: Float = 1f,
-    val pitch: Float = 1f,
-) {
-    companion object {
-        val EDGE_VOICES = listOf("vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural")
-    }
-}
-
-/** Keys retain the old rate preference for the system engine, so upgrades preserve its speed. */
-internal object SpeechPreferences {
-    val ENGINE = stringPreferencesKey("engine")
-    val EDGE_VOICE = stringPreferencesKey("edgeVoice")
-    val SYSTEM_RATE = floatPreferencesKey("rate")
-    val EDGE_RATE = floatPreferencesKey("edgeRate")
-    val SYSTEM_PITCH = floatPreferencesKey("systemPitch")
-    val EDGE_PITCH = floatPreferencesKey("edgePitch")
-
-    fun engine(prefs: Preferences) = SpeechEngine.entries.firstOrNull { it.name == prefs[ENGINE] } ?: SpeechEngine.System
-    fun rateKey(engine: SpeechEngine) = if (engine == SpeechEngine.Edge) EDGE_RATE else SYSTEM_RATE
-    fun pitchKey(engine: SpeechEngine) = if (engine == SpeechEngine.Edge) EDGE_PITCH else SYSTEM_PITCH
-    fun clampRate(value: Float) = if (value.isFinite()) value.coerceIn(TtsEngine.MIN_RATE, TtsEngine.MAX_RATE) else 1f
-    fun clampPitch(value: Float) = if (value.isFinite()) value.coerceIn(TtsEngine.MIN_PITCH, TtsEngine.MAX_PITCH) else 1f
-    fun voice(value: String?) = value?.takeIf { it in SpeechSettings.EDGE_VOICES } ?: SpeechSettings.EDGE_VOICES.first()
-
-    fun read(prefs: Preferences): SpeechSettings {
-        val engine = engine(prefs)
-        return SpeechSettings(
-            engine = engine,
-            edgeVoice = voice(prefs[EDGE_VOICE]),
-            rate = clampRate(prefs[rateKey(engine)] ?: 1f),
-            pitch = clampPitch(prefs[pitchKey(engine)] ?: 1f),
-        )
-    }
-}
 
 data class ReaderSettings(
     val fontSizeSp: Int = DEFAULT_FONT_SIZE_SP,
@@ -93,21 +52,20 @@ private val Context.settingsDataStore by preferencesDataStore(
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
 )
 
+/** Secrets only (the VieNeu token). res/xml backup rules keep this file out of cloud and device backups. */
+private val Context.credentialsDataStore by preferencesDataStore(
+    name = "vieneu_credentials",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
+
 /** User preferences in DataStore. Values are clamped on read and write. */
 class SettingsRepository(context: Context) {
     private val store = context.applicationContext.settingsDataStore
+    private val credentialStore = context.applicationContext.credentialsDataStore
+    private val preferences: Flow<Preferences> = resilient(store.data)
 
-    /** Never fails: read errors show defaults and reading is retried, so later writes still arrive. */
-    private val preferences: Flow<Preferences> = store.data
-        .retryWhen { cause, attempt ->
-            if (cause !is IOException) return@retryWhen false
-            emit(emptyPreferences())
-            delay(RETRY_DELAY_MS * (attempt + 1).coerceAtMost(MAX_RETRY_STEPS))
-            true
-        }
-        .catch { emit(emptyPreferences()) }
-
-    val speechSettings: Flow<SpeechSettings> = preferences.map(SpeechPreferences::read).distinctUntilChanged()
+    val speechSettings: Flow<SpeechSettings> = combine(preferences, resilient(credentialStore.data), SpeechPreferences::read)
+        .distinctUntilChanged()
     val backgroundGuideSeen: Flow<Boolean> = preferences.map { it[BACKGROUND_GUIDE_SEEN] ?: false }.distinctUntilChanged()
 
     suspend fun markBackgroundGuideSeen() = edit { it[BACKGROUND_GUIDE_SEEN] = true }
@@ -157,6 +115,14 @@ class SettingsRepository(context: Context) {
 
     suspend fun setEdgeVoice(voice: String) = edit { it[SpeechPreferences.EDGE_VOICE] = SpeechPreferences.voice(voice) }
 
+    /** Stored in the app's private DataStore; the token is only ever sent to [server]'s URL. */
+    suspend fun setVieneuServer(server: VieneuServer) {
+        credentialStore.edit { it[SpeechPreferences.VIENEU_TOKEN] = server.token.trim() }
+        edit { it[SpeechPreferences.VIENEU_BASE_URL] = server.baseUrl.trim() }
+    }
+
+    suspend fun setVieneuVoice(voice: String) = edit { it[SpeechPreferences.VIENEU_VOICE] = SpeechPreferences.vieneuVoice(voice) }
+
     suspend fun setRate(rate: Float) = edit {
         it[SpeechPreferences.rateKey(SpeechPreferences.engine(it))] = SpeechPreferences.clampRate(rate)
     }
@@ -168,6 +134,16 @@ class SettingsRepository(context: Context) {
     private suspend fun edit(block: (MutablePreferences) -> Unit) {
         store.edit(block)
     }
+
+    /** Never fails: read errors show defaults and reading is retried, so later writes still arrive. */
+    private fun resilient(data: Flow<Preferences>): Flow<Preferences> = data
+        .retryWhen { cause, attempt ->
+            if (cause !is IOException) return@retryWhen false
+            emit(emptyPreferences())
+            delay(RETRY_DELAY_MS * (attempt + 1).coerceAtMost(MAX_RETRY_STEPS))
+            true
+        }
+        .catch { emit(emptyPreferences()) }
 
     private fun clampFontSize(sp: Int) = sp.coerceIn(ReaderSettings.MIN_FONT_SIZE_SP, ReaderSettings.MAX_FONT_SIZE_SP)
 
