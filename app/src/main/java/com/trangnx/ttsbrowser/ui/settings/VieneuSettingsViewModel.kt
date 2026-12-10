@@ -8,21 +8,27 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.TtsBrowserApp
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
+import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 import com.trangnx.ttsbrowser.data.settings.VieneuServer
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuTtsClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Connection check, voice list and YouTube cloning for the VieNeu voice source. */
+/** Connection check, voice list with demos and YouTube cloning for the VieNeu voice source. */
 class VieneuSettingsViewModel internal constructor(
     private val repository: SettingsRepository,
     private val clientFor: (VieneuServer) -> VieneuTtsClient?,
     private val samplePlayer: SampleAudioPlayer,
 ) : ViewModel() {
+    /** Null until the first read; the screen shows a spinner meanwhile. */
+    val settings = repository.speechSettings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null as SpeechSettings?)
     private val _connection = MutableStateFlow<ConnectionState>(ConnectionState.Idle)
     val connection = _connection.asStateFlow()
     private val _voices = MutableStateFlow<VoiceListState>(VoiceListState.Idle)
@@ -31,8 +37,13 @@ class VieneuSettingsViewModel internal constructor(
     val clone = _clone.asStateFlow()
     private val _sampleError = MutableStateFlow<VieneuMessage?>(null)
     val sampleError = _sampleError.asStateFlow()
+    private val _demo = MutableStateFlow<DemoState>(DemoState.Idle)
+    val demo = _demo.asStateFlow()
+    /** Demos already fetched this visit, by voice name; the gateway keeps them anyway. */
+    private val demoCache = mutableMapOf<String, ByteArray>()
     private var voicesJob: Job? = null
     private var cloneJob: Job? = null
+    private var demoJob: Job? = null
 
     /** Saves the token, then checks it against the gateway's /health. */
     fun saveAndCheck(token: String) {
@@ -82,7 +93,10 @@ class VieneuSettingsViewModel internal constructor(
             _clone.value = if (client == null) {
                 CloneState.Failed(VieneuMessage(R.string.vieneu_error_url))
             } else try {
-                CloneState.Done(client.cloneFromYoutube(url.trim(), name.trim(), startSeconds)).also { loadVoices(client) }
+                CloneState.Done(client.cloneFromYoutube(url.trim(), name.trim(), startSeconds)).also {
+                    demoCache.remove(it.voice.name) // Same name again: the old demo is another voice.
+                    loadVoices(client)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -107,6 +121,26 @@ class VieneuSettingsViewModel internal constructor(
                 throw e
             } catch (e: Exception) {
                 _sampleError.value = vieneuMessage(e)
+            }
+        }
+    }
+
+    /** Plays [voice]'s demo; a second tap on another voice replaces the first. */
+    fun playDemo(voice: String) {
+        demoJob?.cancel()
+        _demo.value = DemoState.Loading(voice)
+        demoJob = viewModelScope.launch {
+            val cached = demoCache[voice]
+            val client = if (cached == null) savedClient() else null
+            _demo.value = if (cached == null && client == null) {
+                DemoState.Failed(voice, VieneuMessage(R.string.vieneu_error_url))
+            } else try {
+                samplePlayer.play(cached ?: requireNotNull(client).demo(voice).also { demoCache[voice] = it })
+                DemoState.Idle
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DemoState.Failed(voice, vieneuMessage(e))
             }
         }
     }

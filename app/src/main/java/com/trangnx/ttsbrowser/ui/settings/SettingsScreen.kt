@@ -1,5 +1,6 @@
 package com.trangnx.ttsbrowser.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +13,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -48,6 +52,7 @@ import kotlin.math.roundToInt
 @Composable
 fun SettingsScreen(
     onBackgroundGuide: () -> Unit,
+    onOpenVieneu: () -> Unit,
     onSystemVoiceSettingsClosed: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
@@ -73,6 +78,7 @@ fun SettingsScreen(
                 current, enabled = !saving, onEngine = viewModel::setEngine, onVoice = viewModel::setVoice,
                 onRate = viewModel::setRate, onPitch = viewModel::setPitch,
                 onBackgroundGuide = onBackgroundGuide,
+                onOpenVieneu = onOpenVieneu,
                 onSystemVoiceSettingsClosed = onSystemVoiceSettingsClosed,
                 reading = {
                     ReadingSettingsSection(autoHideBars, !saving, viewModel::setAutoHideBars)
@@ -100,6 +106,7 @@ private fun SpeechSettingsContent(
     onRate: (Float) -> Unit,
     onPitch: (Float) -> Unit,
     onBackgroundGuide: () -> Unit,
+    onOpenVieneu: () -> Unit,
     onSystemVoiceSettingsClosed: () -> Unit,
     reading: @Composable () -> Unit,
     update: @Composable () -> Unit,
@@ -145,7 +152,14 @@ private fun SpeechSettingsContent(
                 ) { onVoice(SpeechSettings.EDGE_VOICES[1]) }
             }
         }
-        if (settings.engine == SpeechEngine.VieNeu) VieneuSettingsSection(settings, enabled)
+        if (settings.engine == SpeechEngine.VieNeu) {
+            SubScreenRow(
+                stringResource(R.string.settings_vieneu_open),
+                if (settings.vieneuVoice.isBlank()) stringResource(R.string.settings_vieneu_open_hint)
+                else stringResource(R.string.settings_vieneu_open_voice, settings.vieneuVoice),
+                onOpenVieneu,
+            )
+        }
         if (settings.engine == SpeechEngine.System) SystemVoiceSettingsButton(onSystemVoiceSettingsClosed)
         HorizontalDivider()
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -169,7 +183,14 @@ internal fun SectionTitle(label: String) {
 }
 
 @Composable
-internal fun ChoiceRow(label: String, hint: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+internal fun ChoiceRow(
+    label: String,
+    hint: String,
+    selected: Boolean,
+    enabled: Boolean,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
@@ -182,6 +203,23 @@ internal fun ChoiceRow(label: String, hint: String, selected: Boolean, enabled: 
             Text(label, style = MaterialTheme.typography.bodyLarge)
             Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        trailing?.invoke()
+    }
+}
+
+/** A row that opens a sub-screen, e.g. the VieNeu settings. */
+@Composable
+internal fun SubScreenRow(label: String, hint: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
     }
 }
 

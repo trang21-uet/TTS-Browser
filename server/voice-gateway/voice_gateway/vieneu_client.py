@@ -62,6 +62,22 @@ class VieneuClient:
             raise GatewayError(422, "enroll_failed", "VieNeu không clone được từ đoạn mẫu này, hãy thử mốc khác")
         self._raise_for_status(r)
 
+    async def synthesize_pcm(self, text: str, voice: str, sample_rate: int) -> bytes:
+        """Whole s16le mono audio for a short text (demo clips; the app's reading is proxied)."""
+        body = {"input": text, "voice": voice, "response_format": "pcm", "sample_rate": sample_rate}
+        try:
+            r = await self.http.post("/v1/audio/speech", json=body)
+        except httpx.TimeoutException:
+            raise GatewayError(504, "vieneu_timeout", "VieNeu sinh giọng quá lâu") from None
+        except httpx.HTTPError:
+            raise OFFLINE from None
+        if r.status_code == 400:
+            raise GatewayError(404, "voice_not_found", "VieNeu không có giọng này")
+        self._raise_for_status(r)
+        if len(r.content) < 2:
+            raise GatewayError(502, "vieneu_error", "VieNeu không trả về âm thanh")
+        return r.content
+
     async def ensure_registered(self, store: VoiceStore) -> list[str]:
         """Enroll stored voices that VieNeu does not have (it forgets them on restart)."""
         listed = await self.voices()

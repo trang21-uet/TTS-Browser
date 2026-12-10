@@ -49,6 +49,15 @@ class VieneuTtsClient(
     /** The cut sample of a cloned voice, a WAV file. [path] comes from [ClonedVoice.samplePath]. */
     suspend fun sample(path: String): ByteArray = quickHttp.fetch(get(path), MAX_SAMPLE_BYTES).requireSuccess().body
 
+    /**
+     * A short demo of [voice], a WAV file the gateway made ahead of time. A voice without one yet
+     * is made on request, so this waits as long as a sentence.
+     */
+    suspend fun demo(voice: String): ByteArray {
+        val url = url("v1/voices/demo").newBuilder().addQueryParameter("voice", voice).build()
+        return speechHttp.fetch(request(url).get().build(), MAX_SAMPLE_BYTES).requireSuccess().body
+    }
+
     private fun url(path: String): HttpUrl =
         requireNotNull(baseUrl.resolve(path.trimStart('/'))) { "Bad gateway path" }
 
@@ -56,7 +65,9 @@ class VieneuTtsClient(
 
     private fun post(path: String, json: String) = request(path).post(json.toRequestBody(JSON)).build()
 
-    private fun request(path: String) = Request.Builder().url(url(path)).apply {
+    private fun request(path: String) = request(url(path))
+
+    private fun request(url: HttpUrl) = Request.Builder().url(url).apply {
         if (token.isNotBlank()) header("Authorization", "Bearer $token")
     }
 
