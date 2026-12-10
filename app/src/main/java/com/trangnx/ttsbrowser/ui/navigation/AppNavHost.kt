@@ -49,6 +49,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.trangnx.ttsbrowser.R
@@ -69,6 +70,7 @@ import com.trangnx.ttsbrowser.ui.reader.ReaderActions
 import com.trangnx.ttsbrowser.ui.reader.ReaderScreen
 import com.trangnx.ttsbrowser.ui.reader.ReaderViewModel
 import com.trangnx.ttsbrowser.ui.settings.SettingsScreen
+import com.trangnx.ttsbrowser.ui.settings.VieneuSettingsScreen
 import com.trangnx.ttsbrowser.ui.settings.BackgroundPlaybackGuide
 import com.trangnx.ttsbrowser.ui.update.UpdateBanner
 import com.trangnx.ttsbrowser.ui.update.UpdateDialog
@@ -82,6 +84,10 @@ private enum class TopLevelRoute(val route: String, @StringRes val label: Int, v
     Library("library", R.string.nav_library, Icons.AutoMirrored.Outlined.LibraryBooks),
     Settings("settings", R.string.nav_settings, Icons.Outlined.Settings),
 }
+
+/** Settings tab: the main list, and the VieNeu sub-screen above it inside the same tab. */
+private const val SETTINGS_MAIN_ROUTE = "settings/main"
+private const val SETTINGS_VIENEU_ROUTE = "settings/vieneu"
 
 /** Full screen, above the tabs; its own bars replace the navigation bar and the mini player. */
 private const val READER_ROUTE = "reader"
@@ -200,12 +206,18 @@ fun AppNavHost() {
                 )
             }
             composable(TopLevelRoute.Library.route) { Box(Modifier.padding(innerPadding)) { LibraryScreen(libraryViewModel) } }
-            composable(TopLevelRoute.Settings.route) {
-                Box(Modifier.padding(innerPadding)) {
-                    SettingsScreen(
-                        onBackgroundGuide = { showBackgroundGuide = true },
-                        onSystemVoiceSettingsClosed = { container.ttsPlayer.refreshSpeechEngine() },
-                    )
+            navigation(startDestination = SETTINGS_MAIN_ROUTE, route = TopLevelRoute.Settings.route) {
+                composable(SETTINGS_MAIN_ROUTE) {
+                    Box(Modifier.padding(innerPadding)) {
+                        SettingsScreen(
+                            onBackgroundGuide = { showBackgroundGuide = true },
+                            onOpenVieneu = { navController.navigate(SETTINGS_VIENEU_ROUTE) { launchSingleTop = true } },
+                            onSystemVoiceSettingsClosed = { container.ttsPlayer.refreshSpeechEngine() },
+                        )
+                    }
+                }
+                composable(SETTINGS_VIENEU_ROUTE) {
+                    Box(Modifier.padding(innerPadding)) { VieneuSettingsScreen(onBack = { navController.popBackStack() }) }
                 }
             }
             composable(READER_ROUTE) {

@@ -139,6 +139,12 @@
     <string name="settings_engine_vieneu">VieNeu (máy chủ riêng)</string>
     <string name="settings_vieneu_hint">Giọng clone chạy trên PC của bạn · Cần PC bật, gateway và cloudflared đang chạy</string>
     <string name="settings_vieneu_privacy">Khi dùng VieNeu, các câu đang đọc và được tải trước chỉ được gửi tới máy chủ của bạn dưới đây, đi qua Cloudflare. Token được lưu trong bộ nhớ riêng của app và không nằm trong bản sao lưu. Nếu máy chủ không phản hồi, app chuyển sang TTS hệ thống, không chuyển sang Edge.</string>
+    <string name="settings_vieneu_open">Cài đặt VieNeu</string>
+    <string name="settings_vieneu_open_hint">Token, chọn giọng và nghe thử từng giọng</string>
+    <string name="settings_vieneu_open_voice">Giọng đang dùng: %1$s</string>
+    <string name="settings_vieneu_title">VieNeu</string>
+    <string name="settings_back">Quay lại</string>
+    <string name="vieneu_demo_play">Nghe thử giọng %1$s</string>
     <string name="settings_vieneu_server">Máy chủ</string>
     <string name="settings_vieneu_voice">Giọng VieNeu</string>
     <string name="vieneu_token_label">Token</string>

@@ -2,6 +2,16 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.10.0] - 2026-12-11
+
+### Added
+
+- **Nghe thử từng giọng VieNeu**: mỗi giọng trong danh sách có nút phát một câu mẫu. Gateway tạo sẵn file mẫu cho mọi giọng khi khởi động và cho giọng mới ngay sau khi clone, nên thường nghe được ngay.
+
+### Changed
+
+- Cài đặt VieNeu (token, chọn giọng, thêm giọng từ YouTube) chuyển vào màn hình con **Cài đặt VieNeu**, mở từ **Cài đặt** khi đang chọn nguồn giọng VieNeu. Dòng này hiện giọng đang dùng.
+
 ## [0.9.2] - 2026-12-11
 
 ### Added
