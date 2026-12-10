@@ -21,8 +21,10 @@ android {
         applicationId = "com.trangnx.ttsbrowser"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
-        versionName = "0.9.1"
+        versionCode = 15
+        versionName = "0.9.2"
+        // The user's own voice gateway, reached through a cloudflared named tunnel.
+        buildConfigField("String", "VIENEU_GATEWAY_URL", "\"https://tts-server.crysp.online/\"")
     }
 
     signingConfigs {

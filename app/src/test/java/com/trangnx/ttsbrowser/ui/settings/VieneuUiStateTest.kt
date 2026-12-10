@@ -9,7 +9,6 @@ import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
-import java.net.UnknownServiceException
 
 class VieneuUiStateTest {
     @Test fun `start time accepts seconds, minutes and hours`() {
@@ -31,7 +30,6 @@ class VieneuUiStateTest {
             VieneuMessage(R.string.vieneu_error_server, "Token không đúng"),
             vieneuMessage(VieneuException(401, "unauthorized", "Token không đúng")),
         )
-        assertEquals(R.string.vieneu_error_cleartext, vieneuMessage(UnknownServiceException("CLEARTEXT")).res)
         assertEquals(R.string.vieneu_error_timeout, vieneuMessage(SocketTimeoutException()).res)
         assertEquals(R.string.vieneu_error_unreachable, vieneuMessage(UnknownHostException()).res)
         assertEquals(R.string.vieneu_error_unreachable, vieneuMessage(ConnectException()).res)

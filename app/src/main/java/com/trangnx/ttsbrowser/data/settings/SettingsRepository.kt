@@ -115,10 +115,9 @@ class SettingsRepository(context: Context) {
 
     suspend fun setEdgeVoice(voice: String) = edit { it[SpeechPreferences.EDGE_VOICE] = SpeechPreferences.voice(voice) }
 
-    /** Stored in the app's private DataStore; the token is only ever sent to [server]'s URL. */
-    suspend fun setVieneuServer(server: VieneuServer) {
-        credentialStore.edit { it[SpeechPreferences.VIENEU_TOKEN] = server.token.trim() }
-        edit { it[SpeechPreferences.VIENEU_BASE_URL] = server.baseUrl.trim() }
+    /** Stored in the app's private DataStore; the token is only ever sent to [VieneuServer.GATEWAY_URL]. */
+    suspend fun setVieneuToken(token: String) {
+        credentialStore.edit { it[SpeechPreferences.VIENEU_TOKEN] = token.trim() }
     }
 
     suspend fun setVieneuVoice(voice: String) = edit { it[SpeechPreferences.VIENEU_VOICE] = SpeechPreferences.vieneuVoice(voice) }

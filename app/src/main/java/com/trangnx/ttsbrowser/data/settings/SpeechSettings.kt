@@ -4,13 +4,19 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.trangnx.ttsbrowser.BuildConfig
 import com.trangnx.ttsbrowser.tts.TtsEngine
 
 enum class SpeechEngine { System, Edge, VieNeu }
 
 /** The user's own voice gateway. [toString] hides the token so it never reaches a log. */
-data class VieneuServer(val baseUrl: String = "", val token: String = "") {
+data class VieneuServer(val baseUrl: String = GATEWAY_URL, val token: String = "") {
     override fun toString() = "VieneuServer(baseUrl=$baseUrl, token=${if (token.isEmpty()) "" else "***"})"
+
+    companion object {
+        /** Fixed at build time; the app has no address field. */
+        const val GATEWAY_URL = BuildConfig.VIENEU_GATEWAY_URL
+    }
 }
 
 data class SpeechSettings(
@@ -35,7 +41,6 @@ internal object SpeechPreferences {
     val EDGE_RATE = floatPreferencesKey("edgeRate")
     val SYSTEM_PITCH = floatPreferencesKey("systemPitch")
     val EDGE_PITCH = floatPreferencesKey("edgePitch")
-    val VIENEU_BASE_URL = stringPreferencesKey("vieneuBaseUrl")
     /** Lives in the credentials store, which is excluded from backups, not in the settings store. */
     val VIENEU_TOKEN = stringPreferencesKey("vieneuToken")
     val VIENEU_VOICE = stringPreferencesKey("vieneuVoice")
@@ -64,7 +69,7 @@ internal object SpeechPreferences {
         return SpeechSettings(
             engine = engine,
             edgeVoice = voice(prefs[EDGE_VOICE]),
-            vieneuServer = VieneuServer(prefs[VIENEU_BASE_URL].orEmpty(), credentials[VIENEU_TOKEN].orEmpty()),
+            vieneuServer = VieneuServer(token = credentials[VIENEU_TOKEN].orEmpty()),
             vieneuVoice = vieneuVoice(prefs[VIENEU_VOICE]),
             rate = clampRate(prefs[rateKey(engine)] ?: 1f),
             pitch = clampPitch(prefs[pitchKey(engine)] ?: 1f),
