@@ -1,4 +1,4 @@
-package com.trangnx.ttsbrowser.tts.edge
+package com.trangnx.ttsbrowser.tts.stream
 
 /** Main-thread LRU: audio stays in RAM and cannot grow past [maxBytes]. */
 internal class AudioMemoryCache(private val maxBytes: Int = 4 * 1024 * 1024) {

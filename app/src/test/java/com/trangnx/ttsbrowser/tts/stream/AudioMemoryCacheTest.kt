@@ -1,5 +1,6 @@
-package com.trangnx.ttsbrowser.tts.edge
+package com.trangnx.ttsbrowser.tts.stream
 
+import com.trangnx.ttsbrowser.tts.edge.EdgeProtocol
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
