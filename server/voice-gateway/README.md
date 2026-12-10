@@ -17,7 +17,7 @@ uv run python -m voice_gateway      # mặc định 127.0.0.1:8100
 
 ## Cửa sổ quản lý
 
-Double-click `open-voice-gateway-manager.cmd` (có thể tạo shortcut ra Desktop), hoặc chạy `uv run python -m voice_gateway.gui`. File `.cmd` mở cửa sổ bằng `uvw` + `pythonw`, không để lại cửa sổ dòng lệnh, và **tự bật VieNeu** (cờ `--start-vieneu`) nếu đã nhập thư mục VieNeu và chưa có VieNeu nào đang trả lời ở `VIENEU_URL`; lỗi khi khởi động vì thế cũng không hiện ra, nếu cửa sổ không mở thì chạy lệnh `uv run` để xem lỗi.
+Double-click `open-voice-gateway-manager.cmd` (có thể tạo shortcut ra Desktop), hoặc chạy `uv run python -m voice_gateway.gui`. File `.cmd` mở cửa sổ bằng `uvw` + `pythonw`, không để lại cửa sổ dòng lệnh, và **tự bật VieNeu, gateway và cloudflared** (cờ `--autostart`). Thứ gì đã có tiến trình khác phục vụ thì bỏ qua: VieNeu đang trả lời ở `VIENEU_URL`, hoặc một gateway khác đang chiếm địa chỉ gateway; VieNeu chưa nhập thư mục hoặc cloudflared chưa có lệnh cũng bỏ qua. Lý do bỏ qua ghi ở tab **Log**; lỗi khi khởi động vì thế cũng không hiện ra, nếu cửa sổ không mở thì chạy lệnh `uv run` để xem lỗi.
 
 Cửa sổ Tkinter gồm:
 

@@ -67,7 +67,7 @@ class VieneuControls:
             self.start(show_errors=True)
 
     def autostart(self, already_running: bool) -> None:
-        """Started from the double-click launcher: start VieNeu unless something already serves it."""
+        """--autostart: start VieNeu unless something already serves it."""
         if already_running:
             self.lines.put("[vieneu] đã có VieNeu đang chạy, không bật thêm")
         elif not self.folder.get().strip():
