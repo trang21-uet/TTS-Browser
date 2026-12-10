@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import queue
 import sys
@@ -15,9 +14,11 @@ from tkinter import messagebox, scrolledtext, ttk
 import httpx
 
 from ..config import Settings
-from ..device_store import DeviceStore, atomic_write_json
+from ..device_store import DeviceStore
 from .autostart import start_everything
 from .devices_panel import DeniedPanel, DevicesPanel
+from .gui_settings import GuiSettings
+from .gateway_port import GatewayPortField, parse_port, retarget_tunnel
 from .process_runner import ManagedProcess, split_command
 from .vieneu_controls import VieneuControls
 
@@ -29,13 +30,12 @@ class MainWindow:
     def __init__(self, root: tk.Tk, settings: Settings, autostart: bool = False):
         self.root = root
         self.settings = settings
-        self.gui_settings_path = settings.data_dir / "gui-settings.json"
+        self.gui_settings = GuiSettings(settings.data_dir / "gui-settings.json")
         self.store = DeviceStore(settings.devices_path)
         self.lines: "queue.Queue[str]" = queue.Queue()
         self.gateway = ManagedProcess("gateway", self.lines)
         self.tunnel = ManagedProcess("cloudflared", self.lines)
         self.vieneu_status = "đang kiểm tra…"
-        self.address = f"http://{os.environ.get('HOST', '127.0.0.1')}:{os.environ.get('PORT', '8100')}"
 
         root.title("TTS Browser · Voice gateway")
         root.geometry("860x560")
@@ -55,6 +55,10 @@ class MainWindow:
         threading.Thread(target=self._poll_vieneu, daemon=True).start()
         self._tick()
 
+    @property
+    def address(self) -> str:
+        return self.port_field.address
+
     # -- layout ----------------------------------------------------------------------------
 
     def _build_controls(self) -> None:
@@ -65,18 +69,22 @@ class MainWindow:
         ttk.Label(box, text="Gateway").grid(row=0, column=0, sticky="w")
         self.gateway_btn = ttk.Button(box, width=8, command=self.toggle_gateway)
         self.gateway_btn.grid(row=0, column=1, padx=6, pady=2)
-        self.gateway_label = ttk.Label(box)
-        self.gateway_label.grid(row=0, column=2, sticky="w")
+        saved = self.gui_settings.load()
+        port = parse_port(str(saved.get("gateway_port", ""))) or parse_port(os.environ.get("PORT", "")) or 8100
+        self.port_field = GatewayPortField(box, os.environ.get("HOST", "127.0.0.1"), port, self._port_changed)
+        self.port_field.frame.grid(row=0, column=2, sticky="w")
+        self.gateway_label = ttk.Label(self.port_field.frame)
+        self.gateway_label.pack(side="left")
 
         ttk.Label(box, text="cloudflared").grid(row=1, column=0, sticky="w")
         self.tunnel_btn = ttk.Button(box, width=8, command=self.toggle_tunnel)
         self.tunnel_btn.grid(row=1, column=1, padx=6, pady=2)
-        self.tunnel_cmd = tk.StringVar(value=self._load_gui_settings().get(
+        self.tunnel_cmd = tk.StringVar(value=saved.get(
             "cloudflared_command", f"cloudflared tunnel --url {self.address}"))
         ttk.Entry(box, textvariable=self.tunnel_cmd).grid(row=1, column=2, sticky="we")
 
         ttk.Label(box, text="VieNeu").grid(row=2, column=0, sticky="w")
-        self.vieneu = VieneuControls(box, 2, self.lines, self._load_gui_settings(), self._save_gui_settings,
+        self.vieneu = VieneuControls(box, 2, self.lines, saved, self.gui_settings.save,
                                      self.settings.vieneu_url)
         self.vieneu_label = ttk.Label(box)
         self.vieneu_label.grid(row=2, column=2, sticky="w")
@@ -89,8 +97,12 @@ class MainWindow:
         if self.gateway.running:
             self.gateway.stop()
             return
+        port = self.port_field.ready_port()
+        if port is None:
+            self.lines.put(f"[gateway] không bật: {self.port_field.result.cget('text')}")
+            return
         env = dict(os.environ)
-        env.update(PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8",
+        env.update(PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8", PORT=str(port),
                    GATEWAY_DATA_DIR=str(self.settings.data_dir))
         self._start(self.gateway, [sys.executable, "-m", "voice_gateway"], env)
 
@@ -102,8 +114,13 @@ class MainWindow:
         if not command:
             messagebox.showinfo("cloudflared", "Hãy nhập lệnh chạy cloudflared", parent=self.root)
             return
-        self._save_gui_settings({"cloudflared_command": command})
+        self.gui_settings.save({"cloudflared_command": command})
         self._start(self.tunnel, split_command(command), None)
+
+    def _port_changed(self, port: int) -> None:
+        """Remembers the port and moves the cloudflared --url to it."""
+        self.tunnel_cmd.set(retarget_tunnel(self.tunnel_cmd.get(), port))
+        self.gui_settings.save({"gateway_port": port, "cloudflared_command": self.tunnel_cmd.get().strip()})
 
     def _start(self, proc: ManagedProcess, args: list[str], env: dict | None) -> None:
         try:
@@ -148,7 +165,8 @@ class MainWindow:
             time.sleep(5)
 
     def _tick(self) -> None:
-        self._show_state(self.gateway, self.gateway_btn, self.gateway_label, f"đang chạy · {self.address}")
+        self._show_state(self.gateway, self.gateway_btn, self.gateway_label, "· đang chạy")
+        self.port_field.set_editable(not self.gateway.running)
         self._show_state(self.tunnel, self.tunnel_btn, None, "")
         self.vieneu.refresh()
         self.vieneu_label.config(text=self.vieneu_status + self.vieneu.exit_note())
@@ -165,7 +183,7 @@ class MainWindow:
         if label is not None:
             code = proc.exit_code
             label.config(text=running if proc.running else
-                         ("đã tắt" if code is None else f"đã dừng (mã {code}), xem tab Log"))
+                         ("· đã tắt" if code is None else f"· đã dừng (mã {code}), xem tab Log"))
 
     def _drain_log(self) -> None:
         new = []
@@ -180,19 +198,3 @@ class MainWindow:
             self.log.delete("1.0", f"{extra + 1}.0")
         self.log.see("end")
         self.log.config(state="disabled")
-
-    # -- settings --------------------------------------------------------------------------
-
-    def _load_gui_settings(self) -> dict:
-        try:
-            data = json.loads(self.gui_settings_path.read_text(encoding="utf-8"))
-            return data if isinstance(data, dict) else {}
-        except (OSError, ValueError):
-            return {}
-
-    def _save_gui_settings(self, updates: dict) -> None:
-        """Merges [updates] into the remembered settings (cloudflared command, VieNeu folders)."""
-        try:
-            atomic_write_json(self.gui_settings_path, {**self._load_gui_settings(), **updates})
-        except OSError:
-            pass  # only the remembered values are lost
