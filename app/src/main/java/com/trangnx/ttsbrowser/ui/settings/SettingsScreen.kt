@@ -120,6 +120,10 @@ private fun SpeechSettingsContent(
                 stringResource(R.string.settings_engine_edge), stringResource(R.string.settings_edge_hint),
                 settings.engine == SpeechEngine.Edge, enabled,
             ) { onEngine(SpeechEngine.Edge) }
+            ChoiceRow(
+                stringResource(R.string.settings_engine_vieneu), stringResource(R.string.settings_vieneu_hint),
+                settings.engine == SpeechEngine.VieNeu, enabled,
+            ) { onEngine(SpeechEngine.VieNeu) }
         }
         if (settings.engine == SpeechEngine.Edge) {
             Card(Modifier.fillMaxWidth()) {
@@ -141,6 +145,7 @@ private fun SpeechSettingsContent(
                 ) { onVoice(SpeechSettings.EDGE_VOICES[1]) }
             }
         }
+        if (settings.engine == SpeechEngine.VieNeu) VieneuSettingsSection(settings, enabled)
         if (settings.engine == SpeechEngine.System) SystemVoiceSettingsButton(onSystemVoiceSettingsClosed)
         HorizontalDivider()
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -159,12 +164,12 @@ private fun SpeechSettingsContent(
 }
 
 @Composable
-private fun SectionTitle(label: String) {
+internal fun SectionTitle(label: String) {
     Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { heading() })
 }
 
 @Composable
-private fun ChoiceRow(label: String, hint: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+internal fun ChoiceRow(label: String, hint: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp)
             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)

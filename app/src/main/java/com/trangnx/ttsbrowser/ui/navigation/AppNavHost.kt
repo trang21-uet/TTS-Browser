@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -100,10 +101,10 @@ fun AppNavHost() {
         onSaveError = { scope.launch { snackbar.showSnackbar(saveError) } },
         onClose = { showBackgroundGuide = false },
     )
-    val fallbackMessage = stringResource(R.string.playback_edge_fallback)
-    LaunchedEffect(container, lifecycle, fallbackMessage) {
+    val resources = LocalResources.current
+    LaunchedEffect(container, lifecycle, resources) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            container.speechFallbackNotices.collect { snackbar.showSnackbar(fallbackMessage) }
+            container.speechFallbackNotices.collect { snackbar.showSnackbar(resources.getString(it)) }
         }
     }
     // Activity-scoped (outside NavHost): the page survives switching tabs, and the reader talks to

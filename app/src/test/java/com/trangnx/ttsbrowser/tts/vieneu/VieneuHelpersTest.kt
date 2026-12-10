@@ -1,0 +1,49 @@
+package com.trangnx.ttsbrowser.tts.vieneu
+
+import android.speech.tts.TextToSpeech
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+class VieneuHelpersTest {
+    @Test fun `WAV header carries exact sizes and drops a trailing half sample`() {
+        val wav = PcmWav.wrapMono16(ByteArray(101), 24_000)
+        val header = ByteBuffer.wrap(wav).order(ByteOrder.LITTLE_ENDIAN)
+        assertEquals("RIFF", String(wav, 0, 4, Charsets.US_ASCII))
+        assertEquals(36 + 100, header.getInt(4))
+        assertEquals("WAVE", String(wav, 8, 4, Charsets.US_ASCII))
+        assertEquals(1, header.getShort(22).toInt()) // mono
+        assertEquals(24_000, header.getInt(24))
+        assertEquals(48_000, header.getInt(28)) // byte rate
+        assertEquals(16, header.getShort(34).toInt())
+        assertEquals("data", String(wav, 36, 4, Charsets.US_ASCII))
+        assertEquals(100, header.getInt(40))
+        assertEquals(144, wav.size)
+    }
+
+    @Test fun `errors map to TextToSpeech codes`() {
+        assertEquals(TextToSpeech.ERROR_INVALID_REQUEST, ttsErrorCode(VieneuException(400, "invalid_speech_request", "x")))
+        assertEquals(TextToSpeech.ERROR_NETWORK_TIMEOUT, ttsErrorCode(VieneuException(504, "vieneu_timeout", "x")))
+        assertEquals(TextToSpeech.ERROR_SERVICE, ttsErrorCode(VieneuException(503, "vieneu_offline", "x")))
+        assertEquals(TextToSpeech.ERROR_SERVICE, ttsErrorCode(VieneuException(401, "unauthorized", "x")))
+        assertEquals(TextToSpeech.ERROR_NETWORK_TIMEOUT, ttsErrorCode(SocketTimeoutException()))
+        assertEquals(TextToSpeech.ERROR_NETWORK, ttsErrorCode(IOException("reset")))
+    }
+
+    @Test fun `base URL accepts http and https roots and paths`() {
+        assertEquals("https://pc.tail1.ts.net/", VieneuTtsClient.parseBaseUrl(" https://pc.tail1.ts.net ").toString())
+        assertEquals("https://pc.tail1.ts.net/tts/", VieneuTtsClient.parseBaseUrl("https://pc.tail1.ts.net/tts").toString())
+        assertEquals("http://127.0.0.1:8100/", VieneuTtsClient.parseBaseUrl("http://127.0.0.1:8100/").toString())
+    }
+
+    @Test fun `base URL refuses other schemes, user info, queries and junk`() {
+        listOf(
+            "", "pc.tail1.ts.net", "ftp://pc/", "file:///data", "javascript:alert(1)",
+            "https://user:pw@pc.ts.net/", "https://pc.ts.net/?a=1", "https://pc.ts.net/#x",
+        ).forEach { assertNull(it, VieneuTtsClient.parseBaseUrl(it)) }
+    }
+}

@@ -50,4 +50,37 @@ class SpeechPreferencesTest {
             assertEquals(voice, SpeechPreferences.read(prefs).edgeVoice)
         }
     }
+
+    @Test
+    fun `VieNeu keeps its own speed, server and voice, with the token from the credentials store`() {
+        val prefs = mutablePreferencesOf(
+            SpeechPreferences.ENGINE to SpeechEngine.VieNeu.name,
+            SpeechPreferences.EDGE_RATE to 2.3f,
+            SpeechPreferences.VIENEU_RATE to 1.4f,
+            SpeechPreferences.VIENEU_PITCH to 0.9f,
+            SpeechPreferences.VIENEU_BASE_URL to "https://pc.tail1.ts.net",
+            SpeechPreferences.VIENEU_VOICE to "  Giọng của tôi  ",
+            // A token left in the main store (never written there) is ignored.
+            SpeechPreferences.VIENEU_TOKEN to "wrong-store",
+        )
+        val credentials = mutablePreferencesOf(SpeechPreferences.VIENEU_TOKEN to "secret")
+        assertEquals(
+            SpeechSettings(
+                engine = SpeechEngine.VieNeu,
+                vieneuServer = VieneuServer("https://pc.tail1.ts.net", "secret"),
+                vieneuVoice = "Giọng của tôi",
+                rate = 1.4f,
+                pitch = 0.9f,
+            ),
+            SpeechPreferences.read(prefs, credentials),
+        )
+        assertEquals("", SpeechPreferences.read(prefs).vieneuServer.token)
+    }
+
+    @Test
+    fun `VieNeu voice is capped and the token never shows in toString`() {
+        assertEquals(64, SpeechPreferences.vieneuVoice("x".repeat(100)).length)
+        val text = SpeechSettings(vieneuServer = VieneuServer("https://pc", "secret")).toString()
+        assertEquals(false, "secret" in text)
+    }
 }

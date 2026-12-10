@@ -35,6 +35,10 @@ import com.trangnx.ttsbrowser.tts.system.SystemTtsEngine
 import com.trangnx.ttsbrowser.tts.FallbackTtsEngine
 import com.trangnx.ttsbrowser.tts.edge.EdgeTtsClient
 import com.trangnx.ttsbrowser.tts.edge.EdgeTtsEngine
+import com.trangnx.ttsbrowser.tts.TtsEngine
+import com.trangnx.ttsbrowser.tts.vieneu.VieneuTtsClient
+import com.trangnx.ttsbrowser.tts.vieneu.VieneuTtsEngine
+import com.trangnx.ttsbrowser.data.settings.VieneuServer
 import com.trangnx.ttsbrowser.ui.browser.message
 import com.trangnx.ttsbrowser.BuildConfig
 import com.trangnx.ttsbrowser.update.ApkInstaller
@@ -80,12 +84,31 @@ class AppContainer(context: Context) {
     private val appScope = MainScope()
     private var speechSettings = SpeechSettings()
     private val edgeClient by lazy { EdgeTtsClient() }
-    private val fallbackNotices = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val vieneuHttp by lazy { VieneuTtsClient.defaultHttp() }
+    private val fallbackNotices = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+
+    /** String resource ids of "switched to system voice" messages. */
     val speechFallbackNotices = fallbackNotices.asSharedFlow()
 
-    private fun notifySpeechFallback() {
-        if (fallbackNotices.subscriptionCount.value > 0) fallbackNotices.tryEmit(Unit)
-        else Toast.makeText(appContext, R.string.playback_edge_fallback, Toast.LENGTH_LONG).show()
+    private fun notifySpeechFallback(message: Int) {
+        if (fallbackNotices.subscriptionCount.value > 0) fallbackNotices.tryEmit(message)
+        else Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
+    }
+
+    /** A client for [server], or null when its URL is not a usable http(s) address. */
+    fun vieneuClient(server: VieneuServer): VieneuTtsClient? =
+        VieneuTtsClient.parseBaseUrl(server.baseUrl)?.let { VieneuTtsClient(it, server.token, vieneuHttp) }
+
+    /** Text goes only to the user's own server; when it fails, system speech takes over (never Edge). */
+    private fun vieneuEngine(settings: SpeechSettings): TtsEngine {
+        val client = vieneuClient(settings.vieneuServer) ?: return SystemTtsEngine(appContext).also {
+            notifySpeechFallback(R.string.playback_vieneu_fallback)
+        }
+        return FallbackTtsEngine(
+            VieneuTtsEngine(appContext, client, settings.vieneuVoice),
+            { SystemTtsEngine(appContext) },
+            { notifySpeechFallback(R.string.playback_vieneu_fallback) },
+        )
     }
 
     /**
@@ -99,13 +122,14 @@ class AppContainer(context: Context) {
                 SpeechEngine.Edge -> FallbackTtsEngine(
                     EdgeTtsEngine(appContext, edgeClient, speechSettings.edgeVoice),
                     { SystemTtsEngine(appContext) },
-                    ::notifySpeechFallback,
+                    { notifySpeechFallback(R.string.playback_edge_fallback) },
                 )
+                SpeechEngine.VieNeu -> vieneuEngine(speechSettings)
             }
         }.also { player ->
             appScope.launch {
                 settingsRepository.speechSettings.collect { settings ->
-                    val replace = settings.engine != speechSettings.engine || settings.edgeVoice != speechSettings.edgeVoice
+                    val replace = settings.engineIdentity() != speechSettings.engineIdentity()
                     speechSettings = settings
                     player.configureSpeech(settings.rate, settings.pitch, replaceEngine = replace)
                 }
@@ -157,6 +181,13 @@ class AppContainer(context: Context) {
                 if (!sleepTimer.onChapterEnded()) adjacentChapterLoader.openNext(::reportAutoAdvanceFailure)
             }
         }
+    }
+
+    /** What a new engine must be built for; rate and pitch alone only reconfigure the current one. */
+    private fun SpeechSettings.engineIdentity(): Any = when (engine) {
+        SpeechEngine.System -> engine
+        SpeechEngine.Edge -> engine to edgeVoice
+        SpeechEngine.VieNeu -> Triple(engine, vieneuServer, vieneuVoice)
     }
 
     /** [reason] null: the chapter was the last one, nothing to report. */

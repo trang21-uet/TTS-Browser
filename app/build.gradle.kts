@@ -21,8 +21,8 @@ android {
         applicationId = "com.trangnx.ttsbrowser"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.8.1"
+        versionCode = 13
+        versionName = "0.9.0"
     }
 
     signingConfigs {
@@ -37,6 +37,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs beside the personally signed release, so testing never replaces it or its data.
+            applicationIdSuffix = ".debug"
+        }
         release {
             if (hasReleaseSigning) signingConfig = signingConfigs.getByName("personalRelease")
             isMinifyEnabled = true
@@ -85,4 +89,5 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+    testImplementation(libs.okhttp.mockwebserver)
 }

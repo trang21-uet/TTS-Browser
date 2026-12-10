@@ -2,6 +2,18 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.9.0] - 2026-12-11
+
+### Added
+
+- Nguồn giọng mới **VieNeu (máy chủ riêng)** trong **Cài đặt**: đọc truyện bằng giọng clone chạy trên PC của bạn (VieNeu-TTS qua `server/voice-gateway`). Nhập địa chỉ gateway và token, bấm **Lưu và kiểm tra kết nối**, rồi chọn giọng trong danh sách của máy chủ. Tốc độ và cao độ chỉnh riêng cho VieNeu.
+- **Thêm giọng từ YouTube**: dán link, đặt tên, nhập mốc bắt đầu nếu cần, xác nhận có quyền dùng giọng này; máy chủ cắt một đoạn 3–8 giây để clone. Có **Nghe thử** đoạn mẫu và **Thử mốc khác**.
+- Khi máy chủ VieNeu không phản hồi (PC tắt, đang ngủ, mất kết nối Tailscale), app chuyển sang giọng hệ thống và báo một lần. Văn bản không bao giờ được chuyển sang Edge.
+
+### Changed
+
+- Token VieNeu được lưu riêng và không nằm trong bản sao lưu Android. Bản release chỉ kết nối máy chủ qua https.
+
 ## [0.8.1] - 2026-12-11
 
 ### Changed
