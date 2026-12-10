@@ -52,7 +52,7 @@ def _store_voice(settings, tmp_path, name="Giọng tôi"):
 def test_voices_reenrolls_stored_clones(client, fake, settings, tmp_path):
     _store_voice(settings, tmp_path)
     data = client.get("/v1/voices", headers=AUTH).json()["data"]
-    assert {"id": "Giọng tôi", "name": "Giọng tôi", "builtin": False, "cloned": True} in data
+    assert {"id": "Giọng tôi", "name": "Giọng tôi", "builtin": False, "kind": "added", "cloned": True} in data
     assert fake.enrolled.count("Giọng tôi") == 1
     client.get("/v1/voices", headers=AUTH)
     assert fake.enrolled.count("Giọng tôi") == 1          # not enrolled twice

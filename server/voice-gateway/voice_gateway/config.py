@@ -44,6 +44,10 @@ class Settings:
         return self.data_dir / "demos"
 
     @property
+    def hidden_voices_path(self) -> Path:
+        return self.data_dir / "hidden-voices.json"
+
+    @property
     def devices_path(self) -> Path:
         return self.data_dir / "devices.json"
 

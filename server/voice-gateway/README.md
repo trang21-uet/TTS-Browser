@@ -29,12 +29,15 @@ Cửa sổ Tkinter gồm:
   - *IP được phép*: mỗi dòng một IP hoặc dải CIDR, để trống là mọi IP. IP điện thoại đổi theo wifi/4G, nên chỉ đặt khi IP cố định (wifi nhà có IP tĩnh, VPN).
   - *Khóa / Mở khóa*, *Đổi token*, *Xóa* có hiệu lực ngay, không cần tắt gateway.
   - Cột IP gần nhất, lần gọi gần nhất và số lần gọi đọc từ `data/device-activity.json`.
-- Tab **Giọng clone**: các giọng đã clone, lưu trong `data/voices/` (clip mẫu + metadata).
+- Tab **Giọng**: mọi giọng VieNeu có, cột *Loại* cho biết nguồn gốc. Danh sách của VieNeu đọc lại mỗi 5 giây.
+  - *Clone*: giọng đã clone và lưu trên máy này, trong `data/voices/` (clip mẫu + metadata). Gateway tự clone lại khi VieNeu khởi động lại.
+  - *Clone (chưa lưu)*: giọng clone VieNeu đang giữ trong bộ nhớ nhưng máy này không có đoạn mẫu (ví dụ clone bằng thư mục dữ liệu khác); sẽ mất khi VieNeu khởi động lại. *Sửa* để clone lại từ nguồn và lưu, hoặc *Xóa*.
+  - *Fine-tune*: giọng đi kèm model fine-tune (`voices_v3_turbo.json` trong thư mục model). *Mặc định*: giọng có sẵn của VieNeu. Hai loại này chỉ nghe thử được.
   - *Thêm giọng*: nguồn là link YouTube hoặc file audio trên máy (*Chọn file…*), mốc bắt đầu (để trống = tự tìm đoạn nói), khử nhiễu, và xác nhận được phép dùng giọng. Cắt mẫu 3–8 giây rồi clone lên VieNeu, nên VieNeu phải đang chạy.
   - *Sửa*: đổi nguồn hoặc mốc thì cắt và clone lại; chỉ đổi tên hoặc khử nhiễu thì dùng lại clip đã lưu.
   - *Đổi tên*, *Xóa*: có hiệu lực ngay, kể cả khi VieNeu đang tắt. App đang chọn tên cũ sẽ phải chọn lại giọng. Để VieNeu quên tên cũ ngay, VieNeu cần route `DELETE /v1/voices/{name}` (xem [docs/voice-clone-server.md](../../docs/voice-clone-server.md#xóa-giọng-đã-clone-qua-api)); thiếu route thì tên cũ còn tới khi VieNeu khởi động lại.
-  - *Nghe mẫu*: phát clip mẫu đã cắt.
-  - Giọng clone mà VieNeu đang giữ nhưng máy này không có đoạn mẫu (ví dụ clone bằng thư mục dữ liệu khác) hiện là *Chỉ có trên VieNeu, chưa lưu trên máy*: sẽ mất khi VieNeu khởi động lại. *Sửa* để clone lại từ nguồn và lưu, hoặc *Xóa*. Danh sách này đọc `GET /v1/voices` của VieNeu mỗi 5 giây.
+  - *Ẩn / Hiện* (mọi loại giọng): cột *Trạng thái* cho biết giọng có hiện trong danh sách giọng của app không; giọng ẩn được tô xám. Gateway bỏ giọng ẩn khỏi `GET /v1/voices`, nhưng vẫn đọc được bằng giọng đó, nên app đang chọn giọng vừa ẩn vẫn đọc tiếp. Danh sách lưu ở `data/hidden-voices.json`, có hiệu lực ở lần app tải lại danh sách giọng, không cần tắt gateway. Đổi tên giữ trạng thái ẩn; xóa thì bỏ tên khỏi danh sách ẩn.
+  - *Nghe thử*: phát câu mẫu do VieNeu đọc bằng giọng đó (cùng file nghe thử app dùng, trong `data/demos/`; chưa có thì VieNeu tạo, cần VieNeu đang chạy). *Nghe mẫu gốc*: phát đoạn audio gốc đã cắt để clone, để so sánh.
 - Tab **Bị từ chối**: 200 request bị từ chối gần nhất (sai token, thiết bị bị khóa, IP chưa cho phép, gọi quá nhiều) từ `data/denied.log`.
 - Tab **Log**: output của gateway và cloudflared.
 
@@ -61,7 +64,7 @@ Mọi endpoint cần `Authorization: Bearer <token của thiết bị>`. Lỗi t
 | `GET /health` | Gateway và VieNeu đều chạy thì trả 200; VieNeu tắt thì trả 503 `vieneu_offline` |
 | `POST /voices/from-youtube` | `{"url", "name", "start_seconds"?, "consent": true, "denoise"?}` → `{"voice", "sample_url", "sample_start", "sample_end"}` |
 | `GET /voices/{id}/sample` | WAV của đoạn mẫu đã cắt, để nghe thử |
-| `GET /v1/voices` | Danh sách giọng của VieNeu; giọng clone có `"cloned": true` |
+| `GET /v1/voices` | Danh sách giọng của VieNeu, trừ giọng bị ẩn trong cửa sổ quản lý; giọng clone có `"cloned": true` |
 | `GET /v1/voices/demo?voice=<tên>` | WAV 24 kHz đọc một câu mẫu bằng giọng đó, để nghe thử. Tạo sẵn khi khởi động và ngay sau khi clone, lưu trong `data/demos/`; giọng chưa có file thì tạo khi được xin. Clone lại cùng tên thì file cũ bị xóa |
 | `POST /v1/audio/speech` | Chuyển thẳng sang VieNeu, stream audio (`wav` hoặc `pcm`) |
 

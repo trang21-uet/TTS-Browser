@@ -49,7 +49,7 @@ class MainWindow:
         self.denied = DeniedPanel(tabs, settings.data_dir)
         self.voices = VoicesPanel(tabs, VoiceManager(settings))
         self.log = scrolledtext.ScrolledText(tabs, height=10, state="disabled", font=("Consolas", 9))
-        for panel, text in [(self.devices, "Thiết bị"), (self.voices, "Giọng clone"),
+        for panel, text in [(self.devices, "Thiết bị"), (self.voices, "Giọng"),
                             (self.denied, "Bị từ chối"), (self.log, "Log")]:
             tabs.add(panel, text=text)
 

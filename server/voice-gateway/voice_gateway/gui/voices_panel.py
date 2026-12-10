@@ -1,4 +1,8 @@
-"""Cloned voices tab: list, add, edit, rename, listen, delete. Slow work runs off the Tk thread."""
+"""Voices tab: stored clones (add, edit, rename, delete) plus every other VieNeu voice (listen only);
+any voice can be hidden from the app's list.
+
+Slow work (cloning, VieNeu calls) runs off the Tk thread; refresh() picks up its result.
+"""
 
 from __future__ import annotations
 
@@ -10,21 +14,15 @@ from pathlib import Path
 from tkinter import messagebox, simpledialog, ttk
 
 from ..errors import GatewayError
-from ..voice_manager import VoiceForm, VoiceManager, is_link, source_of
+from ..voice_manager import KIND_ADDED, KIND_MODEL, KIND_PRESET, VoiceForm, VoiceManager, source_of
 from ..voice_store import StoredVoice
 from .devices_panel import _tree, local_time
 from .voice_dialogs import VoiceDialog
+from .voices_panel_texts import (KIND_LABELS, NO_SAMPLE, NOT_FORGOTTEN, NOT_SAVED, READ_ONLY, play,
+                                 source_label, status_label, winsound)
 
-try:
-    import winsound
-except ImportError:  # not Windows: no "listen" button
-    winsound = None
-
-REMOTE = "vieneu:"  # row id prefix of a voice only VieNeu has
-NO_SAMPLE = ("Giọng này chỉ có trong bộ nhớ của VieNeu, máy này không có đoạn mẫu, nên sẽ mất khi VieNeu "
-             "khởi động lại. Bấm \"Sửa\" để clone lại từ nguồn và lưu, hoặc \"Xóa\".")
-NOT_FORGOTTEN = ("VieNeu đang chạy bản chưa có lệnh xóa giọng, nên tên cũ còn trong danh sách "
-                 "giọng của app tới khi VieNeu khởi động lại.")
+ALL_KINDS = (KIND_ADDED, KIND_MODEL, KIND_PRESET)
+REMOTE = "vieneu:"  # row id prefix of a voice VieNeu has and this machine does not store
 
 
 class VoicesPanel(ttk.Frame):
@@ -33,17 +31,19 @@ class VoicesPanel(ttk.Frame):
         self.manager = manager
         self._rows: list | None = None
         self._done: tuple[str, object] | None = None  # (title, result or exception) from the worker
-        self._remote: list[str] = []  # voices only VieNeu has, polled off the Tk thread
-        self.tree = _tree(self, [("name", "Tên giọng", 150), ("source", "Nguồn", 240),
-                                 ("sample", "Đoạn mẫu (giây)", 120), ("denoise", "Khử nhiễu", 80),
-                                 ("created", "Tạo lúc", 110)])
+        self._remote: dict[str, tuple[str, str]] = {}  # name -> (kind, description), polled off the Tk thread
+        self.tree = _tree(self, [("name", "Tên giọng", 150), ("status", "Trạng thái", 70), ("kind", "Loại", 100),
+                                 ("source", "Nguồn / mô tả", 220), ("sample", "Đoạn mẫu (giây)", 100),
+                                 ("denoise", "Khử nhiễu", 70), ("created", "Tạo lúc", 110)])
+        self.tree.tag_configure("hidden", foreground="#888")
         self.tree.pack(fill="both", expand=True)
         self.tree.bind("<Double-1>", lambda _e: self.edit())
         bar = ttk.Frame(self)
         bar.pack(fill="x", pady=(6, 0))
-        actions = [("Thêm giọng", self.add), ("Sửa", self.edit), ("Đổi tên", self.rename), ("Xóa", self.delete)]
+        actions = [("Thêm giọng", self.add), ("Sửa", self.edit), ("Đổi tên", self.rename),
+                   ("Ẩn / Hiện", self.toggle_hidden), ("Xóa", self.delete)]
         if winsound is not None:
-            actions.insert(3, ("Nghe mẫu", self.listen))
+            actions[4:4] = [("Nghe thử", self.listen), ("Nghe mẫu gốc", self.listen_sample)]
         self.buttons = [ttk.Button(bar, text=t, command=c) for t, c in actions]
         for b in self.buttons:
             b.pack(side="left", padx=(0, 6))
@@ -56,17 +56,21 @@ class VoicesPanel(ttk.Frame):
     def refresh(self) -> None:
         if self._done is not None:
             self._finish(*self._done)
-        rows = [(v.name, (v.name, _source_label(v), f"{v.sample_start:g} – {v.sample_end:g}",
-                          "Có" if v.denoise else "Không", local_time(v.created_at)))
+        hidden = self.manager.hidden.names()
+        rows = [(v.name, (v.name, status_label(v.name in hidden), "Clone", source_label(v),
+                          f"{v.sample_start:g} – {v.sample_end:g}", "Có" if v.denoise else "Không",
+                          local_time(v.created_at)))
                 for v in sorted(self.manager.store.all(), key=lambda v: v.name.casefold())]
-        rows += [(REMOTE + n, (n, "Chỉ có trên VieNeu, chưa lưu trên máy", "", "", "")) for n in self._remote]
+        rows += [(REMOTE + name, (name, status_label(name in hidden), KIND_LABELS[kind],
+                                  NOT_SAVED if kind == KIND_ADDED else desc, "", "", ""))
+                 for name, (kind, desc) in self._remote.items()]
         if rows == self._rows:
             return
         self._rows = rows
         selected = self.tree.selection()
         self.tree.delete(*self.tree.get_children())
         for iid, values in rows:
-            self.tree.insert("", "end", iid=iid, values=values)
+            self.tree.insert("", "end", iid=iid, values=values, tags=("hidden",) if values[1] == status_label(True) else ())
         keep = [i for i in selected if self.tree.exists(i)]
         if keep:
             self.tree.selection_set(keep)
@@ -74,24 +78,29 @@ class VoicesPanel(ttk.Frame):
     def _poll_vieneu(self) -> None:
         while True:
             try:
-                self._remote = asyncio.run(self.manager.vieneu_only())
+                found = asyncio.run(self.manager.vieneu_voices())
+                self._remote = {name: (kind, desc) for name, kind, desc in found}
             except Exception:  # noqa: BLE001 - VieNeu off or erroring: list only what is stored
-                self._remote = []
+                self._remote = {}
             time.sleep(5)
 
-    def _selected(self, stored_only: bool = True) -> StoredVoice | str | None:
-        """The selected stored voice; with stored_only=False, a VieNeu-only voice comes as its name."""
+    def _pick(self, *kinds: str) -> tuple[str, StoredVoice | None] | None:
+        """(name, stored voice) of the selected row; a voice VieNeu has but this machine does not
+        store comes with None, and only when its kind is in kinds (else the reason is shown)."""
         sel = self.tree.selection()
         if sel and sel[0].startswith(REMOTE):
-            if stored_only:
-                messagebox.showinfo("Chưa có đoạn mẫu", NO_SAMPLE, parent=self)
-                return None
-            return sel[0].removeprefix(REMOTE)
+            name = sel[0].removeprefix(REMOTE)
+            kind = self._remote.get(name, (KIND_ADDED, ""))[0]
+            if kind in kinds:
+                return name, None
+            message = NO_SAMPLE if kind == KIND_ADDED else READ_ONLY.format(KIND_LABELS[kind].lower())
+            messagebox.showinfo(name, message, parent=self)
+            return None
         voice = sel and self.manager.store.get(sel[0])
         if not voice:
             messagebox.showinfo("Chưa chọn", "Hãy chọn một giọng trong danh sách", parent=self)
             return None
-        return voice
+        return voice.name, voice
 
     # -- actions ---------------------------------------------------------------------------
 
@@ -101,40 +110,58 @@ class VoicesPanel(ttk.Frame):
             self._work(f"Đang clone \"{dlg.result.name}\"…", "Thêm giọng", self.manager.add(dlg.result))
 
     def edit(self) -> None:
-        voice = self._selected(stored_only=False)
-        if isinstance(voice, str):  # clone it again from a source, under the same name, and store it
-            dlg = VoiceDialog(self, f"Lưu giọng \"{voice}\"", VoiceForm(voice, "", None, True))
+        picked = self._pick(KIND_ADDED)
+        if not picked:
+            return
+        name, voice = picked
+        if voice is None:  # clone it again from a source, under the same name, and store it
+            dlg = VoiceDialog(self, f"Lưu giọng \"{name}\"", VoiceForm(name, "", None, True))
             if dlg.result:
-                self._work(f"Đang clone \"{voice}\"…", "Lưu giọng", self.manager.add(dlg.result))
+                self._work(f"Đang clone \"{name}\"…", "Lưu giọng", self.manager.add(dlg.result))
             return
-        if not voice:
-            return
-        form = VoiceForm(voice.name, source_of(voice), voice.sample_start, voice.denoise)
-        dlg = VoiceDialog(self, f"Sửa giọng \"{voice.name}\"", form)
+        form = VoiceForm(name, source_of(voice), voice.sample_start, voice.denoise)
+        dlg = VoiceDialog(self, f"Sửa giọng \"{name}\"", form)
         if dlg.result and dlg.result != form:
-            self._work(f"Đang cập nhật \"{voice.name}\"…", "Sửa giọng", self.manager.update(voice, dlg.result))
+            self._work(f"Đang cập nhật \"{name}\"…", "Sửa giọng", self.manager.update(voice, dlg.result))
 
     def rename(self) -> None:
-        voice = self._selected()
-        if not voice:
+        picked = self._pick()
+        if not picked:
             return
-        name = simpledialog.askstring("Đổi tên", "Tên mới (app đang chọn tên cũ sẽ phải chọn lại):",
-                                      initialvalue=voice.name, parent=self)
-        if name and name.strip() != voice.name:
-            self._work("Đang đổi tên…", "Đổi tên", self.manager.rename(voice, name))
+        name, voice = picked
+        new = simpledialog.askstring("Đổi tên", "Tên mới (app đang chọn tên cũ sẽ phải chọn lại):",
+                                     initialvalue=name, parent=self)
+        if new and new.strip() != name:
+            self._work("Đang đổi tên…", "Đổi tên", self.manager.rename(voice, new))
 
     def delete(self) -> None:
-        voice = self._selected(stored_only=False)
-        name = voice if isinstance(voice, str) else voice and voice.name
-        if name and messagebox.askyesno(
-                "Xóa giọng", f"Xóa \"{name}\" và đoạn mẫu của nó? Không hoàn tác được.", parent=self):
-            self._work("Đang xóa…", "Xóa giọng", self.manager.forget(name))
+        picked = self._pick(KIND_ADDED)
+        if picked and messagebox.askyesno(
+                "Xóa giọng", f"Xóa \"{picked[0]}\" và đoạn mẫu của nó? Không hoàn tác được.", parent=self):
+            self._work("Đang xóa…", "Xóa giọng", self.manager.forget(picked[0]))
 
     def listen(self) -> None:
-        voice = self._selected()
-        if voice:
-            winsound.PlaySound(str(self.manager.store.clip_path(voice.name)),
-                               winsound.SND_FILENAME | winsound.SND_ASYNC)
+        """The voice reading a sentence (made by VieNeu once; the same clip the app plays)."""
+        picked = self._pick(*ALL_KINDS)
+        if picked:
+            self._work(f"Đang tạo câu đọc thử bằng \"{picked[0]}\"…", "Nghe thử", self.manager.demo(picked[0]))
+
+    def toggle_hidden(self) -> None:
+        """Hide the voice from the app's list, or show it again; takes effect on the app's next load."""
+        picked = self._pick(*ALL_KINDS)
+        if picked:
+            name = picked[0]
+            try:
+                self.manager.hidden.set_hidden(name, name not in self.manager.hidden.names())
+            except OSError as e:
+                messagebox.showerror("Không lưu được", str(e), parent=self)
+            self._rows = None
+
+    def listen_sample(self) -> None:
+        """The reference clip cut from the source, as it was given to VieNeu."""
+        picked = self._pick()
+        if picked:
+            play(self.manager.store.clip_path(picked[0]))
 
     # -- background work -------------------------------------------------------------------
 
@@ -148,7 +175,7 @@ class VoicesPanel(ttk.Frame):
                 result: object = asyncio.run(coro)
             except Exception as e:  # noqa: BLE001 - shown in a dialog, the window must keep running
                 result = e
-            self._done = (title, result)  # picked up by refresh() on the Tk thread
+            self._done = (title, result)
 
         threading.Thread(target=run, daemon=True).start()
 
@@ -164,8 +191,5 @@ class VoicesPanel(ttk.Frame):
             messagebox.showerror(title, f"Lỗi không mong đợi: {result}", parent=self)
         elif result is False:
             messagebox.showwarning(title, NOT_FORGOTTEN, parent=self)
-
-
-def _source_label(voice: StoredVoice) -> str:
-    source = source_of(voice)
-    return source if is_link(source) else f"File: {Path(source).name}"
+        elif isinstance(result, Path):
+            play(result)

@@ -18,6 +18,7 @@ from .device_activity import ActivityLog
 from .device_auth import RateLimiter, make_device_guard
 from .device_store import DeviceStore
 from .errors import GatewayError, error_response, gateway_error_handler
+from .hidden_voices import HiddenVoices
 from .speech_proxy import proxy_speech
 from .vieneu_client import VieneuClient
 from .voice_demos import DemoStore
@@ -39,6 +40,7 @@ def create_app(settings: Settings | None = None, client: VieneuClient | None = N
     settings = settings or load_settings()
     store = VoiceStore(settings.voices_dir)
     demos = DemoStore(settings.demos_dir)
+    hidden = HiddenVoices(settings.hidden_voices_path)
     client = client or VieneuClient(settings.vieneu_url, settings.vieneu_api_key,
                                     settings.enroll_timeout, settings.speech_timeout)
     clone_lock = asyncio.Lock()
@@ -112,7 +114,9 @@ def create_app(settings: Settings | None = None, client: VieneuClient | None = N
     async def voices():
         await client.ensure_registered(store)
         cloned = {v.name for v in store.all()}
-        data = [{**v, "cloned": v.get("name") in cloned} for v in await client.voices()]
+        hide = hidden.names()  # hidden in the manager window; reading with them still works
+        data = [{**v, "cloned": v.get("name") in cloned} for v in await client.voices()
+                if v.get("name") not in hide]
         return {"object": "list", "data": data}
 
     @app.get("/v1/voices/demo", dependencies=auth)

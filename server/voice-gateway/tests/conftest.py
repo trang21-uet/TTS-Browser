@@ -24,6 +24,7 @@ class FakeVieneu:
         self.reject_enroll: set[str] = set()
         self.spoken: list[str] = []
         self.builtin = {"Hai Dang"}
+        self.kinds = {"Hai Dang": "preset"}  # VieNeu's "kind" of each voice; anything else is "added"
         self.can_delete = True  # False: a VieNeu without the DELETE /v1/voices/{name} patch
 
     def handler(self, request: httpx.Request) -> httpx.Response:
@@ -33,7 +34,8 @@ class FakeVieneu:
         if path == "/health":
             return httpx.Response(200, json={"status": "ok", "backend": "pytorch"})
         if path == "/v1/voices" and request.method == "GET":
-            return httpx.Response(200, json={"data": [{"id": v, "name": v, "builtin": v in self.builtin}
+            return httpx.Response(200, json={"data": [{"id": v, "name": v, "builtin": v in self.builtin,
+                                                    "kind": self.kinds.get(v, "added")}
                                                    for v in sorted(self.voices)]})
         if path == "/v1/voices" and request.method == "POST":
             body = request.read().decode("utf-8", "replace")

@@ -183,7 +183,7 @@ uv run python -m apps.openai_speech
 
 ### Xóa giọng đã clone qua API
 
-Sửa local thứ hai trong `apps/openai_speech.py`: `DELETE /v1/voices/{name}` gọi `remove_voice` của SDK để VieNeu quên một giọng đã thêm bằng `POST /v1/voices`. Giọng có sẵn trả 409, tên không có trả 404 `unknown voice`. `GET /v1/voices` cũng có thêm trường `builtin` để gateway phân biệt giọng có sẵn với giọng đã clone (VieNeu chưa có trường này thì gateway đoán: giọng có sẵn có mô tả, giọng clone thì không). Tab **Giọng clone** của cửa sổ quản lý gateway dùng lệnh này khi xóa hoặc đổi tên. VieNeu chưa có bản sửa này thì giọng đã xóa vẫn còn trong danh sách tới khi VieNeu khởi động lại.
+Sửa local thứ hai trong `apps/openai_speech.py`: `DELETE /v1/voices/{name}` gọi `remove_voice` của SDK để VieNeu quên một giọng đã thêm bằng `POST /v1/voices`. Giọng có sẵn trả 409, tên không có trả 404 `unknown voice`. Tab **Giọng** của cửa sổ quản lý gateway dùng lệnh này khi xóa hoặc đổi tên. VieNeu chưa có bản sửa này thì giọng đã xóa vẫn còn trong danh sách tới khi VieNeu khởi động lại. `GET /v1/voices` có thêm trường `builtin` và `kind`: `preset` (giọng của gói vieneu), `model` (đi kèm model fine-tune qua `VIENEU_BACKBONE`), `added` (thêm bằng `POST /v1/voices`). VieNeu chưa có `kind` thì gateway đoán: giọng của gói có giới tính, giọng của model chỉ có mô tả, giọng thêm qua API không có cả hai.
 
 Đã kiểm tra trên VieNeu thật (11/12/2026, instance riêng ở cổng 8011): thêm từ file, đổi tên, đổi khử nhiễu, cắt lại từ mốc 1 s, xóa đều cập nhật `/v1/voices` ngay; đọc bằng tên đã xóa trả 400; xóa giọng có sẵn trả 409.
 

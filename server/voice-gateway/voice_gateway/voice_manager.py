@@ -14,10 +14,15 @@ from urllib.request import url2pathname
 from .clone_service import clone_from_file, clone_from_youtube
 from .config import Settings
 from .errors import GatewayError
+from .hidden_voices import HiddenVoices
 from .validation import validate_voice_name
 from .vieneu_client import OFFLINE, VieneuClient
 from .voice_demos import DemoStore
 from .voice_store import StoredVoice, VoiceStore
+
+
+KIND_ADDED, KIND_MODEL, KIND_PRESET = "added", "model", "preset"
+KINDS = (KIND_ADDED, KIND_MODEL, KIND_PRESET)
 
 
 @dataclass(frozen=True)
@@ -45,6 +50,7 @@ class VoiceManager:
         self.settings = settings
         self.store = VoiceStore(settings.voices_dir)
         self.demos = DemoStore(settings.demos_dir)
+        self.hidden = HiddenVoices(settings.hidden_voices_path)
         self._client_factory = client_factory or (lambda: VieneuClient(
             settings.vieneu_url, settings.vieneu_api_key, settings.enroll_timeout, settings.speech_timeout))
 
@@ -67,7 +73,10 @@ class VoiceManager:
             else:
                 await self._clone(client, replace(form, name=name))
             self.demos.discard(name)
-            return True if name == old.name else await self._forget(client, old.name)
+            if name == old.name:
+                return True
+            self.hidden.rename(old.name, name)
+            return await self._forget(client, old.name)
 
         return await self._run(apply)
 
@@ -83,12 +92,21 @@ class VoiceManager:
         """Delete by name: also works for a voice VieNeu has but this machine never stored."""
         return await self._run(lambda c: self._forget(c, name))
 
-    async def vieneu_only(self) -> list[str]:
-        """Voices enrolled on VieNeu (not built in) with no stored sample: gone when VieNeu restarts."""
+    async def demo(self, name: str) -> Path:
+        """A WAV of the cloned voice reading the demo sentence; made by VieNeu once, then from disk."""
+        return await self._run(lambda c: self.demos.get(c, self.store, name))
+
+    async def vieneu_voices(self) -> list[tuple[str, str, str]]:
+        """(name, kind, description) of VieNeu's voices this machine does not store, clones first.
+
+        kind: added (cloned, only in VieNeu's memory: gone when it restarts), model (comes with
+        the fine-tuned model) or preset (comes with VieNeu).
+        """
         stored = {v.name for v in self.store.all()}
         voices = await self._run(lambda c: c.voices())
-        return sorted((v["name"] for v in voices if isinstance(v.get("name"), str)
-                       and v["name"] not in stored and not _is_builtin(v)), key=str.casefold)
+        found = [(v["name"], voice_kind(v), v.get("description") or "") for v in voices
+                 if isinstance(v.get("name"), str) and v["name"] not in stored]
+        return sorted(found, key=lambda f: (KINDS.index(f[1]), f[0].casefold()))
 
     # -- helpers ----------------------------------------------------------------------------------
 
@@ -126,6 +144,7 @@ class VoiceManager:
     async def _forget(self, client: VieneuClient, name: str) -> bool:
         self.store.delete(name)  # first, so the gateway does not enroll it again
         self.demos.discard(name)
+        self.hidden.set_hidden(name, False)
         try:
             return await client.remove(name)
         except GatewayError as e:
@@ -134,8 +153,11 @@ class VoiceManager:
             raise
 
 
-def _is_builtin(voice: dict) -> bool:
-    if "builtin" in voice:
-        return bool(voice["builtin"])
-    # A VieNeu without the flag: built-in voices come with a description, enrolled ones do not.
-    return bool(voice.get("description") or voice.get("gender"))
+def voice_kind(voice: dict) -> str:
+    if voice.get("kind") in KINDS:
+        return voice["kind"]
+    # A VieNeu without the field: its own voices have a gender, a model's voices only a
+    # description, and voices added over the API neither.
+    if voice.get("gender"):
+        return KIND_PRESET
+    return KIND_MODEL if voice.get("description") else KIND_ADDED
