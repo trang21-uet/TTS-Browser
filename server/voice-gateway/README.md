@@ -17,13 +17,13 @@ uv run python -m voice_gateway      # mặc định 127.0.0.1:8100
 
 ## Cửa sổ quản lý
 
-Double-click `open-voice-gateway-manager.cmd` (có thể tạo shortcut ra Desktop), hoặc chạy `uv run python -m voice_gateway.gui`. File `.cmd` mở cửa sổ bằng `uvw` + `pythonw`, không để lại cửa sổ dòng lệnh; lỗi khi khởi động vì thế cũng không hiện ra, nếu cửa sổ không mở thì chạy lệnh `uv run` để xem lỗi.
+Double-click `open-voice-gateway-manager.cmd` (có thể tạo shortcut ra Desktop), hoặc chạy `uv run python -m voice_gateway.gui`. File `.cmd` mở cửa sổ bằng `uvw` + `pythonw`, không để lại cửa sổ dòng lệnh, và **tự bật VieNeu** (cờ `--start-vieneu`) nếu đã nhập thư mục VieNeu và chưa có VieNeu nào đang trả lời ở `VIENEU_URL`; lỗi khi khởi động vì thế cũng không hiện ra, nếu cửa sổ không mở thì chạy lệnh `uv run` để xem lỗi.
 
 Cửa sổ Tkinter gồm:
 
-- **Gateway: Bật/Tắt** chạy gateway như một tiến trình con. Đóng cửa sổ thì gateway dừng theo.
+- **Gateway: Bật/Tắt** chạy gateway như một tiến trình con. Đóng cửa sổ thì gateway, cloudflared và VieNeu (nếu bật từ cửa sổ) dừng theo.
 - **cloudflared: Bật/Tắt** chạy lệnh trong ô bên cạnh (mặc định quick tunnel `cloudflared tunnel --url http://127.0.0.1:8100`, URL `trycloudflare.com` hiện trong tab Log và đổi mỗi lần bật; muốn địa chỉ cố định thì dùng named tunnel, xem [docs/voice-clone-server.md](../../docs/voice-clone-server.md#kết-nối-từ-app-v090)). Lệnh được nhớ trong `data/gui-settings.json`.
-- **VieNeu**: trạng thái `/health` của VieNeu, kiểm tra mỗi 5 giây.
+- **VieNeu: Bật/Tắt** chạy `python -m apps.openai_speech` bằng Python trong `.venv` của **Thư mục VieNeu**, luôn bind `127.0.0.1`, cổng lấy từ `VIENEU_URL`. **Model fine-tune** (tùy chọn) được truyền qua `VIENEU_BACKBONE`; để trống là model gốc. Hai thư mục được nhớ trong `data/gui-settings.json`. Bên cạnh nút là trạng thái `/health`, kiểm tra mỗi 5 giây. Nạp model mất khoảng 20–70 giây.
 - Tab **Thiết bị**: chỉ thiết bị trong danh sách mới gọi được API.
   - *Thêm thiết bị* tạo token và hiện **một lần** để sao chép vào app (Cài đặt → VieNeu → Token).
   - *IP được phép*: mỗi dòng một IP hoặc dải CIDR, để trống là mọi IP. IP điện thoại đổi theo wifi/4G, nên chỉ đặt khi IP cố định (wifi nhà có IP tĩnh, VPN).

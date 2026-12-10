@@ -203,7 +203,7 @@ cd E:\Code\Personal\TTS-Browser\server\voice-gateway
 uv run python -m voice_gateway.gui
 ```
 
-Cửa sổ quản lý cũng mở được bằng double-click `server\voice-gateway\open-voice-gateway-manager.cmd`.
+Cách nhanh hơn: double-click `server\voice-gateway\open-voice-gateway-manager.cmd`. Cửa sổ quản lý mở ra và tự bật VieNeu (lần đầu nhập **Thư mục VieNeu** và **Model fine-tune** trong cửa sổ), không cần cửa sổ 1. Log của VieNeu nằm ở tab **Log**.
 
 Quyền gọi gateway cấp theo thiết bị: mỗi thiết bị một token riêng, tạo trong cửa sổ quản lý (xem [README của gateway](../server/voice-gateway/README.md#cửa-sổ-quản-lý)). Không còn token dùng chung; `GATEWAY_TOKEN` cũ được nhập thành thiết bị "GATEWAY_TOKEN" ở lần chạy đầu.
 

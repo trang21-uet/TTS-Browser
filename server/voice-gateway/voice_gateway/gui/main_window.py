@@ -1,4 +1,4 @@
-"""Main window: start/stop the gateway and cloudflared, VieNeu status, devices, logs."""
+"""Main window: start/stop the gateway, cloudflared and VieNeu, VieNeu status, devices, logs."""
 
 from __future__ import annotations
 
@@ -18,13 +18,14 @@ from ..config import Settings
 from ..device_store import DeviceStore, atomic_write_json
 from .devices_panel import DeniedPanel, DevicesPanel
 from .process_runner import ManagedProcess, split_command
+from .vieneu_controls import VieneuControls
 
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 MAX_LOG_LINES = 1000
 
 
 class MainWindow:
-    def __init__(self, root: tk.Tk, settings: Settings):
+    def __init__(self, root: tk.Tk, settings: Settings, start_vieneu: bool = False):
         self.root = root
         self.settings = settings
         self.gui_settings_path = settings.data_dir / "gui-settings.json"
@@ -48,6 +49,8 @@ class MainWindow:
         tabs.add(self.denied, text="Bị từ chối")
         tabs.add(self.log, text="Log")
 
+        if start_vieneu:
+            self.vieneu.autostart(self._vieneu_health() == 200)
         threading.Thread(target=self._poll_vieneu, daemon=True).start()
         self._tick()
 
@@ -72,10 +75,12 @@ class MainWindow:
         ttk.Entry(box, textvariable=self.tunnel_cmd).grid(row=1, column=2, sticky="we")
 
         ttk.Label(box, text="VieNeu").grid(row=2, column=0, sticky="w")
+        self.vieneu = VieneuControls(box, 2, self.lines, self._load_gui_settings(), self._save_gui_settings,
+                                     self.settings.vieneu_url)
         self.vieneu_label = ttk.Label(box)
-        self.vieneu_label.grid(row=2, column=1, columnspan=2, sticky="w", padx=6, pady=2)
+        self.vieneu_label.grid(row=2, column=2, sticky="w")
         self.warning = ttk.Label(box, foreground="#b00")
-        self.warning.grid(row=3, column=0, columnspan=3, sticky="w")
+        self.warning.grid(row=5, column=0, columnspan=3, sticky="w")
 
     # -- actions ---------------------------------------------------------------------------
 
@@ -106,31 +111,46 @@ class MainWindow:
             messagebox.showerror("Không chạy được", f"{args[0]}: {e}", parent=self.root)
 
     def on_close(self) -> None:
-        if (self.gateway.running or self.tunnel.running) and not messagebox.askyesno(
-                "Thoát", "Thoát sẽ dừng gateway và cloudflared. Tiếp tục?", parent=self.root):
+        if (self.gateway.running or self.tunnel.running or self.vieneu.proc.running) and not messagebox.askyesno(
+                "Thoát", "Thoát sẽ dừng gateway, cloudflared và VieNeu (nếu bật từ cửa sổ này). Tiếp tục?",
+                parent=self.root):
             return
         self.tunnel.stop()
         self.gateway.stop()
+        self.vieneu.proc.stop()
         self.root.destroy()
 
     # -- polling ---------------------------------------------------------------------------
 
+    def _vieneu_health(self, timeout: float = 1.0) -> int | None:
+        """Status code of VieNeu's /health, or None when nothing answers."""
+        try:
+            return self._get_vieneu_health(timeout).status_code
+        except httpx.HTTPError:
+            return None
+
+    def _get_vieneu_health(self, timeout: float) -> httpx.Response:
+        key = self.settings.vieneu_api_key
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        return httpx.get(f"{self.settings.vieneu_url}/health", headers=headers, timeout=timeout)
+
     def _poll_vieneu(self) -> None:
-        headers = {"Authorization": f"Bearer {self.settings.vieneu_api_key}"} if self.settings.vieneu_api_key else {}
         while True:
             try:
-                r = httpx.get(f"{self.settings.vieneu_url}/health", headers=headers, timeout=3.0)
+                r = self._get_vieneu_health(3.0)
                 body = r.json() if r.status_code == 200 else {}
                 self.vieneu_status = (f"đang chạy ({body.get('backend', '?')}) · {self.settings.vieneu_url}"
                                       if r.status_code == 200 else f"lỗi {r.status_code}")
             except (httpx.HTTPError, ValueError):
-                self.vieneu_status = f"không phản hồi · {self.settings.vieneu_url}"
+                starting = " (đang khởi động…)" if self.vieneu.proc.running else ""
+                self.vieneu_status = f"không phản hồi{starting} · {self.settings.vieneu_url}"
             time.sleep(5)
 
     def _tick(self) -> None:
         self._show_state(self.gateway, self.gateway_btn, self.gateway_label, f"đang chạy · {self.address}")
         self._show_state(self.tunnel, self.tunnel_btn, None, "")
-        self.vieneu_label.config(text=self.vieneu_status)
+        self.vieneu.refresh()
+        self.vieneu_label.config(text=self.vieneu_status + self.vieneu.exit_note())
         self.warning.config(text="" if self.store.all() else
                             "Chưa có thiết bị nào: gateway từ chối mọi request. Bấm \"Thêm thiết bị\".")
         self.devices.refresh()
@@ -169,8 +189,9 @@ class MainWindow:
         except (OSError, ValueError):
             return {}
 
-    def _save_gui_settings(self, data: dict) -> None:
+    def _save_gui_settings(self, updates: dict) -> None:
+        """Merges [updates] into the remembered settings (cloudflared command, VieNeu folders)."""
         try:
-            atomic_write_json(self.gui_settings_path, data)
+            atomic_write_json(self.gui_settings_path, {**self._load_gui_settings(), **updates})
         except OSError:
-            pass  # only the remembered cloudflared command is lost
+            pass  # only the remembered values are lost

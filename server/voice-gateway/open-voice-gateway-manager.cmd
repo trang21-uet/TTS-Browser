@@ -1,5 +1,5 @@
 @echo off
-rem Double-click to open the voice gateway manager window without a console.
+rem Double-click to open the voice gateway manager window without a console; it also starts VieNeu.
 rem uvw is uv's windowless twin; it syncs dependencies, then pythonw opens the window.
 cd /d "%~dp0"
 where uvw >nul 2>&1
@@ -8,4 +8,4 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-start "" uvw run --project "%~dp0." pythonw -m voice_gateway.gui
+start "" uvw run --project "%~dp0." pythonw -m voice_gateway.gui --start-vieneu
