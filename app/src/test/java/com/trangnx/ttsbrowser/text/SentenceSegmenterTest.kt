@@ -46,4 +46,27 @@ class SentenceSegmenterTest {
         val sentences = segmenter.segment(listOf("... Xong."))
         assertEquals(listOf("Xong."), sentences.map { it.text })
     }
+
+    @Test
+    fun shortSentences_joinTheNextOne() {
+        val paragraphs = listOf("Ầm! Ầm! Ầm! Cánh cửa rung lên. Hắn đứng dậy đi ra.")
+        val sentences = segmenter.segment(paragraphs)
+        assertEquals(listOf("Ầm! Ầm! Ầm! Cánh cửa rung lên.", "Hắn đứng dậy đi ra."), sentences.map { it.text })
+        assertEquals(listOf(0, 31), sentences.map { it.start })
+    }
+
+    @Test
+    fun shortLastSentence_joinsThePreviousOne_withinItsParagraph() {
+        val paragraphs = listOf("Cánh cửa rung lên. Ầm!", "Ầm! Ầm!")
+        val sentences = segmenter.segment(paragraphs)
+        assertEquals(listOf("Cánh cửa rung lên. Ầm!", "Ầm! Ầm!"), sentences.map { it.text })
+        assertEquals(listOf(0, 1), sentences.map { it.paragraphIndex })
+    }
+
+    @Test
+    fun shortSentences_doNotJoinPastMaxLength() {
+        val long = List(8) { "chữ" }.joinToString(" ") + "."
+        val sentences = SentenceSegmenter(maxLength = 32).segment(listOf("Ầm! $long"))
+        assertEquals(listOf("Ầm!", long), sentences.map { it.text })
+    }
 }

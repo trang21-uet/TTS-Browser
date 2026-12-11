@@ -2,6 +2,13 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.16.1] - 2026-12-12
+
+### Fixed
+
+- **Giọng VieNeu đọc đúng các câu rất ngắn** như "Ầm! Ầm! Ầm!": trước đây mỗi chữ "Ầm!" được gửi riêng thành một câu, và mô hình đọc sai hoặc chèn âm lạ. Giờ câu dưới 3 từ được gộp với câu kế tiếp trong cùng đoạn (hoặc câu trước, nếu là câu cuối đoạn). Riêng với VieNeu, dấu kết thúc của các đoạn ngắn này được đổi thành "..." khi gửi đi, nên câu được đọc thành "Ầm... Ầm... Ầm... Cánh cửa rung lên.". Chữ hiển thị trên màn hình không đổi; câu đã gộp được tô sáng cùng lúc, với mọi giọng đọc.
+- Với chương đã tải trước bản này, những câu bị gộp lại sẽ không còn khớp với audio đã lưu, nên chúng được tạo lại khi nghe (cần mạng). Các câu còn lại vẫn phát từ audio đã tải.
+
 ## [0.16.0] - 2026-12-12
 
 ### Added

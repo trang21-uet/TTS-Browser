@@ -17,7 +17,7 @@ class VieneuTtsEngine private constructor(engine: StreamingTtsEngine) : TtsEngin
         this(StreamingTtsEngine(context, voice(client, voice), disk))
 
     private class VieneuSynthesizer(private val client: VieneuTtsClient, private val voice: String) : SentenceSynthesizer {
-        override suspend fun synthesize(text: String, rate: Float, pitch: Float) = client.synthesize(text, voice)
+        override suspend fun synthesize(text: String, rate: Float, pitch: Float) = client.synthesize(vieneuSpokenText(text), voice)
         override fun errorCode(error: Throwable) = ttsErrorCode(error)
     }
 

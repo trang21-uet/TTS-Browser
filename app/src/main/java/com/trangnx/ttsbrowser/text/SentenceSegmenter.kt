@@ -9,7 +9,10 @@ import java.util.Locale
  */
 data class Sentence(val index: Int, val text: String, val paragraphIndex: Int, val start: Int)
 
-/** Splits paragraphs into sentences; sentences longer than [maxLength] are cut at `,;:` or spaces. */
+/**
+ * Splits paragraphs into sentences; sentences longer than [maxLength] are cut at `,;:` or spaces and
+ * ones shorter than [MIN_WORDS] words are joined to a neighbour in the same paragraph.
+ */
 class SentenceSegmenter(
     private val locale: Locale = Locale.forLanguageTag("vi"),
     private val maxLength: Int = DEFAULT_MAX_LENGTH,
@@ -21,22 +24,49 @@ class SentenceSegmenter(
         val iterator = BreakIterator.getSentenceInstance(locale)
         paragraphs.forEachIndexed { paragraphIndex, paragraph ->
             iterator.setText(paragraph)
+            val ranges = ArrayList<Pair<Int, Int>>()
             var start = iterator.first()
             var end = iterator.next()
             while (end != BreakIterator.DONE) {
-                for ((from, to) in splitLong(paragraph, start, end)) {
-                    val text = paragraph.substring(from, to)
-                    if (text.any { it.isLetterOrDigit() }) {
-                        result += Sentence(result.size, text, paragraphIndex, base + from)
-                    }
+                splitLong(paragraph, start, end).filterTo(ranges) { (from, to) ->
+                    (from until to).any { paragraph[it].isLetterOrDigit() }
                 }
                 start = end
                 end = iterator.next()
+            }
+            for ((from, to) in mergeShort(paragraph, ranges)) {
+                result += Sentence(result.size, paragraph.substring(from, to), paragraphIndex, base + from)
             }
             base += paragraph.length + PARAGRAPH_SEPARATOR.length
         }
         return result
     }
+
+    /**
+     * Joins sentences of fewer than [MIN_WORDS] words ("Ầm! Ầm! Ầm!") to the next one, or the last
+     * to the previous one: neural voices garble a lone syllable. Joined ranges stay within [maxLength].
+     */
+    private fun mergeShort(text: String, ranges: List<Pair<Int, Int>>): List<Pair<Int, Int>> {
+        val merged = ArrayList<Pair<Int, Int>>()
+        var pending: Pair<Int, Int>? = null // short sentences waiting for the next one
+        for ((from, to) in ranges) {
+            var start = from
+            pending?.let { (pendingFrom, pendingTo) ->
+                if (to - pendingFrom <= maxLength) start = pendingFrom else merged += pendingFrom to pendingTo
+            }
+            pending = null
+            if (wordCount(text, from, to) < MIN_WORDS) pending = start to to else merged += start to to
+        }
+        pending?.let { (pendingFrom, pendingTo) ->
+            val last = merged.lastOrNull()
+            if (last != null && pendingTo - last.first <= maxLength) merged[merged.lastIndex] = last.first to pendingTo
+            else merged += pendingFrom to pendingTo
+        }
+        return merged
+    }
+
+    private fun wordCount(text: String, from: Int, to: Int) =
+        text.substring(from, to).split(WHITESPACE).count { word -> word.any { it.isLetterOrDigit() } }
 
     /** Trimmed `[from, to)` ranges of `text[start, end)`, each at most [maxLength] long. */
     private fun splitLong(text: String, start: Int, end: Int): List<Pair<Int, Int>> {
@@ -80,6 +110,9 @@ class SentenceSegmenter(
     companion object {
         const val PARAGRAPH_SEPARATOR = "\n\n"
         const val DEFAULT_MAX_LENGTH = 300
+        /** Sentences with fewer words are joined to a neighbour. */
+        const val MIN_WORDS = 3
+        private val WHITESPACE = Regex("\\s+")
         private const val MIN_PIECE_DIVISOR = 3
         private val CLAUSE_PUNCTUATION = setOf(',', ';', ':', '，', '、')
     }

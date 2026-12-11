@@ -11,7 +11,7 @@ class SentencePlaylistTest {
     private val chapter = Chapter(
         url = "https://example.com/truyen/chuong-1",
         title = "Chương 1: Mở đầu",
-        paragraphs = listOf("Câu một. Câu hai.", "Câu ba."),
+        paragraphs = listOf("Đây là câu một. Đây là câu hai.", "Đây là câu ba."),
         prevUrl = null,
         nextUrl = null,
         source = ContentSource.Readability,

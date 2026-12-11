@@ -5,7 +5,7 @@ import org.junit.Test
 
 class ResumePositionTest {
 
-    private val paragraphs = listOf("Câu một. Câu hai.", "Câu ba. Câu bốn.")
+    private val paragraphs = listOf("Đây là câu một. Đây là câu hai.", "Đây là câu ba. Đây là câu bốn.")
     private val sentences = SentenceSegmenter().segment(paragraphs)
 
     @Test
