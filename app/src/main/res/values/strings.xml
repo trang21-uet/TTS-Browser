@@ -97,7 +97,6 @@
     <string name="reader_saved_book">Đã lưu trong thư viện</string>
     <string name="reader_save_title">Lưu vào thư viện</string>
     <string name="reader_save_name">Tên truyện</string>
-    <string name="action_save">Lưu</string>
 
     <string name="sleep_timer">Hẹn giờ tắt</string>
     <string name="sleep_timer_minutes">%1$d phút</string>
@@ -111,6 +110,14 @@
     <string name="library_layout_grid">Xem dạng lưới</string>
     <string name="library_layout_list">Xem dạng danh sách</string>
     <string name="library_more">Tùy chọn</string>
+    <string name="library_progress_of">%1$d/%2$d</string>
+    <string name="library_progress_chapter">Ch. %1$d</string>
+    <string name="library_has_downloads">Có chương đã tải</string>
+    <string name="library_total_set">Đặt tổng số chương</string>
+    <string name="library_total_title">Tổng số chương</string>
+    <string name="library_total_hint">Để trống để dùng số app tự tìm trên trang truyện.</string>
+    <string name="library_total_invalid">Nhập một số lớn hơn 0, ví dụ 1200.</string>
+    <string name="action_save">Lưu</string>
     <string name="library_cover_change">Chọn ảnh bìa từ máy</string>
     <string name="library_cover_clear">Xóa ảnh bìa</string>
     <string name="library_cover_failed">Không đọc được ảnh đã chọn.</string>

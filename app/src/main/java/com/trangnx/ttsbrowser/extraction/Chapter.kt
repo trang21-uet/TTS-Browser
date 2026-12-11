@@ -19,6 +19,8 @@ data class Chapter(
     /** The page's `og:image` (absolute http(s) URL, or empty): the default cover of a saved story. */
     val coverUrl: String = "",
     val startsWithTitle: Boolean = false,
+    /** The story's chapter count when the page lists its chapters; null: unknown. */
+    val totalChapters: Int? = null,
 ) {
     /** Length of the story text, without the title paragraph. */
     val length: Int get() = paragraphs.drop(if (startsWithTitle) 1 else 0).sumOf { it.length }

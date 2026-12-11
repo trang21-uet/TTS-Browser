@@ -154,6 +154,17 @@ class LibraryViewModel(
         }
     }
 
+    /** The user's chapter count for [item]; null goes back to the one found on the story's pages. */
+    fun setTotalChapters(item: BookWithProgress, total: Int?) {
+        viewModelScope.launch {
+            try {
+                library.setUserTotalChapters(item.book.id, total)
+            } catch (_: SQLException) {
+                // Storage failure: the old count stays.
+            }
+        }
+    }
+
     fun setLayout(layout: LibraryLayout) {
         viewModelScope.launch {
             try {

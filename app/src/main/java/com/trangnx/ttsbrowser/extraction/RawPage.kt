@@ -34,6 +34,8 @@ data class RawPage(
     val source: ContentSource = ContentSource.Readability,
     val selectorMissed: Boolean = false,
     val links: PageLinks = PageLinks(),
+    /** Highest chapter number named in the page's chapter dropdowns/links; 0: none. */
+    val maxChapterNumber: Int = 0,
     val error: String? = null,
 )
 
@@ -61,6 +63,7 @@ object JsResult {
         source = if (obj.optString("source") == "selector") ContentSource.Selector else ContentSource.Readability,
         selectorMissed = obj.optBoolean("selectorMissed"),
         links = obj.optJSONObject("links")?.let(::parseLinks) ?: PageLinks(),
+        maxChapterNumber = obj.optInt("maxChapterNumber"),
         error = obj.optNullableString("error"),
     )
 

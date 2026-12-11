@@ -38,6 +38,16 @@ abstract class LibraryDao {
     @Query("UPDATE book SET coverFile = :file WHERE id = :bookId")
     abstract suspend fun setCoverFile(bookId: Long, file: String?)
 
+    /** Stories only gain chapters: a smaller count (a partial list) never replaces a larger one. */
+    @Query(
+        "UPDATE book SET detectedTotalChapters = :total WHERE id = :bookId " +
+            "AND (detectedTotalChapters IS NULL OR detectedTotalChapters < :total)",
+    )
+    abstract suspend fun raiseDetectedTotal(bookId: Long, total: Int)
+
+    @Query("UPDATE book SET userTotalChapters = :total WHERE id = :bookId")
+    abstract suspend fun setUserTotal(bookId: Long, total: Int?)
+
     @Query("DELETE FROM book WHERE id = :bookId")
     abstract suspend fun delete(bookId: Long)
 

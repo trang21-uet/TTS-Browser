@@ -50,9 +50,12 @@ import com.trangnx.ttsbrowser.ui.browser.message
 import com.trangnx.ttsbrowser.ui.common.EmptyState
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
+import com.trangnx.ttsbrowser.ui.theme.Spacing
+
+private const val GRID_COLUMNS = 3
 
 /**
- * Saved stories, most recently read first, as a two-column grid of covers or as a list; a tap continues
+ * Saved stories, most recently read first, as a three-column grid of covers or as a list; a tap continues
  * reading (the reader opens via [LibraryViewModel.resume]).
  */
 @Composable
@@ -67,6 +70,7 @@ fun LibraryScreen(viewModel: LibraryViewModel) {
     val scope = rememberCoroutineScope()
     var toDelete by remember { mutableStateOf<BookWithProgress?>(null) }
     var coverFor by remember { mutableStateOf<BookWithProgress?>(null) }
+    var totalFor by remember { mutableStateOf<BookWithProgress?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val item = coverFor
@@ -112,6 +116,7 @@ fun LibraryScreen(viewModel: LibraryViewModel) {
                             onClearCover = { viewModel.clearCover(item) },
                             onDelete = { toDelete = item },
                             onDownload = { downloadFor = item },
+                            onSetTotal = { totalFor = item },
                             onDeleteDownloads = { viewModel.deleteDownloads(item) }
                                 .takeIf { (downloadCounts[item.book.id] ?: 0) > 0 },
                         )
@@ -135,6 +140,17 @@ fun LibraryScreen(viewModel: LibraryViewModel) {
                     scope.launch { snackbar.showSnackbar(resources.getString(R.string.download_busy)) }
                 }
             },
+        )
+    }
+
+    totalFor?.let { item ->
+        TotalChaptersDialog(
+            item = item,
+            onSave = { total ->
+                viewModel.setTotalChapters(item, total)
+                totalFor = null
+            },
+            onDismiss = { totalFor = null },
         )
     }
 
@@ -180,11 +196,11 @@ private fun LayoutToggle(layout: LibraryLayout, onChange: (LibraryLayout) -> Uni
 @Composable
 private fun GridContent(content: BookListContent) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Fixed(GRID_COLUMNS),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         items(content.list, key = { it.book.id }) { item ->
             BookCard(item, content.coverOf(item), content.downloadedOf(item), content.opening == item.book.id, content.actionsOf(item)) { content.onOpen(item) }

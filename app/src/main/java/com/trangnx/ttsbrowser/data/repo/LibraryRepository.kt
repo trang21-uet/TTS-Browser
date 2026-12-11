@@ -38,6 +38,7 @@ class LibraryRepository(
         val host = hostOf(chapter.url) ?: return false
         val name = title.trim().ifEmpty { return false }
         val book = dao.saveBook(host, name, progressOf(chapter, sentence))
+        chapter.totalChapters?.let { dao.raiseDetectedTotal(book.id, it) }
         // The page's image is the default cover; one already chosen stays. Best effort, after the story is saved.
         if (book.coverFile == null && chapter.coverUrl.isNotBlank()) {
             covers.download(chapter.coverUrl, chapter.url)?.let { setCover(book.id, it) }
@@ -47,7 +48,11 @@ class LibraryRepository(
 
     suspend fun saveProgress(bookId: Long, chapter: Chapter, sentence: Sentence?) {
         dao.saveProgress(progressOf(chapter, sentence).copy(bookId = bookId))
+        chapter.totalChapters?.let { dao.raiseDetectedTotal(bookId, it) }
     }
+
+    /** The user's chapter count for the story; null goes back to the detected one. */
+    suspend fun setUserTotalChapters(bookId: Long, total: Int?) = dao.setUserTotal(bookId, total?.takeIf { it > 0 })
 
     /** Uses the image at [uri] as the cover; `false` if it cannot be read as an image (the old cover stays). */
     suspend fun setCoverFromUri(bookId: Long, uri: Uri): Boolean {

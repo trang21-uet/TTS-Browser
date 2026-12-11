@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,6 +55,7 @@ class BookActions(
     val onClearCover: () -> Unit,
     val onDelete: () -> Unit,
     val onDownload: () -> Unit,
+    val onSetTotal: () -> Unit,
     /** Null: the story has no downloaded chapters. */
     val onDeleteDownloads: (() -> Unit)?,
 )
@@ -70,31 +72,6 @@ fun BookRow(item: BookWithProgress, cover: File?, downloaded: Int, loading: Bool
     )
 }
 
-/** One story as a card of a two-column grid: big cover, title, chapter being read. */
-@Composable
-fun BookCard(item: BookWithProgress, cover: File?, downloaded: Int, loading: Boolean, actions: BookActions, onClick: () -> Unit) {
-    Column(Modifier.clickable(enabled = !loading, onClick = onClick).padding(bottom = 8.dp)) {
-        Box {
-            CoverImage(cover, Modifier.fillMaxWidth().aspectRatio(COVER_RATIO).clip(RoundedCornerShape(8.dp)))
-            Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) { LoadingOrMenu(item, loading, actions) }
-        }
-        Text(
-            item.book.title,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Text(
-            readingText(item, downloaded),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = readingLines(downloaded),
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
 @Composable
 private fun readingText(item: BookWithProgress, downloaded: Int): String {
     val reading = item.progress?.let { stringResource(R.string.library_reading, it.chapterTitle) } ?: item.book.host
@@ -105,7 +82,7 @@ private fun readingText(item: BookWithProgress, downloaded: Int): String {
 private fun readingLines(downloaded: Int) = if (downloaded > 0) 3 else 2
 
 @Composable
-private fun LoadingOrMenu(item: BookWithProgress, loading: Boolean, actions: BookActions) {
+internal fun LoadingOrMenu(item: BookWithProgress, loading: Boolean, actions: BookActions) {
     if (loading) {
         CircularProgressIndicator(Modifier.padding(8.dp).size(24.dp), strokeWidth = 2.dp)
     } else {
@@ -135,6 +112,11 @@ private fun BookMenu(hasCover: Boolean, canDownload: Boolean, actions: BookActio
                 )
             }
             DropdownMenuItem(
+                text = { Text(stringResource(R.string.library_total_set)) },
+                leadingIcon = { Icon(Icons.Outlined.FormatListNumbered, null) },
+                onClick = { open = false; actions.onSetTotal() },
+            )
+            DropdownMenuItem(
                 text = { Text(stringResource(R.string.library_cover_change)) },
                 leadingIcon = { Icon(Icons.Outlined.Image, null) },
                 onClick = { open = false; actions.onChangeCover() },
@@ -156,7 +138,7 @@ private fun BookMenu(hasCover: Boolean, canDownload: Boolean, actions: BookActio
 
 /** The cover image file, decoded off the main thread; a placeholder while loading or without a cover. */
 @Composable
-private fun CoverImage(file: File?, modifier: Modifier) {
+internal fun CoverImage(file: File?, modifier: Modifier) {
     val bitmap by produceState<ImageBitmap?>(null, file) {
         value = file?.let { f ->
             withContext(Dispatchers.IO) { BitmapFactory.decodeFile(f.path)?.asImageBitmap() }
@@ -178,5 +160,5 @@ private fun CoverImage(file: File?, modifier: Modifier) {
 }
 
 /** Width : height of a book cover. */
-private const val COVER_RATIO = 3f / 4f
+internal const val COVER_RATIO = 3f / 4f
 private const val PLACEHOLDER_ICON_FRACTION = 0.4f

@@ -27,7 +27,7 @@ Bảng màu cố định, **không dùng dynamic color**. Sáng/tối theo hệ 
 | Đường kẻ mảnh | `outlineVariant` | `#E6DFD6` | `#4A423C` |
 | Viền ô, đường kẻ rõ | `outline` | `#CFC6BC` | `#8C8076` |
 
-Bậc nền (thấp → cao): `surfaceContainerLowest` → `Low` (card) → `Container` → `High` (ô nhập, thanh nổi) → `Highest`. Nền cửa sổ trước khi Compose vẽ nằm ở `res/values*/colors.xml` (`window_background`), phải khớp với `background`.
+Bậc nền (thấp → cao): `surfaceContainerLowest` → `Low` (card) → `Container` → `High` (thanh nổi, dialog) → `Highest` (ô nhập, để vẫn nổi trên dialog và thanh nổi). Nền cửa sổ trước khi Compose vẽ nằm ở `res/values*/colors.xml` (`window_background`), phải khớp với `background`.
 
 Reader giữ các nền riêng (Sáng, Tối, Sepia, Mint, Đen) và dùng `primaryContainer` của nền đó làm màu highlight.
 
@@ -51,7 +51,7 @@ Font đóng gói sẵn trong `res/font`, **không tải font qua mạng**.
 | Component | Dùng khi | Ghi chú |
 |---|---|---|
 | `AppButton(text, onClick, variant, icon, loading)` | Mọi nút có chữ | `Primary`: hành động chính, tối đa 1/màn. `Tonal`: hành động nổi bật thứ hai, nút nổi "Đọc". `Secondary`: viền, đặt cạnh Primary. `Text`: trong dialog/banner. `loading = true` giữ nguyên kích thước và chặn bấm lặp. |
-| `AppTextField(...)` | Ô nhập, ô tìm kiếm, địa chỉ | Nền `surfaceContainerHigh`, không gạch chân. `error` thay cho `supportingText` và phải nói rõ sai gì, sửa thế nào. Placeholder là ví dụ thật ("truyenfull.vn/…"); ô một dòng cắt placeholder dài bằng "…", không xuống dòng. Bản nhận `TextFieldValue` cho ô cần điều khiển vùng chọn (thanh địa chỉ chọn cả URL khi chạm). |
+| `AppTextField(...)` | Ô nhập, ô tìm kiếm, địa chỉ | Nền `surfaceContainerHighest`, không gạch chân. `error` thay cho `supportingText` và phải nói rõ sai gì, sửa thế nào. Placeholder là ví dụ thật ("truyenfull.vn/…"); ô một dòng cắt placeholder dài bằng "…", không xuống dòng. Bản nhận `TextFieldValue` cho ô cần điều khiển vùng chọn (thanh địa chỉ chọn cả URL khi chạm). |
 | `AppCard(onClick?, contentPadding)` | Nhóm nội dung liên quan | Phẳng, viền mảnh. Danh sách dài dùng hàng + divider, không mỗi hàng một card. |
 | `InfoTable(rows)` / `InfoRow(label, value)` | Thông tin về một đối tượng (nguồn truyện, tiến độ, giọng, phiên bản) | Hai cột nhãn–giá trị. Không dùng cho danh sách nhiều đối tượng. |
 | `LoadingState(message?)` | Chờ nội dung chiếm cả vùng | Chờ nhỏ trong hàng/nút: `CircularProgressIndicator` 24 dp hoặc `AppButton(loading = true)`. |
@@ -75,13 +75,12 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 - Thông báo dự phòng: snackbar khi Activity STARTED, Toast khi app ở nền. Không lặp thông báo cho từng câu.
 - Trình duyệt: thanh địa chỉ ở cạnh dưới, ẩn cùng thanh tab khi cuộn xuống. Nút "Đọc" là `AppButton` Tonal ở giữa, ngay trên thanh địa chỉ; khi chọn vùng nội dung thì thanh chọn thay chỗ nút. Ô địa chỉ bám trên bàn phím (`imePadding`); bàn phím đóng thì bỏ focus để hiện lại URL.
 - Reader: highlight theo câu, tự cuộn theo giọng đọc, có nút trở lại câu đang đọc; cấu hình tốc độ theo nguồn giọng đang chọn.
+- Thư viện: lưới 3 cột (vẫn có chế độ danh sách). Bìa 3:4 bo `small`; nhãn tiến độ `476/1200` (hoặc `Ch. 476`) ở góc dưới trái trên nền `surface` mờ nhẹ, shape `extraSmall`; dấu tick `tertiary` góc trên trái khi có chương đã tải offline; menu góc trên phải; tên truyện 2 dòng `titleSmall` bên dưới. Tổng số chương = số người dùng nhập, nếu không có thì số tự tìm.
 - Reader: thanh TTS nổi (`ReaderTtsBar`) ở đáy, shape `large`, nền `surfaceContainerHigh` của chính nền đọc, viền hairline, lề 16 dp. Hàng trên: nguồn giọng, "Câu x/y", nút tốc độ `AppButton` Secondary (mở sheet Hiển thị). Hàng dưới: câu trước, chương trước, Phát/Tạm dừng, chương sau, câu sau. Thanh ẩn cùng thanh trên khi cuộn; chữ truyện chừa chỗ bằng chiều cao thanh.
 
 ## Hướng bố cục (các đợt sau)
 
-Trình duyệt (0.11.0) và Trình đọc (0.12.0) đã làm, xem "Hành vi đã thống nhất". Màn còn lại ghi ở đây để các đợt sau đi cùng một hướng:
-
-- **Thư viện:** lưới 3 cột khoe bìa, nhãn tiến độ `42/120`, dấu tick `tertiary` cho chương đã tải/đã có audio.
+Đã làm xong cả ba màn: Trình duyệt (0.11.0), Trình đọc (0.12.0), Thư viện (0.13.0). Chi tiết nằm ở "Hành vi đã thống nhất".
 
 ## Kiểm tra giao diện
 

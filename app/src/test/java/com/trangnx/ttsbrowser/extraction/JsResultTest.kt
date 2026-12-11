@@ -40,6 +40,12 @@ class JsResultTest {
     }
 
     @Test
+    fun parsesMaxChapterNumber() {
+        assertEquals(1200, JsResult.rawPage(asEvaluateResult("""{"ok":true,"maxChapterNumber":1200}""")).maxChapterNumber)
+        assertEquals(0, JsResult.rawPage(asEvaluateResult("""{"ok":true}""")).maxChapterNumber)
+    }
+
+    @Test
     fun scriptErrorAndMissingResult() {
         val error = JsResult.rawPage(asEvaluateResult("""{"ok":false,"error":"boom"}"""))
         assertFalse(error.ok)

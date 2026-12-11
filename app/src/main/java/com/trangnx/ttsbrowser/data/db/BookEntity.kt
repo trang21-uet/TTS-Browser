@@ -14,4 +14,11 @@ data class BookEntity(
     val updatedAt: Long,
     /** Name of the cover image file kept by `CoverStore`; null: no cover. */
     val coverFile: String? = null,
-)
+    /** Chapter count found on the story's pages (only ever raised); null: never found. */
+    val detectedTotalChapters: Int? = null,
+    /** Chapter count the user typed; wins over [detectedTotalChapters]. Null: not set. */
+    val userTotalChapters: Int? = null,
+) {
+    /** What the library shows as the story's chapter count. */
+    val totalChapters: Int? get() = userTotalChapters ?: detectedTotalChapters
+}

@@ -14,8 +14,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 
 /**
- * Filled, borderless field on a slightly darker paper (surfaceContainerHigh) with rounded corners,
- * like the library search bar. No underline: focus shows as the brown cursor and label color.
+ * Filled, borderless field on the highest paper tone (surfaceContainerHighest) with rounded corners,
+ * so it still shows on dialogs and floating bars, which use surfaceContainerHigh. No underline: focus
+ * shows as the brown cursor and label color.
  * [error] replaces [supportingText] and turns the field red; say what is wrong and how to fix it.
  */
 @Composable
@@ -92,7 +93,7 @@ private fun Placeholder(text: String, singleLine: Boolean) {
 
 @Composable
 private fun appTextFieldColors(): TextFieldColors {
-    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    val container = MaterialTheme.colorScheme.surfaceContainerHighest
     return TextFieldDefaults.colors(
         focusedContainerColor = container,
         unfocusedContainerColor = container,

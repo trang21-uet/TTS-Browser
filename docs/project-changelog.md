@@ -2,6 +2,20 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.13.0] - 2026-12-11
+
+### Added
+
+- **Thư viện** hiện tiến độ ngay trên bìa: `476/1200` khi biết tổng số chương, `Ch. 476` khi chưa biết. Số chương đang đọc lấy từ tên chương hoặc địa chỉ trang.
+- Tổng số chương được tự tìm khi trang chương có ô chọn hoặc danh sách chương, và chỉ tăng lên. Menu của mỗi truyện có thêm **Đặt tổng số chương** để tự nhập (để trống thì quay lại số tự tìm).
+- Dấu tick xanh trên bìa cho truyện có chương đã tải để đọc offline.
+
+### Changed
+
+- Thư viện dạng lưới hiện 3 cột thay vì 2.
+- Ô nhập dùng nền giấy đậm hơn một bậc để vẫn nổi rõ trên hộp thoại.
+- Cơ sở dữ liệu: bảng `book` thêm hai cột `detectedTotalChapters` và `userTotalChapters` (Room 5 → 6, tự migration, giữ nguyên truyện đã lưu).
+
 ## [0.12.0] - 2026-12-11
 
 ### Changed

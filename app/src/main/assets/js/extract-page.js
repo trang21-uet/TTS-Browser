@@ -99,6 +99,19 @@ function ttsExtractPage(args) {
     }
   }
 
+  // Highest "Chương N" among the page's chapter dropdowns and links: the story's chapter count when the
+  // page lists its chapters. Kotlin keeps it only if it is not below the chapter being read.
+  var CHAPTER_NUMBER = /(?:ch(?:ươ|uo)ng|chapter|chap|ch\.)\s*(\d{1,5})/i;
+  function maxChapterNumber() {
+    var max = 0;
+    var nodes = document.querySelectorAll("select option, a[href]");
+    for (var i = 0; i < nodes.length; i++) {
+      var m = CHAPTER_NUMBER.exec(nodes[i].textContent || "");
+      if (m) max = Math.max(max, parseInt(m[1], 10));
+    }
+    return max;
+  }
+
   function collectLinks() {
     var relNext = document.querySelector("link[rel~='next' i], a[rel~='next' i]");
     var relPrev = document.querySelector("link[rel~='prev' i], a[rel~='prev' i], link[rel~='previous' i], a[rel~='previous' i]");
@@ -143,6 +156,7 @@ function ttsExtractPage(args) {
       source: source,
       selectorMissed: selectorMissed,
       links: collectLinks(),
+      maxChapterNumber: maxChapterNumber(),
     });
   } catch (e) {
     return JSON.stringify({ ok: false, error: String(e && e.message ? e.message : e) });

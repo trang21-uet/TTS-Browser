@@ -1,6 +1,7 @@
 package com.trangnx.ttsbrowser.extraction
 
 import com.trangnx.ttsbrowser.data.repo.SiteRuleRepository
+import com.trangnx.ttsbrowser.text.ChapterNumbers
 import com.trangnx.ttsbrowser.text.Sentence
 import com.trangnx.ttsbrowser.text.SentenceSegmenter
 import kotlinx.coroutines.CancellationException
@@ -89,6 +90,7 @@ class ReadabilityExtractor(
             source = raw.source,
             pageTitle = raw.pageTitle,
             coverUrl = raw.coverUrl,
+            totalChapters = ChapterNumbers.total(raw.maxChapterNumber, raw.title, url),
         )
     }
 
