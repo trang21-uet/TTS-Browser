@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import queue
+import re
 import tkinter as tk
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -11,6 +12,14 @@ from tkinter import messagebox, ttk
 from urllib.parse import urlsplit
 
 from .process_runner import ManagedProcess
+
+# Access-log lines of the window's own 5-second polls (status and voice list) that succeeded.
+_POLL_LINE = re.compile(r'"GET /(health|v1/voices) HTTP/[\d.]+" 200\b')
+
+
+def is_poll_line(line: str) -> bool:
+    """True for a successful /health or /v1/voices access-log line, kept out of the Log tab."""
+    return _POLL_LINE.search(line) is not None
 
 
 def vieneu_launch(vieneu_dir: str, backbone: str, vieneu_url: str,
@@ -49,7 +58,7 @@ class VieneuControls:
         self.lines = lines
         self.save = save
         self.vieneu_url = vieneu_url
-        self.proc = ManagedProcess("vieneu", lines)
+        self.proc = ManagedProcess("vieneu", lines, quiet=is_poll_line)
         self.folder = tk.StringVar(value=saved.get("vieneu_dir", ""))
         self.backbone = tk.StringVar(value=saved.get("vieneu_backbone", ""))
 

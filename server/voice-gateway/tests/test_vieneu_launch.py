@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from voice_gateway.gui.vieneu_controls import vieneu_launch
+from voice_gateway.gui.vieneu_controls import is_poll_line, vieneu_launch
 
 
 def _install(tmp_path: Path) -> Path:
@@ -65,3 +65,12 @@ def test_missing_venv_is_refused(tmp_path):
 def test_missing_backbone_is_refused(tmp_path):
     with pytest.raises(ValueError, match="fine-tune"):
         vieneu_launch(str(_install(tmp_path)), str(tmp_path / "nope"), "http://127.0.0.1:8000", {})
+
+
+def test_poll_lines_are_quiet_but_errors_and_other_paths_are_not():
+    assert is_poll_line('INFO:     127.0.0.1:58156 - "GET /health HTTP/1.1" 200 OK')
+    assert is_poll_line('INFO:     127.0.0.1:58156 - "GET /v1/voices HTTP/1.1" 200 OK')
+    assert not is_poll_line('INFO:     127.0.0.1:1 - "GET /health HTTP/1.1" 503 Service Unavailable')
+    assert not is_poll_line('INFO:     127.0.0.1:1 - "GET /v1/voices/demo?voice=a HTTP/1.1" 200 OK')
+    assert not is_poll_line('INFO:     127.0.0.1:1 - "POST /v1/voices HTTP/1.1" 200 OK')
+    assert not is_poll_line('INFO:     127.0.0.1:1 - "POST /v1/audio/speech HTTP/1.1" 200 OK')

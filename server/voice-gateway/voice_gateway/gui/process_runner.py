@@ -7,6 +7,7 @@ import queue
 import shlex
 import subprocess
 import threading
+from collections.abc import Callable
 from pathlib import Path
 
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -20,9 +21,10 @@ def split_command(command: str) -> list[str]:
 
 
 class ManagedProcess:
-    def __init__(self, label: str, lines: "queue.Queue[str]"):
+    def __init__(self, label: str, lines: "queue.Queue[str]", quiet: Callable[[str], bool] | None = None):
         self.label = label
         self.lines = lines
+        self.quiet = quiet  # output lines it returns True for are left out of the log
         self._proc: subprocess.Popen | None = None
         self._stopped_by_user = False
 
@@ -52,7 +54,9 @@ class ManagedProcess:
     def _pump(self, proc: subprocess.Popen) -> None:
         assert proc.stdout is not None
         for raw in proc.stdout:
-            self.lines.put(f"[{self.label}] {raw.decode('utf-8', 'replace').rstrip()}")
+            line = raw.decode("utf-8", "replace").rstrip()
+            if self.quiet is None or not self.quiet(line):
+                self.lines.put(f"[{self.label}] {line}")
         self.lines.put(f"[{self.label}] đã dừng (mã {proc.wait()})")
 
     def stop(self) -> None:
