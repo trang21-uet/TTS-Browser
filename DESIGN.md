@@ -2,6 +2,8 @@
 
 Hệ thiết kế của TTS Browser: tối giản, ấm, giống sách giấy, giảm mỏi mắt khi đọc và nghe lâu. Mọi màn hình mới hoặc sửa giao diện phải theo file này. Code nguồn của token: [ui/theme/](app/src/main/java/com/trangnx/ttsbrowser/ui/theme/); component dùng chung: [ui/common/](app/src/main/java/com/trangnx/ttsbrowser/ui/common/).
 
+Bản thiết kế lại theo [PRODUCT.md](PRODUCT.md) nằm ở [canvas mockup](https://claude.ai/artifact/HgrVzNZqrJDbRuDBCJvM5J) (24 màn, khung 390×844). File này ghi lại quyết định của bản đó. Phần nào code chưa làm theo thì được đánh dấu **(chưa làm)**; khi làm thì bỏ dấu này trong cùng commit.
+
 ## Nguyên tắc
 
 1. **Chữ là nhân vật chính.** Nội dung truyện luôn là serif Literata trên nền giấy; chrome (thanh, nút, nhãn) lùi lại bằng sans nhỏ và màu nhạt.
@@ -58,6 +60,9 @@ Font đóng gói sẵn trong `res/font`, **không tải font qua mạng**.
 | `LoadingState(message?)` | Chờ nội dung chiếm cả vùng | Chờ nhỏ trong hàng/nút: `CircularProgressIndicator` 24 dp hoặc `AppButton(loading = true)`. |
 | `EmptyState(message, title?, icon?, actionLabel?, onAction?)` | Vùng chưa có gì | Là lời mời: nói cách lấp đầy, kèm bước đầu tiên nếu có. |
 | `ErrorState(message, title?, onRetry?)` | Lỗi chiếm cả vùng | Nói chuyện gì xảy ra và cách xử lý; `onRetry` thêm nút "Thử lại". Lỗi thoáng qua dùng snackbar. |
+| `SliderField` **(chưa làm)** | Mọi giá trị số chỉnh bằng slider (cỡ chữ, tốc độ, cao độ) | Hàng trên: nhãn `labelLarge` `onSurfaceVariant`, khoảng cho phép ("14–30", "0,5–3,0"), ô nhập số rộng 64 dp cao 40 dp (nền `surfaceContainerHighest`, viền `outline`, shape `small`), hậu tố "×" nếu là hệ số. Slider ngay dưới. Kéo slider thì ô số đổi theo; nhập số thì lưu khi bấm Xong hoặc rời ô, giá trị ngoài khoảng được kẹp về biên. Số thập phân dùng dấu phẩy. Không có slider nào trong app thiếu ô nhập. |
+| `MenuField` **(chưa làm)** | Chọn một trong nhiều mục có nhóm (giọng tạo audio) | Một hàng cao ≥ 64 dp: giá trị hiện tại 2 dòng (tên · nguồn, rồi chi tiết như tốc độ/cao độ) và chevron xuống. Chạm mở menu thả xuống neo theo hàng, chia nhóm có tiêu đề; mục đang chọn tô `primaryContainer` kèm nhãn "Đang dùng". Dùng khi radio list làm dialog quá dài. |
+| `AppButton` biến thể `Destructive` **(chưa làm)** | Nút xác nhận xóa trong dialog | Nền `error`, chữ `onError`. Thay cho Primary trong dialog xóa, nút còn lại là Text "Giữ lại". |
 
 Trước khi viết một nút, ô nhập, card hay trạng thái mới trong màn hình, hãy dùng component trên. Thiếu biến thể thì sửa component, đừng tạo bản riêng.
 
@@ -70,20 +75,61 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 
 ## Hành vi đã thống nhất
 
-- Settings: tiêu đề "Cài đặt" `titleLarge` (Literata), padding 16 dp, mỗi nhóm là một `SettingsGroup` (AppCard, heading `primary`, gợi ý tùy chọn), cách nhau 12 dp. Hàng dùng chung trong `SettingsRows.kt`: `ChoiceRow` (radio; hàng đang chọn tô `secondaryContainer`), `SubScreenRow` (icon + chevron, mở màn con hoặc hướng dẫn), `SwitchRow` (cả hàng bật/tắt). Lựa chọn ít mục như Giao diện cũng dùng radio, không dùng segmented button vì cắt chữ ở cỡ chữ lớn. Nội dung cuộn được.
-- VieNeu: `NoticeCard` về quyền riêng tư, nhóm "Máy chủ và kết nối" (địa chỉ dạng `InfoTable`, token ẩn, nút Primary rộng hết hàng, nhãn "Đã kết nối" có tick `tertiary`), nhóm "Giọng VieNeu" gồm `ChoiceRow` kèm nút nghe thử, rồi nút Secondary "Thêm giọng từ YouTube" và nút Text "Làm mới danh sách".
-- Tốc độ/cao độ: slider có nhãn giá trị, lưu khi nhả tay, khóa tương tác trong lúc ghi DataStore. Lỗi lưu báo bằng snackbar.
-- Chỉ hiện phần chọn giọng Edge khi đã chọn Edge. Thông tin về việc gửi câu đọc tới Microsoft đặt ngay trong nhóm đó.
+### Khung chung
+
+- Điều hướng **(chưa làm)**: ba tab ở đáy theo thứ tự **Thư viện · Trình duyệt · Cài đặt**; app mở vào Thư viện. Thanh tab cao 80 dp, nền `surfaceContainerLow`, hairline trên; tab đang chọn có viên thuốc 56×30 dp `primaryContainer` sau icon `primary`, nhãn đậm. Đổi tab giữ trạng thái từng tab.
+- Mini player **(chưa làm)**: cao 64 dp, nằm ngay trên thanh tab khi có chương đang phát và không ở màn đọc. Nền `secondaryContainer`, vạch tiến độ chương 2 dp `primary` ở mép trên, tên chương 1 dòng đậm, dòng phụ "Câu x/y · nguồn giọng", nút Phát/Tạm dừng tròn 48 dp `primary`. Chạm cả hàng mở màn đọc.
+- Banner cập nhật nằm cùng chỗ mini player ("Đã tải xong bản X" + Text "Ẩn" + Tonal "Cài đặt"). Dialog cập nhật: tiêu đề "Đã có phiên bản mới", dòng phiên bản · dung lượng · bản đang dùng, các mục Thêm / Sửa lỗi lấy từ ghi chú release, nút Text "Để sau" và Primary "Tải xuống".
+- Dialog (shape `extraLarge`) dùng cho câu hỏi một bước: lưu truyện, tổng số chương, xóa truyện, lỗi trích nội dung. Bottom sheet (shape `large` ở hai góc trên) dùng cho bảng thao tác gắn với màn đang mở: Hiển thị, Hẹn giờ tắt, Lịch sử, Tải chương, Chọn vùng.
 - Thông báo dự phòng: snackbar khi Activity STARTED, Toast khi app ở nền. Không lặp thông báo cho từng câu.
-- Trình duyệt: thanh địa chỉ ở cạnh dưới, ẩn cùng thanh tab khi cuộn xuống. Nút "Đọc" là `AppButton` Tonal ở giữa, ngay trên thanh địa chỉ; khi chọn vùng nội dung thì thanh chọn thay chỗ nút. Ô địa chỉ bám trên bàn phím (`imePadding`); bàn phím đóng thì bỏ focus để hiện lại URL.
-- Reader: highlight theo câu, tự cuộn theo giọng đọc, có nút trở lại câu đang đọc; cấu hình tốc độ theo nguồn giọng đang chọn.
-- Thư viện: lưới 3 cột (vẫn có chế độ danh sách). Bìa 3:4 bo `small`; nhãn tiến độ `476/1200` (hoặc `Ch. 476`) ở góc dưới trái trên nền `surface` mờ nhẹ, shape `extraSmall`; dấu tick `tertiary` góc trên trái khi có chương đã tải offline; menu góc trên phải; tên truyện 2 dòng `titleSmall` bên dưới. Tổng số chương = số người dùng nhập, nếu không có thì số tự tìm.
-- Tải xuống: màn con của tab Thư viện (nút tải ở hàng tiêu đề, hoặc chạm thanh tiến độ), `TopAppBar` có nút quay lại và `PrimaryTabRow` "Đang tải" / "Đã tải". Đang tải: `AppCard` tóm tắt (`InfoTable` trạng thái, chương, giọng audio; nút Secondary "Dừng"), rồi hàng từng chương mới nhất trước, icon tick `tertiary` / lỗi `error` / spinner. Đã tải: hàng mỗi truyện (bấm để mở danh sách chương, nút xóa có hỏi lại), chương có audio đánh dấu `tertiary`.
-- Reader: thanh TTS nổi (`ReaderTtsBar`) ở đáy, shape `large`, nền `surfaceContainerHigh` của chính nền đọc, viền hairline, lề 16 dp. Hàng trên: nguồn giọng, "Câu x/y", nút tốc độ `AppButton` Secondary (mở sheet Hiển thị). Hàng dưới: câu trước, chương trước, Phát/Tạm dừng, chương sau, câu sau. Thanh ẩn cùng thanh trên khi cuộn; chữ truyện chừa chỗ bằng chiều cao thanh.
+
+### Thư viện
+
+- Hàng tiêu đề: "Thư viện" Literata (`headlineSmall`), nút Tải xuống và nút đổi lưới/danh sách.
+- Khi đang tải: card tiến độ ngay dưới tiêu đề **(chưa làm)** (nền `surfaceContainerLow`, hairline, spinner `primary`, "Đang tải và tạo audio <tên truyện>: 12/50" 1 dòng, thanh 3 dp, nút Secondary "Dừng"). Chạm card mở màn Tải xuống.
+- Thẻ **Nghe tiếp** **(chưa làm)**: truyện đọc gần nhất, nền `secondaryContainer`, shape `medium`. Bìa 84×112 dp bên trái; bên phải nhãn "Nghe tiếp" `primary`, tên truyện Literata, "Ch. 476 · tên chương", "Câu x/y · 476/1200 chương", nút Primary "Đọc tiếp" (Primary duy nhất của tab).
+- Sau đó là tiêu đề nhóm "Tất cả truyện · N" rồi lưới 3 cột (vẫn có chế độ danh sách). Bìa 3:4 bo `small`; nhãn tiến độ `476/1200` (hoặc `Ch. 476`) ở góc dưới trái trên nền `surface` mờ nhẹ, shape `extraSmall`; dấu tick `tertiary` góc trên trái khi có chương đã tải offline; menu góc trên phải; tên truyện 2 dòng `titleSmall` bên dưới. Tổng số chương = số người dùng nhập, nếu không có thì số tự tìm.
+- Thư viện trống: `EmptyState` kèm ba bước đánh số (mở chương trong Trình duyệt → bấm "Đọc chương này" → chọn "Lưu truyện" ở menu màn đọc) và nút Primary "Mở trình duyệt".
+- Dialog tổng số chương: ô số, gợi ý "Nhập một số lớn hơn 0", câu cho biết số app tự tìm được và "Để trống để dùng số này"; Text "Hủy", Primary "Lưu".
+- Dialog xóa truyện: tiêu đề nêu tên truyện, nói rõ cái gì bị xóa (vị trí đã lưu, số chương đã tải và dung lượng audio) và cái gì không (trang web); Text "Giữ lại", `Destructive` "Xóa truyện".
+
+### Tải xuống
+
+- Màn con của tab Thư viện (nút tải ở hàng tiêu đề, hoặc chạm card tiến độ), `TopAppBar` có nút quay lại và `PrimaryTabRow` "Đang tải" / "Đã tải". Đang tải: `AppCard` tóm tắt (`InfoTable` trạng thái, chương, giọng audio; nút Secondary "Dừng"), rồi hàng từng chương mới nhất trước, icon tick `tertiary` / lỗi `error` / spinner. Đã tải: hàng mỗi truyện ("50 chương · 30 có audio · 12,4 MB"), bấm để mở danh sách chương, nút xóa có hỏi lại; chương có audio đánh dấu `tertiary`. Cuối tab có ghi chú: xóa ở đây không bỏ truyện khỏi Thư viện.
+- Sheet Tải chương **(chưa làm)**: dòng "tên truyện · bắt đầu từ Ch. N"; ô **nhập** số chương (bàn phím số, rộng 120 dp, viền 2 dp `primary` khi focus) kèm gợi ý "chương, từ 1 đến 500, đi lần lượt theo link Chương sau", không dùng chip số cố định; câu báo số chương đã tải sẵn sẽ không tải lại; `MenuField` "Tạo sẵn audio bằng giọng" với các nhóm Không tạo audio ("Chỉ tải chữ") / Edge TTS / VieNeu (giọng clone có nhãn "Giọng clone"); nút Primary "Tải N chương" rộng hết hàng, N theo ô nhập.
+
+### Trình duyệt
+
+- Thứ tự từ đáy lên: thanh tab, mini player, thanh địa chỉ (72 dp, nền `surfaceContainerLow`, ô `AppTextField` + nút Tải lại + menu). Cả ba ẩn khi cuộn trang xuống, hiện lại khi cuộn lên hoặc về đầu trang. Ô địa chỉ bám trên bàn phím (`imePadding`); bàn phím đóng thì bỏ focus để hiện lại URL.
+- Nút **"Đọc chương này"** là `AppButton` Tonal cao 52 dp có viền `outline`, nổi giữa màn, cách thanh địa chỉ 12 dp. Khi chọn vùng nội dung thì sheet chọn vùng thay chỗ nút.
+- Màn khởi đầu (chưa mở trang): danh sách bookmark (chữ cái đầu, tên, địa chỉ; chạm để mở). Lịch sử là bottom sheet nhóm theo ngày, nút Text "Xóa hết".
+- Chọn vùng: khối đang trỏ có viền `primary`; sheet ghi "Chạm vào khối nội dung chương", "App nhớ vùng này cho mọi chương của <tên miền>", bộ chọn CSS và số ký tự; nút Text "Hủy", Secondary "Mở rộng", Primary "Dùng vùng này".
+- Không trích được nội dung: dialog nói chuyện gì xảy ra và lối ra; Text "Đóng", Primary "Chọn vùng thủ công".
+- Lưu truyện: dialog có bìa xem trước (lấy từ ảnh đại diện trang, đổi sau trong menu truyện), ô "Tên truyện" gợi ý từ đường dẫn; Text "Hủy", Primary "Lưu truyện".
+
+### Màn đọc
+
+- Toàn màn hình, không thanh tab, không mini player. Thanh trên 56 dp **(chưa làm phần hai dòng)**: quay lại; tiêu đề hai dòng (tên chương đậm 1 dòng, "tên truyện · 476/1200" `onSurfaceVariant`); nút Hẹn giờ tắt; nút Hiển thị; menu. Khi đang hẹn giờ, nút hẹn giờ thành viên thuốc `primaryContainer` ghi "23 phút".
+- Chữ truyện Literata, tiêu đề chương `headlineSmall`; dưới tiêu đề một dòng nhỏ khi đang dùng vùng chọn tay ("Đang dùng vùng đã chọn cho trang này"). Highlight theo câu bằng `primaryContainer` của nền đọc, tự cuộn theo giọng đọc, có nút trở lại câu đang đọc. Thanh vị trí 4 dp ở cạnh phải.
+- Thanh TTS nổi (`ReaderTtsBar`) ở đáy, shape `large`, nền `surfaceContainerHigh` của chính nền đọc, viền hairline, lề 16 dp. Trên cùng là vạch tiến độ chương 3 dp **(chưa làm)**. Hàng trên: "nguồn · giọng · **Câu x/y**", nút tốc độ `AppButton` Secondary (mở sheet Hiển thị). Hàng dưới: câu trước, chương trước, Phát/Tạm dừng (tròn 64 dp `primary`), chương sau, câu sau. Thanh ẩn cùng thanh trên khi cuộn; chữ truyện chừa chỗ bằng chiều cao thanh.
+- Sheet Hiển thị: Phông chữ (chip), Cỡ chữ (`SliderField`), Nền (chip có mẫu màu: Hệ thống, Sáng, Tối, Sepia, Bạc hà, Đen), Màu chữ (chip), Tốc độ đọc theo nguồn giọng đang chọn (`SliderField`).
+- Sheet Hẹn giờ tắt **(chưa làm)**: dòng trạng thái ("Còn khoảng N phút. Hết giờ, giọng đọc nhỏ dần rồi dừng và lưu vị trí."), lưới 4 ô 15/30/45/60 phút, hàng "Hết chương" có mô tả, nút Text "Tắt hẹn giờ".
+
+### Cài đặt
+
+- Tiêu đề "Cài đặt" `titleLarge` (Literata), padding 16 dp, mỗi nhóm là một `SettingsGroup` (AppCard, heading `primary`, gợi ý tùy chọn), cách nhau 12 dp. Hàng dùng chung trong `SettingsRows.kt`: `ChoiceRow` (radio; hàng đang chọn tô `secondaryContainer`), `SubScreenRow` (icon + chevron, mở màn con hoặc hướng dẫn), `SwitchRow` (cả hàng bật/tắt). Lựa chọn ít mục như Giao diện cũng dùng radio, không dùng segmented button vì cắt chữ ở cỡ chữ lớn. Nội dung cuộn được.
+- Nhóm **Nguồn giọng đọc** **(chưa làm)** chỉ chọn máy chủ TTS: ba `ChoiceRow` mô tả một dòng ("TTS hệ thống · Trên máy, không cần mạng", "Microsoft Edge TTS · Giọng tự nhiên, cần mạng", "VieNeu · Máy chủ riêng của bạn"), rồi một `SubScreenRow` "Giọng đọc" hiện giọng đang dùng. Chọn giọng nằm trong màn con của nguồn đó, không trải ra trong Cài đặt.
+- Màn con giọng Edge **(chưa làm)**: tiêu đề "Giọng đọc" + phụ đề nguồn, `NoticeCard` về việc gửi câu đọc tới Microsoft và chuyển sang TTS hệ thống khi mất mạng, nhóm "Giọng tiếng Việt" gồm `ChoiceRow` kèm nút "Nghe thử".
+- Nhóm **Điều chỉnh giọng đọc · <nguồn>**: tốc độ và cao độ là `SliderField`, lưu khi nhả tay hoặc nhập xong, khóa tương tác trong lúc ghi DataStore. Lỗi lưu báo bằng snackbar.
+- "Nghe khi tắt màn hình" là `SubScreenRow` mở màn hướng dẫn: bước 1 tối ưu pin Android (trạng thái hiện tại + nút Primary cho phép), bước 2 riêng Xiaomi/HyperOS (các bước a/b/c, nút Secondary "Mở thông tin ứng dụng"), ghi chú tên menu có thể khác tùy máy và app không tự bật quyền nào.
+- VieNeu: `NoticeCard` về quyền riêng tư, nhóm "Máy chủ và kết nối" (địa chỉ dạng `InfoTable`, token ẩn, nút Primary rộng hết hàng, nhãn "Đã kết nối" có tick `tertiary`), nhóm "Giọng VieNeu" gồm `ChoiceRow` kèm nút nghe thử, rồi nút Secondary "Thêm giọng từ YouTube" và nút Text "Làm mới".
+- Thêm giọng từ YouTube: câu giải thích máy chủ cắt 3–8 giây tiếng nói, các ô Link YouTube, Tên giọng, Mốc bắt đầu (không bắt buộc, "90 hoặc 1:30"), ô xác nhận quyền dùng giọng, nút Primary loading "Đang clone". Xong: "Đã tạo giọng …", đoạn đã lấy, nút nghe thử, Primary "Dùng giọng này", Secondary "Thử mốc khác".
 
 ## Hướng bố cục (các đợt sau)
 
-Đã làm xong: Trình duyệt (0.11.0), Trình đọc (0.12.0), Thư viện (0.13.0), Cài đặt và VieNeu (0.14.0). Chi tiết nằm ở "Hành vi đã thống nhất".
+Đã làm xong: Trình duyệt (0.11.0), Trình đọc (0.12.0), Thư viện (0.13.0), Cài đặt và VieNeu (0.14.0).
+
+Còn lại theo mockup: các mục đánh dấu **(chưa làm)** ở trên. Mockup chưa vẽ menu từng truyện trong Thư viện và bản tối của các màn ngoài màn đọc; khi làm thì theo token màu tối ở bảng Màu.
 
 ## Kiểm tra giao diện
 
