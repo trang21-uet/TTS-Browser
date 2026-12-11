@@ -56,7 +56,7 @@ val ReaderTextColor.ink: Color?
 
 /**
  * Colors of the story text only (wrap just that, not the bars or sheets): [ReaderTheme.System] keeps
- * the app scheme (dynamic color on Android 12+), as do Light/Dark when they match the system. A fixed
+ * the app's Zen Paper scheme, as do Light/Dark when they match the system. A fixed
  * [textColor] replaces the ink and tints the sentence highlight from it.
  */
 @Composable

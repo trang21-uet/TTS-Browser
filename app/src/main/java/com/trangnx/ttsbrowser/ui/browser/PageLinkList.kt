@@ -23,7 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
-import com.trangnx.ttsbrowser.ui.common.PlaceholderContent
+import com.trangnx.ttsbrowser.ui.common.EmptyState
 
 /** A page entry shown in history/bookmark lists. */
 data class PageLink(val key: Long, val url: String, val title: String)
@@ -38,7 +38,7 @@ fun PageLinkList(
     modifier: Modifier = Modifier,
 ) {
     if (links.isEmpty()) {
-        PlaceholderContent(emptyMessage, modifier.padding(32.dp))
+        EmptyState(emptyMessage, modifier)
         return
     }
     LazyColumn(modifier) {

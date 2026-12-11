@@ -2,6 +2,14 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.10.1] - 2026-12-11
+
+### Changed
+
+- Giao diện mới **Zen Paper**: nền giấy kem ấm, chữ nâu than, điểm nhấn nâu đất; chế độ tối là cùng tông giấy dưới đèn đọc. App dùng bảng màu cố định, không còn đổi màu theo hình nền (dynamic color).
+- Tiêu đề và chữ truyện mặc định dùng font serif Literata (đóng gói sẵn trong app); nút, nhãn và danh sách dùng Be Vietnam Pro. Câu đang đọc được tô vàng kem dịu mắt.
+- Màn trống và màn đang tải (Thư viện, Lịch sử, Bookmark, Cài đặt) dùng chung một kiểu trình bày.
+
 ## [0.10.0] - 2026-12-11
 
 ### Added

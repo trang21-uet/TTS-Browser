@@ -63,7 +63,7 @@ fun ReaderText(
     loaded: LoadedChapter,
     currentIndex: Int,
     fontSizeSp: Int,
-    fontFamily: FontFamily?,
+    fontFamily: FontFamily,
     note: String?,
     onSentenceClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -83,7 +83,7 @@ fun ReaderText(
     val style = MaterialTheme.typography.bodyLarge.copy(
         fontSize = fontSizeSp.sp,
         lineHeight = (fontSizeSp * LINE_HEIGHT_RATIO).sp,
-        fontFamily = fontFamily ?: MaterialTheme.typography.bodyLarge.fontFamily,
+        fontFamily = fontFamily,
         lineBreak = LineBreak.Paragraph,
     )
     val headingStyle = MaterialTheme.typography.headlineSmall.copy(fontFamily = style.fontFamily, lineBreak = LineBreak.Heading)

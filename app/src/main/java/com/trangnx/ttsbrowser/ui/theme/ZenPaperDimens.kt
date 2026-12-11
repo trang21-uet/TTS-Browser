@@ -1,0 +1,34 @@
+package com.trangnx.ttsbrowser.ui.theme
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Shapes
+import androidx.compose.ui.unit.dp
+
+/** Spacing scale on a 4 dp grid. Use these instead of literal dp in new code. */
+object Spacing {
+    val xs = 4.dp
+    val sm = 8.dp
+    val md = 12.dp
+    val lg = 16.dp
+    val xl = 20.dp
+    val xxl = 24.dp
+    val xxxl = 32.dp
+}
+
+/** Minimum height of a full-width tappable row (settings, voice choices). */
+val MinRowHeight = 64.dp
+
+/** Hairline used for card outlines and table dividers. */
+val Hairline = 1.dp
+
+/**
+ * Radius grows with the size of the thing: chips and fields 10, cards 14, sheets and floating bars
+ * 20, dialogs 28. Buttons and the floating "Đọc" action are full pills (M3 default for buttons).
+ */
+internal val ZenPaperShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)

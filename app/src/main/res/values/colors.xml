@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1E3A5F</color>
+    <!-- Zen Paper page color, shown by the window before Compose draws (must match ui/theme). -->
+    <color name="window_background">#FBF8F3</color>
 </resources>

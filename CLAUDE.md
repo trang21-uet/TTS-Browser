@@ -2,6 +2,10 @@
 
 Trình duyệt Android đọc truyện chữ bằng TTS. Tổng quan, kiến trúc và build: [README.md](README.md), [docs/](docs/).
 
+## Giao diện
+
+Đọc [DESIGN.md](DESIGN.md) trước khi viết hoặc sửa bất kỳ UI nào. File này quy định hệ Zen Paper: token màu/chữ/khoảng cách trong `ui/theme`, component dùng chung trong `ui/common` (`AppButton`, `AppTextField`, `AppCard`, `InfoTable`, `LoadingState`/`EmptyState`/`ErrorState`). Dùng token và component có sẵn, không viết hex, dp lẻ hay bản sao component trong màn hình. Thiếu gì thì bổ sung vào component và cập nhật DESIGN.md trong cùng commit.
+
 ## Versioning
 
 `versionName` (`MAJOR.MINOR.PATCH`) và `versionCode` trong [app/build.gradle.kts](app/build.gradle.kts) là nguồn sự thật duy nhất. **Tăng version trong mọi commit có đổi code, ngay trong commit đó** — không tạo commit `chore: bump version` riêng. Push lên `main` làm đổi version sẽ tự build APK ký và tạo GitHub release (xem [docs/release-guide.md](docs/release-guide.md)).

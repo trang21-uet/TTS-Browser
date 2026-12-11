@@ -225,4 +225,6 @@
     <string name="update_download_failed">Tải xuống thất bại. Hãy kiểm tra kết nối và thử lại.</string>
     <string name="update_install_needs_permission">Hãy cho phép TTS Browser cài ứng dụng, quay lại rồi bấm Cài đặt.</string>
     <string name="update_install_failed">Không mở được trình cài đặt. Bạn có thể tải bản mới từ trang phát hành trên GitHub.</string>
+    <string name="state_loading">Đang tải…</string>
+    <string name="state_retry">Thử lại</string>
 </resources>

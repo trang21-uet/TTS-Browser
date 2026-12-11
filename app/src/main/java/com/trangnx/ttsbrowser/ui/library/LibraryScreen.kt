@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.AlertDialog
@@ -46,7 +47,7 @@ import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.data.settings.LibraryLayout
 import com.trangnx.ttsbrowser.download.DownloadState
 import com.trangnx.ttsbrowser.ui.browser.message
-import com.trangnx.ttsbrowser.ui.common.PlaceholderContent
+import com.trangnx.ttsbrowser.ui.common.EmptyState
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 
@@ -92,7 +93,7 @@ fun LibraryScreen(viewModel: LibraryViewModel) {
     val currentLayout = layout ?: return
     Box(Modifier.fillMaxSize()) {
         if (list.isEmpty()) {
-            PlaceholderContent(stringResource(R.string.library_empty))
+            EmptyState(stringResource(R.string.library_empty), icon = Icons.AutoMirrored.Outlined.LibraryBooks)
         } else {
             Column(Modifier.fillMaxSize()) {
                 (download as? DownloadState.Running)?.let { DownloadProgressBar(it, viewModel::cancelDownload) }
