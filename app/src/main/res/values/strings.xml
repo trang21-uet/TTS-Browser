@@ -68,6 +68,10 @@
     <string name="reader_font_size">Cỡ chữ: %1$d</string>
     <string name="reader_background">Nền</string>
     <string name="reader_rate">Tốc độ đọc: %1$.1fx</string>
+    <string name="reader_rate_short">%1$.1fx</string>
+    <string name="reader_engine_system">TTS hệ thống</string>
+    <string name="reader_engine_edge">Edge TTS</string>
+    <string name="reader_engine_vieneu">VieNeu PC</string>
     <string name="reader_theme_system">Hệ thống</string>
     <string name="reader_theme_light">Sáng</string>
     <string name="reader_theme_dark">Tối</string>

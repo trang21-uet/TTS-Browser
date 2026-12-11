@@ -14,6 +14,7 @@ import com.trangnx.ttsbrowser.data.settings.ReaderFont
 import com.trangnx.ttsbrowser.data.settings.ReaderTextColor
 import com.trangnx.ttsbrowser.data.settings.ReaderTheme
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
+import com.trangnx.ttsbrowser.data.settings.SpeechEngine
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
 import com.trangnx.ttsbrowser.extraction.ChapterLoader
 import com.trangnx.ttsbrowser.playback.LoadedChapter
@@ -32,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -129,6 +131,11 @@ class ReaderViewModel(
 
     /** Null until read, so the reader does not flash the default font size. */
     val settings: StateFlow<ReaderSettings?> = settingsRepository.readerSettings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The voice source chosen in Settings, for the TTS bar; null until read. */
+    val engine: StateFlow<SpeechEngine?> = settingsRepository.speechSettings
+        .map { it.engine }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val autoHideBars: StateFlow<Boolean> = settingsRepository.autoHideBars

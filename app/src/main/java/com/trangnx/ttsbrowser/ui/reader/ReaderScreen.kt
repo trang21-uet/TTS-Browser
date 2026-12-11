@@ -5,6 +5,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -41,7 +45,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +62,10 @@ import com.trangnx.ttsbrowser.playback.SleepTimerState
 import com.trangnx.ttsbrowser.ui.common.rememberBarsVisibility
 import com.trangnx.ttsbrowser.ui.player.SleepTimerSheet
 import com.trangnx.ttsbrowser.ui.browser.message
+import com.trangnx.ttsbrowser.ui.theme.Spacing
+
+/** On wide screens the bar stays a hand-sized pill instead of stretching edge to edge. */
+private val MAX_BAR_WIDTH = 560.dp
 
 /** Browser-side actions the reader offers; the host navigates back to the browser for them. */
 class ReaderActions(
@@ -81,6 +93,7 @@ fun ReaderScreen(viewModel: ReaderViewModel, pageResult: ExtractionResult.Succes
     val openingChapter by viewModel.openingChapter.collectAsStateWithLifecycle()
     val chapterError by viewModel.chapterError.collectAsStateWithLifecycle()
     val autoHide by viewModel.autoHideBars.collectAsStateWithLifecycle()
+    val engine by viewModel.engine.collectAsStateWithLifecycle()
     val bars = rememberBarsVisibility()
     val barsHidden = autoHide && bars.hidden
     DisposableEffect(viewModel) {
@@ -153,28 +166,11 @@ fun ReaderScreen(viewModel: ReaderViewModel, pageResult: ExtractionResult.Succes
                 }
             }
         },
-        bottomBar = {
-            AnimatedVisibility(
-                visible = !barsHidden,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-            ReaderControls(
-                state = playback,
-                sentenceCount = current.sentences.size,
-                onPrevious = viewModel::previousSentence,
-                onTogglePlay = viewModel::togglePlayPause,
-                onNext = viewModel::nextSentence,
-                prevChapterUrl = chapter.prevUrl,
-                nextChapterUrl = chapter.nextUrl,
-                openingChapter = openingChapter,
-                chapterError = chapterError?.let { stringResource(it.message) },
-                onOpenChapter = viewModel::openChapter,
-            )
-            }
-        },
     ) { padding ->
-        // Only the story takes the reader's background / text color; bars and sheets keep the app theme.
+        // The story and the floating TTS bar take the reader's paper and text colors; the top bar and
+        // sheets keep the app theme. The bar floats over the text, which can scroll above it.
+        val density = LocalDensity.current
+        var barHeight by remember { mutableStateOf(0.dp) }
         ReaderColorTheme(readerSettings.theme, readerSettings.textColor) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
                 ReaderText(
@@ -184,8 +180,39 @@ fun ReaderScreen(viewModel: ReaderViewModel, pageResult: ExtractionResult.Succes
                     fontFamily = readerSettings.font.family,
                     note = note?.let { stringResource(it) },
                     onSentenceClick = viewModel::playFrom,
-                    modifier = Modifier.padding(padding),
+                    modifier = Modifier.padding(top = padding.calculateTopPadding()),
+                    bottomInset = maxOf(barHeight, padding.calculateBottomPadding()),
                 )
+                AnimatedVisibility(
+                    visible = !barsHidden,
+                    enter = slideInVertically { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut(),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .onSizeChanged { barHeight = with(density) { it.height.toDp() } },
+                ) {
+                    ReaderTtsBar(
+                        state = playback,
+                        sentenceCount = current.sentences.size,
+                        engine = engine,
+                        rate = readerSettings.rate,
+                        chapters = ChapterNav(
+                            prevUrl = chapter.prevUrl,
+                            nextUrl = chapter.nextUrl,
+                            opening = openingChapter,
+                            error = chapterError?.let { stringResource(it.message) },
+                            onOpen = viewModel::openChapter,
+                        ),
+                        onPrevious = viewModel::previousSentence,
+                        onTogglePlay = viewModel::togglePlayPause,
+                        onNext = viewModel::nextSentence,
+                        onRate = { showDisplay = true },
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .widthIn(max = MAX_BAR_WIDTH)
+                            .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm),
+                    )
+                }
             }
         }
     }

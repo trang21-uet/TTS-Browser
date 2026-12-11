@@ -75,13 +75,13 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 - Thông báo dự phòng: snackbar khi Activity STARTED, Toast khi app ở nền. Không lặp thông báo cho từng câu.
 - Trình duyệt: thanh địa chỉ ở cạnh dưới, ẩn cùng thanh tab khi cuộn xuống. Nút "Đọc" là `AppButton` Tonal ở giữa, ngay trên thanh địa chỉ; khi chọn vùng nội dung thì thanh chọn thay chỗ nút. Ô địa chỉ bám trên bàn phím (`imePadding`); bàn phím đóng thì bỏ focus để hiện lại URL.
 - Reader: highlight theo câu, tự cuộn theo giọng đọc, có nút trở lại câu đang đọc; cấu hình tốc độ theo nguồn giọng đang chọn.
+- Reader: thanh TTS nổi (`ReaderTtsBar`) ở đáy, shape `large`, nền `surfaceContainerHigh` của chính nền đọc, viền hairline, lề 16 dp. Hàng trên: nguồn giọng, "Câu x/y", nút tốc độ `AppButton` Secondary (mở sheet Hiển thị). Hàng dưới: câu trước, chương trước, Phát/Tạm dừng, chương sau, câu sau. Thanh ẩn cùng thanh trên khi cuộn; chữ truyện chừa chỗ bằng chiều cao thanh.
 
 ## Hướng bố cục (các đợt sau)
 
-Trình duyệt đã làm (0.11.0, xem "Hành vi đã thống nhất"). Hai màn còn lại ghi ở đây để các đợt sau đi cùng một hướng:
+Trình duyệt (0.11.0) và Trình đọc (0.12.0) đã làm, xem "Hành vi đã thống nhất". Màn còn lại ghi ở đây để các đợt sau đi cùng một hướng:
 
 - **Thư viện:** lưới 3 cột khoe bìa, nhãn tiến độ `42/120`, dấu tick `tertiary` cho chương đã tải/đã có audio.
-- **Trình đọc:** thanh TTS nổi ở đáy (shape `large`, nền `surfaceContainerHigh`), ghi nguồn giọng (VieNeu PC / Google TTS), tốc độ `1.2x`, Phát/Tạm dừng/Chuyển chương.
 
 ## Kiểm tra giao diện
 

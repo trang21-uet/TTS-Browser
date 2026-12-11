@@ -41,9 +41,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trangnx.ttsbrowser.R
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 import com.trangnx.ttsbrowser.playback.LoadedChapter
 
 private val TEXT_PADDING_H = 24.dp
@@ -67,6 +69,8 @@ fun ReaderText(
     note: String?,
     onSentenceClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** Height covered at the bottom (the floating TTS bar): the text can scroll above it. */
+    bottomInset: Dp = 0.dp,
 ) {
     val chapter = loaded.chapter
     val spans = remember(loaded) { sentenceSpansByParagraph(chapter.paragraphs, loaded.sentences) }
@@ -103,7 +107,7 @@ fun ReaderText(
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             state = listState,
-            contentPadding = PaddingValues(bottom = 88.dp),
+            contentPadding = PaddingValues(bottom = bottomInset + Spacing.lg),
             modifier = Modifier.fillMaxHeight().widthIn(max = MAX_TEXT_WIDTH),
         ) {
             item {
@@ -144,7 +148,7 @@ fun ReaderText(
                 onClick = { follow = true },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(16.dp),
+                    .padding(end = Spacing.lg, bottom = bottomInset + Spacing.lg),
             ) {
                 Icon(Icons.Outlined.MyLocation, contentDescription = stringResource(R.string.reader_follow))
             }

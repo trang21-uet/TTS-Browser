@@ -1,12 +1,12 @@
 package com.trangnx.ttsbrowser.ui.reader
 
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.NavigateBefore
 import androidx.compose.material.icons.automirrored.outlined.NavigateNext
@@ -14,97 +14,128 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import com.trangnx.ttsbrowser.R
+import com.trangnx.ttsbrowser.data.settings.SpeechEngine
 import com.trangnx.ttsbrowser.playback.PlaybackUiState
+import com.trangnx.ttsbrowser.ui.common.AppButton
+import com.trangnx.ttsbrowser.ui.common.ButtonVariant
 import com.trangnx.ttsbrowser.ui.player.PlayPauseButton
+import com.trangnx.ttsbrowser.ui.theme.Hairline
+import com.trangnx.ttsbrowser.ui.theme.Spacing
+
+/** Chapter navigation of the floating bar; a null URL disables that direction. */
+class ChapterNav(
+    val prevUrl: String?,
+    val nextUrl: String?,
+    val opening: Boolean,
+    /** Why the last chapter failed to open, already in words. */
+    val error: String?,
+    val onOpen: (String) -> Unit,
+)
 
 /**
- * Bottom bar of the reader: player error, then previous sentence (outer), previous chapter,
- * play/pause, next chapter, next sentence (outer), and the sentence position.
+ * Floating TTS bar of the reader, on the reader's own paper: voice source, sentence position and speed
+ * (tap to change it in the display sheet) above previous sentence, previous chapter, play/pause, next
+ * chapter and next sentence. Load progress and errors show at its top.
  */
 @Composable
-fun ReaderControls(
+fun ReaderTtsBar(
     state: PlaybackUiState,
     sentenceCount: Int,
+    engine: SpeechEngine?,
+    rate: Float,
+    chapters: ChapterNav,
     onPrevious: () -> Unit,
     onTogglePlay: () -> Unit,
     onNext: () -> Unit,
-    prevChapterUrl: String?,
-    nextChapterUrl: String?,
-    openingChapter: Boolean,
-    chapterError: String?,
-    onOpenChapter: (String) -> Unit,
+    onRate: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(vertical = 8.dp),
-        ) {
-            if (openingChapter) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            }
-            if (chapterError != null) {
-                Text(
-                    chapterError,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-            if (state.error != null) {
-                Text(
-                    state.error,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(Hairline, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
+            if (chapters.opening) LinearProgressIndicator(Modifier.fillMaxWidth().padding(bottom = Spacing.xs))
+            listOfNotNull(chapters.error, state.error).forEach { ErrorLine(it) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).padding(start = Spacing.xs)) {
+                    engine?.let {
+                        Text(
+                            stringResource(it.shortLabel),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        stringResource(R.string.playback_sentence_position, state.sentenceIndex + 1, sentenceCount),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                AppButton(
+                    text = stringResource(R.string.reader_rate_short, rate),
+                    onClick = onRate,
+                    variant = ButtonVariant.Secondary,
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                OutlinedIconButton(onClick = onPrevious, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = onPrevious) {
                     Icon(Icons.AutoMirrored.Outlined.NavigateBefore, stringResource(R.string.player_previous))
                 }
-                IconButton(
-                    onClick = { prevChapterUrl?.let(onOpenChapter) },
-                    enabled = !openingChapter && prevChapterUrl != null,
-                ) {
-                    Icon(Icons.Filled.SkipPrevious, stringResource(R.string.extract_prev))
-                }
+                ChapterButton(chapters, chapters.prevUrl, R.string.extract_prev, next = false)
                 PlayPauseButton(state, onTogglePlay, filled = true)
-                IconButton(
-                    onClick = { nextChapterUrl?.let(onOpenChapter) },
-                    enabled = !openingChapter && nextChapterUrl != null,
-                ) {
-                    Icon(Icons.Filled.SkipNext, stringResource(R.string.extract_next))
-                }
-                OutlinedIconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
+                ChapterButton(chapters, chapters.nextUrl, R.string.extract_next, next = true)
+                IconButton(onClick = onNext) {
                     Icon(Icons.AutoMirrored.Outlined.NavigateNext, stringResource(R.string.player_next))
                 }
             }
-            Text(
-                stringResource(R.string.playback_sentence_position, state.sentenceIndex + 1, sentenceCount),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
+
+@Composable
+private fun ChapterButton(chapters: ChapterNav, url: String?, @StringRes label: Int, next: Boolean) {
+    IconButton(onClick = { url?.let(chapters.onOpen) }, enabled = !chapters.opening && url != null) {
+        Icon(if (next) Icons.Filled.SkipNext else Icons.Filled.SkipPrevious, stringResource(label))
+    }
+}
+
+@Composable
+private fun ErrorLine(text: String) {
+    Text(
+        text,
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.xs),
+    )
+}
+
+/** Short name of the voice source for the reader's bar. */
+@get:StringRes
+private val SpeechEngine.shortLabel: Int
+    get() = when (this) {
+        SpeechEngine.System -> R.string.reader_engine_system
+        SpeechEngine.Edge -> R.string.reader_engine_edge
+        SpeechEngine.VieNeu -> R.string.reader_engine_vieneu
+    }

@@ -2,6 +2,12 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.12.0] - 2026-12-11
+
+### Changed
+
+- **Trình đọc**: thanh điều khiển dưới đáy thay bằng thanh TTS nổi bo tròn, cùng màu giấy với nền đọc đang chọn. Thanh ghi nguồn giọng đang dùng (TTS hệ thống, Edge TTS hoặc VieNeu PC), vị trí câu và tốc độ (ví dụ `1,2x`, chạm để chỉnh trong **Hiển thị**), cùng các nút câu trước, chương trước, phát/tạm dừng, chương sau, câu sau. Chữ truyện cuộn được lên trên thanh, nút "về câu đang đọc" nằm ngay trên thanh.
+
 ## [0.11.0] - 2026-12-11
 
 ### Changed
