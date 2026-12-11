@@ -173,7 +173,7 @@ private fun EdgeVoiceGroup(settings: SpeechSettings, enabled: Boolean, onVoice: 
 }
 
 @Composable
-private fun SpeechSlider(
+internal fun SpeechSlider(
     value: Float,
     engine: SpeechEngine,
     enabled: Boolean,

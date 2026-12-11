@@ -30,6 +30,7 @@ class ChapterDownloaderTest {
         }
         override fun observeCounts(): Flow<List<OfflineChapterCount>> =
             rows.map { all -> all.values.groupBy { it.bookId }.map { (id, list) -> OfflineChapterCount(id, list.size) } }
+        override fun observeSummaries() = kotlinx.coroutines.flow.flowOf(emptyList<com.trangnx.ttsbrowser.data.db.OfflineChapterSummary>())
         override suspend fun deleteForBook(bookId: Long) {
             rows.value = rows.value.filterValues { it.bookId != bookId }
         }

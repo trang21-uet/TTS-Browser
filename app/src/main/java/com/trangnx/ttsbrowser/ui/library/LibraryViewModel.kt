@@ -12,7 +12,10 @@ import com.trangnx.ttsbrowser.data.db.BookEntity
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.data.repo.LibraryRepository
 import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
+import com.trangnx.ttsbrowser.download.ChapterAudioMaker
 import com.trangnx.ttsbrowser.download.ChapterDownloader
+import com.trangnx.ttsbrowser.download.DownloadVoice
+import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 import com.trangnx.ttsbrowser.download.DownloadState
 import com.trangnx.ttsbrowser.data.settings.LibraryLayout
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
@@ -48,6 +51,8 @@ class LibraryViewModel(
     private val settings: SettingsRepository,
     private val offline: OfflineChapterRepository,
     private val downloader: ChapterDownloader,
+    private val audioMakerFor: suspend (DownloadVoice) -> ChapterAudioMaker?,
+    private val listVieneuVoices: suspend () -> List<String>,
 ) : ViewModel() {
 
     /** Book id → number of chapters downloaded for offline reading. */
@@ -56,10 +61,35 @@ class LibraryViewModel(
 
     val download: StateFlow<DownloadState> = downloader.state
 
-    /** Downloads [count] chapters of [item] from the chapter being read; `false` if another download runs. */
-    fun startDownload(item: BookWithProgress, count: Int): Boolean {
+    /** The voice settings, so the download dialog starts with the voice playback uses. Null until read. */
+    val speechSettings: StateFlow<SpeechSettings?> = settings.speechSettings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
+    private val _vieneuVoices = MutableStateFlow<List<String>>(emptyList())
+
+    /** VieNeu voices the download can make audio with; empty when the server is not set up or unreachable. */
+    val vieneuVoices: StateFlow<List<String>> = _vieneuVoices.asStateFlow()
+
+    /** Asks the VieNeu server for its voices, for the download dialog. */
+    fun loadVieneuVoices() {
+        viewModelScope.launch {
+            _vieneuVoices.value = try {
+                listVieneuVoices()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+
+    /**
+     * Downloads [count] chapters of [item] from the chapter being read, with audio made by [voice] (null: text
+     * only); `false` if another download runs.
+     */
+    fun startDownload(item: BookWithProgress, count: Int, voice: DownloadVoice?): Boolean {
         val progress = item.progress ?: return false
-        return downloader.start(item.book.id, item.book.title, progress.chapterUrl, count)
+        return downloader.start(item.book.id, item.book.title, progress.chapterUrl, count) { voice?.let { audioMakerFor(it) } }
     }
 
     fun cancelDownload() = downloader.cancel()
@@ -176,8 +206,11 @@ class LibraryViewModel(
     }
 
     fun delete(item: BookWithProgress) {
+        if ((download.value as? DownloadState.Running)?.bookId == item.book.id) downloader.cancel()
         viewModelScope.launch {
             try {
+                // Removes the made audio too, which the database cascade does not reach.
+                offline.deleteForBook(item.book.id)
                 library.delete(item.book.id)
             } catch (_: SQLException) {
                 // Storage failure: the story stays in the list.
@@ -198,6 +231,8 @@ class LibraryViewModel(
                     container.settingsRepository,
                     container.offlineChapterRepository,
                     container.chapterDownloader,
+                    container::chapterAudioMaker,
+                    container::vieneuVoiceNames,
                 )
             }
         }

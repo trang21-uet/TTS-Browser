@@ -20,3 +20,10 @@ data class StreamingAudioConfig(
      */
     val playerAppliesSpeed: Boolean,
 )
+
+/** A network voice: who synthesizes its sentences and how their audio is played and cached. */
+class NetworkVoice(val voice: String, val config: StreamingAudioConfig, val synthesizer: SentenceSynthesizer) {
+    /** Audio made by the player's speed is the same file at every rate: synthesize and key it at 1.0. */
+    internal fun key(text: String, rate: Float, pitch: Float) =
+        if (config.playerAppliesSpeed) AudioKey(text, voice, 1f, 1f) else AudioKey(text, voice, rate, pitch)
+}

@@ -17,6 +17,13 @@ interface OfflineChapterDao {
     @Query("SELECT bookId, COUNT(*) AS count FROM offline_chapter GROUP BY bookId")
     fun observeCounts(): Flow<List<OfflineChapterCount>>
 
+    /** Every downloaded chapter without its text, by story and then in download order. */
+    @Query(
+        "SELECT o.url, o.bookId, b.title AS bookTitle, o.title, o.savedAt FROM offline_chapter o " +
+            "JOIN book b ON b.id = o.bookId ORDER BY b.title, o.bookId, o.savedAt",
+    )
+    fun observeSummaries(): Flow<List<OfflineChapterSummary>>
+
     @Query("DELETE FROM offline_chapter WHERE bookId = :bookId")
     suspend fun deleteForBook(bookId: Long)
 }

@@ -15,7 +15,9 @@ import com.trangnx.ttsbrowser.data.db.AppDatabase
 import com.trangnx.ttsbrowser.data.repo.BrowsingRepository
 import com.trangnx.ttsbrowser.data.repo.LibraryRepository
 import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
+import com.trangnx.ttsbrowser.download.ChapterAudioMaker
 import com.trangnx.ttsbrowser.download.ChapterDownloader
+import com.trangnx.ttsbrowser.download.DownloadVoice
 import com.trangnx.ttsbrowser.extraction.ChapterLoader
 import com.trangnx.ttsbrowser.extraction.OfflineFirstChapterLoader
 import com.trangnx.ttsbrowser.data.repo.SiteRuleRepository
@@ -36,6 +38,7 @@ import com.trangnx.ttsbrowser.tts.FallbackTtsEngine
 import com.trangnx.ttsbrowser.tts.edge.EdgeTtsClient
 import com.trangnx.ttsbrowser.tts.edge.EdgeTtsEngine
 import com.trangnx.ttsbrowser.tts.TtsEngine
+import com.trangnx.ttsbrowser.tts.stream.AudioDiskStore
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuTtsClient
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuTtsEngine
 import com.trangnx.ttsbrowser.data.settings.VieneuServer
@@ -48,6 +51,7 @@ import com.trangnx.ttsbrowser.update.UpdateRepository
 import java.io.File
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.filter
@@ -87,6 +91,9 @@ class AppContainer(context: Context) {
     private val vieneuHttp by lazy { VieneuTtsClient.defaultHttp() }
     private val fallbackNotices = MutableSharedFlow<Int>(extraBufferCapacity = 1)
 
+    /** Audio made ahead with downloaded chapters; not backed up (see the backup rules). */
+    private val audioDiskStore by lazy { AudioDiskStore(File(appContext.filesDir, "chapter-audio")) }
+
     /** String resource ids of "switched to system voice" messages. */
     val speechFallbackNotices = fallbackNotices.asSharedFlow()
 
@@ -105,7 +112,7 @@ class AppContainer(context: Context) {
             notifySpeechFallback(R.string.playback_vieneu_fallback)
         }
         return FallbackTtsEngine(
-            VieneuTtsEngine(appContext, client, settings.vieneuVoice),
+            VieneuTtsEngine(appContext, client, settings.vieneuVoice, audioDiskStore),
             { SystemTtsEngine(appContext) },
             { notifySpeechFallback(R.string.playback_vieneu_fallback) },
         )
@@ -120,7 +127,7 @@ class AppContainer(context: Context) {
             when (speechSettings.engine) {
                 SpeechEngine.System -> SystemTtsEngine(appContext)
                 SpeechEngine.Edge -> FallbackTtsEngine(
-                    EdgeTtsEngine(appContext, edgeClient, speechSettings.edgeVoice),
+                    EdgeTtsEngine(appContext, edgeClient, speechSettings.edgeVoice, audioDiskStore),
                     { SystemTtsEngine(appContext) },
                     { notifySpeechFallback(R.string.playback_edge_fallback) },
                 )
@@ -157,12 +164,29 @@ class AppContainer(context: Context) {
 
     val headlessPageLoader: HeadlessPageLoader by lazy { HeadlessPageLoader(appContext, readabilityExtractor, adBlocker) }
 
-    val offlineChapterRepository: OfflineChapterRepository by lazy { OfflineChapterRepository(database.offlineChapterDao()) }
+    val offlineChapterRepository: OfflineChapterRepository by lazy {
+        OfflineChapterRepository(database.offlineChapterDao(), audioDiskStore)
+    }
 
     /** Opens chapters without the browser tab: a downloaded copy if there is one, otherwise the page. */
     val chapterLoader: ChapterLoader by lazy { OfflineFirstChapterLoader(offlineChapterRepository, headlessPageLoader) }
 
     val chapterDownloader: ChapterDownloader by lazy { ChapterDownloader(appScope, headlessPageLoader, offlineChapterRepository) }
+
+    /** Makes downloaded chapters' audio with [choice]; null when the VieNeu server has no usable address. */
+    suspend fun chapterAudioMaker(choice: DownloadVoice): ChapterAudioMaker? {
+        val voice = when (choice.engine) {
+            SpeechEngine.System -> return null
+            SpeechEngine.Edge -> EdgeTtsEngine.voice(edgeClient, choice.voice)
+            SpeechEngine.VieNeu -> VieneuTtsEngine.voice(savedVieneuClient() ?: return null, choice.voice)
+        }
+        return ChapterAudioMaker(choice, voice, audioDiskStore)
+    }
+
+    /** Names of the voices on the user's VieNeu server; throws when it cannot be reached. */
+    suspend fun vieneuVoiceNames(): List<String> = savedVieneuClient()?.voices()?.map { it.name }.orEmpty()
+
+    private suspend fun savedVieneuClient() = vieneuClient(settingsRepository.speechSettings.first().vieneuServer)
 
     val adjacentChapterLoader: AdjacentChapterLoader by lazy { AdjacentChapterLoader(appScope, chapterLoader, playbackConnection) }
 

@@ -29,5 +29,8 @@ data class OfflineChapterEntity(
     val savedAt: Long,
 )
 
+/** A downloaded chapter without its text, for the downloads screen. */
+data class OfflineChapterSummary(val url: String, val bookId: Long, val bookTitle: String, val title: String, val savedAt: Long)
+
 /** How many chapters of a story are downloaded. */
 data class OfflineChapterCount(val bookId: Long, val count: Int)

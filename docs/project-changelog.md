@@ -2,6 +2,20 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.15.0] - 2026-12-11
+
+### Added
+
+- **Tải chương** giờ tạo sẵn audio kèm theo bằng giọng Edge hoặc VieNeu: sau khi lưu chữ của mỗi chương, app tạo audio từng câu bằng giọng đã chọn rồi lưu vào máy. Nghe chương đã tải không cần mạng và không phải chờ tải câu. Giọng hệ thống vẫn chỉ tải chữ (giọng này đọc ngay trên máy).
+- Hộp thoại tải có phần chọn giọng tạo audio: Chỉ tải chữ, Hoài My, Nam Minh, hoặc các giọng trên máy chủ VieNeu (chỉ hiện khi máy chủ trả về danh sách). Mặc định là giọng đang dùng để nghe. Với Edge, chỉnh được tốc độ và cao độ của audio ngay trong hộp thoại; VieNeu không có hai thanh này vì tốc độ và cao độ được áp lúc phát. Khi chọn khác Cài đặt, hộp thoại nhắc rằng audio chỉ được phát khi Cài đặt chọn đúng giọng đó.
+- Màn **Tải xuống** (nút tải ở đầu Thư viện, hoặc chạm thanh tiến độ) có hai tab. **Đang tải**: truyện, giọng tạo audio, số chương xong, nút Dừng, và từng chương với bước đang làm (tải trang, tạo audio x/y câu, xong, lỗi). **Đã tải**: mỗi truyện có số chương, số chương có audio và dung lượng audio; chạm để xem từng chương, nút thùng rác để xóa chương đã tải của truyện.
+- Thanh tiến độ ghi "Đang tải và tạo audio"; nếu không tạo được audio (mất mạng, máy chủ VieNeu tắt), việc tải dừng lại, chữ của chương đã lưu vẫn còn và lần tải sau chỉ tạo phần audio còn thiếu.
+
+### Changed
+
+- **Xóa chương đã tải** và **xóa truyện** xóa luôn audio đã tạo; audio dùng chung với truyện khác được giữ. Thư mục audio không nằm trong bản sao lưu.
+- Đổi giọng, hoặc đổi tốc độ/cao độ của giọng Edge, sau khi tải thì câu đó lại được tải qua mạng như trước (VieNeu dùng lại audio ở mọi tốc độ).
+
 ## [0.14.0] - 2026-12-11
 
 ### Added

@@ -64,6 +64,7 @@ import com.trangnx.ttsbrowser.ui.browser.PageRequest
 import com.trangnx.ttsbrowser.ui.browser.pageOf
 import com.trangnx.ttsbrowser.ui.browser.rememberBrowserWebView
 import com.trangnx.ttsbrowser.ui.common.rememberBarsVisibility
+import com.trangnx.ttsbrowser.ui.downloads.DownloadsScreen
 import com.trangnx.ttsbrowser.ui.library.LibraryScreen
 import com.trangnx.ttsbrowser.ui.library.LibraryViewModel
 import com.trangnx.ttsbrowser.ui.player.MiniPlayerBar
@@ -89,6 +90,10 @@ private enum class TopLevelRoute(val route: String, @StringRes val label: Int, v
 /** Settings tab: the main list, and the VieNeu sub-screen above it inside the same tab. */
 private const val SETTINGS_MAIN_ROUTE = "settings/main"
 private const val SETTINGS_VIENEU_ROUTE = "settings/vieneu"
+
+/** Library tab: the stories, and the downloads screen above them inside the same tab. */
+private const val LIBRARY_MAIN_ROUTE = "library/main"
+private const val LIBRARY_DOWNLOADS_ROUTE = "library/downloads"
 
 /** Full screen, above the tabs; its own bars replace the navigation bar and the mini player. */
 private const val READER_ROUTE = "reader"
@@ -206,7 +211,16 @@ fun AppNavHost() {
                     Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
                 )
             }
-            composable(TopLevelRoute.Library.route) { Box(Modifier.padding(innerPadding)) { LibraryScreen(libraryViewModel) } }
+            navigation(startDestination = LIBRARY_MAIN_ROUTE, route = TopLevelRoute.Library.route) {
+                composable(LIBRARY_MAIN_ROUTE) {
+                    Box(Modifier.padding(innerPadding)) {
+                        LibraryScreen(libraryViewModel) { navController.navigate(LIBRARY_DOWNLOADS_ROUTE) { launchSingleTop = true } }
+                    }
+                }
+                composable(LIBRARY_DOWNLOADS_ROUTE) {
+                    Box(Modifier.padding(innerPadding)) { DownloadsScreen(onBack = { navController.popBackStack() }) }
+                }
+            }
             navigation(startDestination = SETTINGS_MAIN_ROUTE, route = TopLevelRoute.Settings.route) {
                 composable(SETTINGS_MAIN_ROUTE) {
                     Box(Modifier.padding(innerPadding)) {

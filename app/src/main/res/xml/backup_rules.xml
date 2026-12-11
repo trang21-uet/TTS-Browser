@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older. Everything is backed up except the VieNeu token store. -->
+<!-- Android 11 and older. Everything is backed up except the VieNeu token store and made chapter audio. -->
 <full-backup-content>
     <exclude domain="file" path="datastore/vieneu_credentials.preferences_pb" />
+    <exclude domain="file" path="chapter-audio/" />
 </full-backup-content>

@@ -2,18 +2,48 @@ package com.trangnx.ttsbrowser.data.repo
 
 import com.trangnx.ttsbrowser.data.db.OfflineChapterDao
 import com.trangnx.ttsbrowser.data.db.OfflineChapterEntity
+import com.trangnx.ttsbrowser.data.db.OfflineChapterSummary
 import com.trangnx.ttsbrowser.extraction.Chapter
 import com.trangnx.ttsbrowser.extraction.ContentSource
+import com.trangnx.ttsbrowser.tts.stream.AudioDiskStore
+import com.trangnx.ttsbrowser.tts.stream.ChapterAudioUsage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.withContext
 
-/** Chapters of saved stories downloaded ahead for reading without loading the page. */
+/** One downloaded chapter and the audio made for it (null: none). */
+data class DownloadedChapter(val chapter: OfflineChapterSummary, val audio: ChapterAudioUsage?)
+
+/** A story's downloaded chapters, in download order. */
+data class BookDownloads(val bookId: Long, val bookTitle: String, val chapters: List<DownloadedChapter>) {
+    val audioBytes: Long get() = chapters.sumOf { it.audio?.bytes ?: 0L }
+    val chaptersWithAudio: Int get() = chapters.count { (it.audio?.sentences ?: 0) > 0 }
+}
+
+/** Chapters of saved stories downloaded ahead for reading without loading the page, and their [audio]. */
 class OfflineChapterRepository(
     private val dao: OfflineChapterDao,
+    private val audio: AudioDiskStore? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     /** Book id → number of downloaded chapters (books without any are absent). */
     val counts: Flow<Map<Long, Int>> = dao.observeCounts().map { rows -> rows.associate { it.bookId to it.count } }
+
+    /**
+     * Downloaded chapters by story, with the audio made for each. The audio files are read again when the
+     * chapters change and on every [refresh] emission (audio is made after a chapter is stored).
+     */
+    fun downloads(refresh: Flow<Any?>): Flow<List<BookDownloads>> = combine(dao.observeSummaries(), refresh.onStart { emit(Unit) }) { rows, _ ->
+        rows
+    }.map { rows ->
+        rows.groupBy { it.bookId }.map { (bookId, chapters) ->
+            val usage = audio?.let { withContext(Dispatchers.IO) { it.usage(bookId) } }.orEmpty()
+            BookDownloads(bookId, chapters.first().bookTitle, chapters.map { DownloadedChapter(it, usage[it.url]) })
+        }
+    }
 
     /** The downloaded chapter reached by [url], or null. */
     suspend fun find(url: String): Chapter? = dao.find(url)?.let(::toChapter)
@@ -27,7 +57,10 @@ class OfflineChapterRepository(
         if (old.url == chapter.url) dao.upsert(toEntity(old.bookId, old.requestedUrl, chapter))
     }
 
-    suspend fun deleteForBook(bookId: Long) = dao.deleteForBook(bookId)
+    suspend fun deleteForBook(bookId: Long) {
+        dao.deleteForBook(bookId)
+        audio?.let { withContext(Dispatchers.IO) { it.deleteForBook(bookId) } }
+    }
 
     internal fun toEntity(bookId: Long, requestedUrl: String, chapter: Chapter) = OfflineChapterEntity(
         url = chapter.url,

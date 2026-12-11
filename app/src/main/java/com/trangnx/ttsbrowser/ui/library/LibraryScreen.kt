@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -59,7 +60,7 @@ private const val GRID_COLUMNS = 3
  * reading (the reader opens via [LibraryViewModel.resume]).
  */
 @Composable
-fun LibraryScreen(viewModel: LibraryViewModel) {
+fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit) {
     val books by viewModel.books.collectAsStateWithLifecycle()
     val layout by viewModel.layout.collectAsStateWithLifecycle()
     val opening by viewModel.opening.collectAsStateWithLifecycle()
@@ -100,8 +101,8 @@ fun LibraryScreen(viewModel: LibraryViewModel) {
             EmptyState(stringResource(R.string.library_empty), icon = Icons.AutoMirrored.Outlined.LibraryBooks)
         } else {
             Column(Modifier.fillMaxSize()) {
-                (download as? DownloadState.Running)?.let { DownloadProgressBar(it, viewModel::cancelDownload) }
-                LayoutToggle(currentLayout, viewModel::setLayout)
+                (download as? DownloadState.Running)?.let { DownloadProgressBar(it, viewModel::cancelDownload, onOpenDownloads) }
+                LayoutToggle(currentLayout, viewModel::setLayout, onOpenDownloads)
                 val content = BookListContent(
                     list = list,
                     opening = opening,
@@ -129,14 +130,19 @@ fun LibraryScreen(viewModel: LibraryViewModel) {
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 
+    val speechSettings by viewModel.speechSettings.collectAsStateWithLifecycle()
+    val vieneuVoices by viewModel.vieneuVoices.collectAsStateWithLifecycle()
+    LaunchedEffect(downloadFor != null) { if (downloadFor != null) viewModel.loadVieneuVoices() }
     downloadFor?.let { item ->
         DownloadChaptersDialog(
             item = item,
             downloaded = downloadCounts[item.book.id] ?: 0,
+            settings = speechSettings ?: return@let,
+            vieneuVoices = vieneuVoices,
             onDismiss = { downloadFor = null },
-            onDownload = { count ->
+            onDownload = { count, voice ->
                 downloadFor = null
-                if (!viewModel.startDownload(item, count)) {
+                if (!viewModel.startDownload(item, count, voice)) {
                     scope.launch { snackbar.showSnackbar(resources.getString(R.string.download_busy)) }
                 }
             },
@@ -182,9 +188,10 @@ private class BookListContent(
 )
 
 @Composable
-private fun LayoutToggle(layout: LibraryLayout, onChange: (LibraryLayout) -> Unit) {
+private fun LayoutToggle(layout: LibraryLayout, onChange: (LibraryLayout) -> Unit, onOpenDownloads: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.library_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        IconButton(onClick = onOpenDownloads) { Icon(Icons.Outlined.Download, stringResource(R.string.downloads_open)) }
         val toGrid = layout == LibraryLayout.List
         IconButton(onClick = { onChange(if (toGrid) LibraryLayout.Grid else LibraryLayout.List) }) {
             if (toGrid) Icon(Icons.Outlined.GridView, stringResource(R.string.library_layout_grid))

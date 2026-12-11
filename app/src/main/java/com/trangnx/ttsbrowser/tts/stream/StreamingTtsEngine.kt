@@ -19,6 +19,7 @@ import com.trangnx.ttsbrowser.tts.TtsEngine
 import com.trangnx.ttsbrowser.tts.TtsEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
@@ -30,15 +31,20 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/** RAM-only sentence playlist shared by the network engines; prefetches [StreamingAudioConfig.prefetchCount] sentences. */
+/**
+ * Sentence playlist shared by the network engines; prefetches [StreamingAudioConfig.prefetchCount] sentences.
+ * Audio comes from RAM, then from [disk] (made ahead with downloaded chapters), then from the network.
+ */
 @OptIn(UnstableApi::class)
 class StreamingTtsEngine(
     context: Context,
-    private val voice: String,
-    private val config: StreamingAudioConfig,
-    private val synthesizer: SentenceSynthesizer,
+    private val voice: NetworkVoice,
+    private val disk: AudioDiskStore? = null,
 ) : TtsEngine {
+    private val config = voice.config
+    private val synthesizer = voice.synthesizer
     private val appContext = context.applicationContext
     private val scope = MainScope()
     private val cache = AudioMemoryCache(config.cacheBytes)
@@ -63,9 +69,8 @@ class StreamingTtsEngine(
         stop()
         if (released || fromIndex !in sentences.indices) return
         val run = generation
-        // Audio made by the player's speed is the same file at every rate: synthesize and key it at 1.0.
-        val synthRate = if (config.playerAppliesSpeed) 1f else rate
-        val synthPitch = if (config.playerAppliesSpeed) 1f else pitch
+        val speechRate = rate
+        val speechPitch = pitch
         val changed = Channel<Unit>(Channel.CONFLATED)
         var current = fromIndex
         var started = -1
@@ -151,11 +156,10 @@ class StreamingTtsEngine(
                         for (index in next until limit) {
                             if (index !in pending) {
                                 pending[index] = async {
-                                    val key = AudioKey(sentences[index].text, voice, synthRate, synthPitch)
+                                    val key = voice.key(sentences[index].text, speechRate, speechPitch)
                                     try {
-                                        Result.success(cache[key] ?: synthesizer.synthesize(key.text, synthRate, synthPitch).also {
-                                            cache.put(key, it)
-                                        })
+                                        Result.success(cache[key] ?: (disk?.let { withContext(Dispatchers.IO) { it[key] } }
+                                            ?: synthesizer.synthesize(key.text, key.rate, key.pitch)).also { cache.put(key, it) })
                                     } catch (e: CancellationException) { throw e }
                                     catch (e: Exception) { Result.failure(e) }
                                 }

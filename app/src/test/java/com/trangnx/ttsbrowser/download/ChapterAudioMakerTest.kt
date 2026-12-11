@@ -1,0 +1,147 @@
+package com.trangnx.ttsbrowser.download
+
+import com.trangnx.ttsbrowser.data.db.OfflineChapterDao
+import com.trangnx.ttsbrowser.data.db.OfflineChapterEntity
+import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
+import com.trangnx.ttsbrowser.data.settings.SpeechEngine
+import com.trangnx.ttsbrowser.data.settings.SpeechSettings
+import com.trangnx.ttsbrowser.extraction.Chapter
+import com.trangnx.ttsbrowser.extraction.ChapterLoader
+import com.trangnx.ttsbrowser.extraction.ContentSource
+import com.trangnx.ttsbrowser.extraction.ExtractionResult
+import com.trangnx.ttsbrowser.text.SentenceSegmenter
+import com.trangnx.ttsbrowser.tts.stream.AudioDiskStore
+import com.trangnx.ttsbrowser.tts.stream.NetworkVoice
+import com.trangnx.ttsbrowser.tts.stream.StreamingAudioConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.IOException
+
+class ChapterAudioMakerTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private val synthesized = mutableListOf<String>()
+    private var failOn: String? = null
+
+    private fun voice(playerAppliesSpeed: Boolean = false) = NetworkVoice(
+        "voice-a",
+        StreamingAudioConfig(prefetchCount = 2, fileExtension = "mp3", cacheBytes = 1024, playerAppliesSpeed = playerAppliesSpeed),
+    ) { text, rate, _ ->
+        if (text == failOn) throw IOException("offline")
+        synchronized(synthesized) { synthesized += text }
+        "$text@$rate".toByteArray()
+    }
+
+    private val store by lazy { AudioDiskStore(folder.newFolder("audio")) }
+
+    private fun maker(voice: NetworkVoice = voice(), rate: Float = 1.5f) =
+        ChapterAudioMaker(DownloadVoice(SpeechEngine.Edge, "voice-a", rate, 1f), voice, store, io = Dispatchers.Unconfined)
+
+    private val sentences get() = SentenceSegmenter().segment(CHAPTER.paragraphs).map { it.text }
+
+    @Test
+    fun storesEverySentenceAsTheReaderCutsIt() = runBlocking {
+        maker().make(1, CHAPTER)
+        assertEquals(sentences.toSet(), synthesized.toSet())
+        val key = voice().key(sentences.first(), 1.5f, 1f)
+        assertArrayEquals("${sentences.first()}@1.5".toByteArray(), store[key])
+    }
+
+    @Test
+    fun audioMadeByThePlayersSpeedIsKeyedAtNormalSpeed() = runBlocking {
+        val voice = voice(playerAppliesSpeed = true)
+        maker(voice, rate = 2f).make(1, CHAPTER)
+        assertNotNull(store[voice.key(sentences.first(), 0.7f, 1.3f)])
+    }
+
+    @Test
+    fun usageCountsTheAudioOfEachChapter() = runBlocking {
+        maker().make(1, CHAPTER)
+        val usage = store.usage(1).getValue(CHAPTER.url)
+        assertEquals(sentences.distinct().size, usage.sentences)
+        assertTrue(usage.bytes > 0)
+        assertTrue(store.usage(2).isEmpty())
+    }
+
+    @Test
+    fun storedSentencesAreNotSynthesizedAgain() = runBlocking {
+        maker().make(1, CHAPTER)
+        synthesized.clear()
+        maker().make(2, CHAPTER)
+        assertTrue(synthesized.isEmpty())
+    }
+
+    @Test
+    fun deletingOneBookKeepsAudioAnotherBookUses() = runBlocking {
+        maker().make(1, CHAPTER)
+        maker().make(2, CHAPTER)
+        val key = voice().key(sentences.first(), 1.5f, 1f)
+        store.deleteForBook(1)
+        assertNotNull(store[key])
+        store.deleteForBook(2)
+        assertNull(store[key])
+    }
+
+    @Test
+    fun downloadStopsWhenAudioCannotBeMade() {
+        failOn = sentences.last()
+        val dao = object : OfflineChapterDao {
+            val rows = mutableMapOf<String, OfflineChapterEntity>()
+            override suspend fun find(url: String) = rows[url]
+            override suspend fun upsert(chapter: OfflineChapterEntity) { rows[chapter.url] = chapter }
+            override fun observeCounts() = flowOf(emptyList<com.trangnx.ttsbrowser.data.db.OfflineChapterCount>())
+            override fun observeSummaries() = flowOf(emptyList<com.trangnx.ttsbrowser.data.db.OfflineChapterSummary>())
+            override suspend fun deleteForBook(bookId: Long) = Unit
+        }
+        val site = ChapterLoader { ExtractionResult.Success(CHAPTER.copy(url = it), emptyList(), selectorMissed = false) }
+        val downloader = ChapterDownloader(
+            CoroutineScope(Dispatchers.Unconfined),
+            site,
+            OfflineChapterRepository(dao),
+            pauseMs = 0,
+        )
+        downloader.start(1, "T", "https://site.vn/c-1", count = 3) { maker() }
+        assertEquals(DownloadState.Finished(1, "T", done = 0, reachedEnd = false, audioFailed = true), downloader.state.value)
+        assertEquals(1, dao.rows.size) // the text stays stored
+        val chapter = downloader.run.value!!.chapters.single()
+        assertEquals(ChapterStep.Failed, chapter.step)
+        assertEquals("Chương 1", chapter.title)
+        assertEquals(sentences.size - 1, chapter.audioDone)
+        assertEquals(sentences.size, chapter.audioTotal)
+    }
+
+    @Test
+    fun downloadVoiceMatchesOnlyTheSameVoiceAndBakedSpeed() {
+        val edge = SpeechSettings(engine = SpeechEngine.Edge, edgeVoice = SpeechSettings.EDGE_VOICES[1], rate = 1.4f)
+        val voice = DownloadVoice.from(edge)!!
+        assertTrue(voice.matches(edge))
+        assertFalse(voice.copy(rate = 1.2f).matches(edge))
+        val vieneu = SpeechSettings(engine = SpeechEngine.VieNeu, vieneuVoice = "an", rate = 1.7f)
+        assertEquals(DownloadVoice(SpeechEngine.VieNeu, "an"), DownloadVoice.from(vieneu))
+        assertNull(DownloadVoice.from(SpeechSettings()))
+    }
+
+    private companion object {
+        val CHAPTER = Chapter(
+            url = "https://site.vn/c-1",
+            title = "Chương 1",
+            paragraphs = listOf("Chương 1", "Câu một. Câu hai, dài hơn một chút!", "Câu ba."),
+            prevUrl = null,
+            nextUrl = "https://site.vn/c-2",
+            source = ContentSource.Readability,
+            pageTitle = "Truyện",
+            startsWithTitle = true,
+        )
+    }
+}

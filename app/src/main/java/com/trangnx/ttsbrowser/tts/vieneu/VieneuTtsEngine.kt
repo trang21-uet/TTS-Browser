@@ -2,6 +2,8 @@ package com.trangnx.ttsbrowser.tts.vieneu
 
 import android.content.Context
 import com.trangnx.ttsbrowser.tts.TtsEngine
+import com.trangnx.ttsbrowser.tts.stream.AudioDiskStore
+import com.trangnx.ttsbrowser.tts.stream.NetworkVoice
 import com.trangnx.ttsbrowser.tts.stream.SentenceSynthesizer
 import com.trangnx.ttsbrowser.tts.stream.StreamingAudioConfig
 import com.trangnx.ttsbrowser.tts.stream.StreamingTtsEngine
@@ -11,17 +13,16 @@ import com.trangnx.ttsbrowser.tts.stream.StreamingTtsEngine
  * rate and pitch and the same cached audio serves every speed.
  */
 class VieneuTtsEngine private constructor(engine: StreamingTtsEngine) : TtsEngine by engine {
-    constructor(context: Context, client: VieneuTtsClient, voice: String) : this(
-        StreamingTtsEngine(context, voice, CONFIG, VieneuSynthesizer(client, voice)),
-    )
+    constructor(context: Context, client: VieneuTtsClient, voice: String, disk: AudioDiskStore? = null) :
+        this(StreamingTtsEngine(context, voice(client, voice), disk))
 
     private class VieneuSynthesizer(private val client: VieneuTtsClient, private val voice: String) : SentenceSynthesizer {
         override suspend fun synthesize(text: String, rate: Float, pitch: Float) = client.synthesize(text, voice)
         override fun errorCode(error: Throwable) = ttsErrorCode(error)
     }
 
-    private companion object {
-        val CONFIG = StreamingAudioConfig(
+    companion object {
+        private val CONFIG = StreamingAudioConfig(
             // Each GPU stream runs near RTF 0.4 and streams run in parallel: prefetch wide.
             prefetchCount = 6,
             fileExtension = "wav",
@@ -29,5 +30,7 @@ class VieneuTtsEngine private constructor(engine: StreamingTtsEngine) : TtsEngin
             cacheBytes = 16 * 1024 * 1024,
             playerAppliesSpeed = true,
         )
+
+        fun voice(client: VieneuTtsClient, voice: String) = NetworkVoice(voice, CONFIG, VieneuSynthesizer(client, voice))
     }
 }
