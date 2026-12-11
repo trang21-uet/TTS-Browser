@@ -1,6 +1,11 @@
 package com.trangnx.ttsbrowser.ui.browser
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
@@ -19,7 +24,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,8 +44,10 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
+import com.trangnx.ttsbrowser.ui.common.AppTextField
+import com.trangnx.ttsbrowser.ui.theme.Hairline
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /** Actions triggered from the address bar and its overflow menu. */
 class BrowserBarActions(
@@ -51,6 +60,7 @@ class BrowserBarActions(
     val onShowBookmarks: () -> Unit,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BrowserAddressBar(state: BrowserUiState, actions: BrowserBarActions, modifier: Modifier = Modifier) {
     val focusManager = LocalFocusManager.current
@@ -60,33 +70,54 @@ fun BrowserAddressBar(state: BrowserUiState, actions: BrowserBarActions, modifie
     LaunchedEffect(state.url, focused) {
         if (!focused) text = TextFieldValue(state.url)
     }
+    // Closing the keyboard (Back) ends editing, so the bar shows the page's URL again. Only a
+    // shown -> hidden change counts: the field gains focus before the keyboard appears.
+    val imeVisible = WindowInsets.isImeVisible
+    var imeWasVisible by remember { mutableStateOf(false) }
+    LaunchedEffect(imeVisible) {
+        if (imeWasVisible && !imeVisible) focusManager.clearFocus()
+        imeWasVisible = imeVisible
+    }
 
-    Row(modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            modifier = Modifier
-                .weight(1f)
-                .onFocusChanged { focus ->
-                    // Select the whole URL on focus so typing replaces it.
-                    if (focus.isFocused && !focused) text = text.copy(selection = TextRange(0, text.text.length))
-                    focused = focus.isFocused
-                },
-            placeholder = { Text(stringResource(R.string.browser_address_hint)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = {
-                actions.onSubmit(text.text)
-                focusManager.clearFocus()
-            }),
-        )
-        IconButton(onClick = actions.onReloadOrStop, enabled = state.url.isNotBlank()) {
-            Icon(
-                if (state.isLoading) Icons.Outlined.Close else Icons.Outlined.Refresh,
-                contentDescription = stringResource(if (state.isLoading) R.string.browser_stop else R.string.browser_reload),
+    // Pinned to the bottom edge: a hairline separates it from the page, and the load progress runs along that edge.
+    Box(modifier.background(MaterialTheme.colorScheme.background)) {
+        Row(
+            Modifier.padding(start = Spacing.md, top = Spacing.sm, bottom = Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppTextField(
+                value = text,
+                onValueChange = { text = it },
+                modifier = Modifier
+                    .weight(1f)
+                    .onFocusChanged { focus ->
+                        // Select the whole URL on focus so typing replaces it.
+                        if (focus.isFocused && !focused) text = text.copy(selection = TextRange(0, text.text.length))
+                        focused = focus.isFocused
+                    },
+                placeholder = stringResource(R.string.browser_address_hint),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = {
+                    actions.onSubmit(text.text)
+                    focusManager.clearFocus()
+                }),
+            )
+            IconButton(onClick = actions.onReloadOrStop, enabled = state.url.isNotBlank()) {
+                Icon(
+                    if (state.isLoading) Icons.Outlined.Close else Icons.Outlined.Refresh,
+                    contentDescription = stringResource(if (state.isLoading) R.string.browser_stop else R.string.browser_reload),
+                )
+            }
+            BrowserOverflowMenu(state, actions)
+        }
+        HorizontalDivider(Modifier.align(Alignment.TopCenter), thickness = Hairline, color = MaterialTheme.colorScheme.outlineVariant)
+        if (state.isLoading) {
+            LinearProgressIndicator(
+                progress = { state.progress / 100f },
+                modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
+                drawStopIndicator = {},
             )
         }
-        BrowserOverflowMenu(state, actions)
     }
 }
 

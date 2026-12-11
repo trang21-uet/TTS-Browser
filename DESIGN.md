@@ -51,7 +51,7 @@ Font đóng gói sẵn trong `res/font`, **không tải font qua mạng**.
 | Component | Dùng khi | Ghi chú |
 |---|---|---|
 | `AppButton(text, onClick, variant, icon, loading)` | Mọi nút có chữ | `Primary`: hành động chính, tối đa 1/màn. `Tonal`: hành động nổi bật thứ hai, nút nổi "Đọc". `Secondary`: viền, đặt cạnh Primary. `Text`: trong dialog/banner. `loading = true` giữ nguyên kích thước và chặn bấm lặp. |
-| `AppTextField(...)` | Ô nhập, ô tìm kiếm, địa chỉ | Nền `surfaceContainerHigh`, không gạch chân. `error` thay cho `supportingText` và phải nói rõ sai gì, sửa thế nào. Placeholder là ví dụ thật ("truyenfull.vn/…"). |
+| `AppTextField(...)` | Ô nhập, ô tìm kiếm, địa chỉ | Nền `surfaceContainerHigh`, không gạch chân. `error` thay cho `supportingText` và phải nói rõ sai gì, sửa thế nào. Placeholder là ví dụ thật ("truyenfull.vn/…"); ô một dòng cắt placeholder dài bằng "…", không xuống dòng. Bản nhận `TextFieldValue` cho ô cần điều khiển vùng chọn (thanh địa chỉ chọn cả URL khi chạm). |
 | `AppCard(onClick?, contentPadding)` | Nhóm nội dung liên quan | Phẳng, viền mảnh. Danh sách dài dùng hàng + divider, không mỗi hàng một card. |
 | `InfoTable(rows)` / `InfoRow(label, value)` | Thông tin về một đối tượng (nguồn truyện, tiến độ, giọng, phiên bản) | Hai cột nhãn–giá trị. Không dùng cho danh sách nhiều đối tượng. |
 | `LoadingState(message?)` | Chờ nội dung chiếm cả vùng | Chờ nhỏ trong hàng/nút: `CircularProgressIndicator` 24 dp hoặc `AppButton(loading = true)`. |
@@ -73,14 +73,14 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 - Tốc độ/cao độ: slider có nhãn giá trị, lưu khi nhả tay, khóa tương tác trong lúc ghi DataStore. Lỗi lưu báo bằng snackbar.
 - Chỉ hiện phần chọn giọng Edge khi đã chọn Edge. Thông tin về việc gửi câu đọc tới Microsoft đặt ngay trong nhóm đó.
 - Thông báo dự phòng: snackbar khi Activity STARTED, Toast khi app ở nền. Không lặp thông báo cho từng câu.
+- Trình duyệt: thanh địa chỉ ở cạnh dưới, ẩn cùng thanh tab khi cuộn xuống. Nút "Đọc" là `AppButton` Tonal ở giữa, ngay trên thanh địa chỉ; khi chọn vùng nội dung thì thanh chọn thay chỗ nút. Ô địa chỉ bám trên bàn phím (`imePadding`); bàn phím đóng thì bỏ focus để hiện lại URL.
 - Reader: highlight theo câu, tự cuộn theo giọng đọc, có nút trở lại câu đang đọc; cấu hình tốc độ theo nguồn giọng đang chọn.
 
 ## Hướng bố cục (các đợt sau)
 
-Chưa làm. Ghi lại để các đợt sửa màn hình đi cùng một hướng:
+Trình duyệt đã làm (0.11.0, xem "Hành vi đã thống nhất"). Hai màn còn lại ghi ở đây để các đợt sau đi cùng một hướng:
 
 - **Thư viện:** lưới 3 cột khoe bìa, nhãn tiến độ `42/120`, dấu tick `tertiary` cho chương đã tải/đã có audio.
-- **Trình duyệt:** thanh địa chỉ ở cạnh dưới. Khi trang có nội dung truyện, nút "Đọc" dạng viên thuốc (`AppButton` Tonal) hiện ngay trên thanh URL.
 - **Trình đọc:** thanh TTS nổi ở đáy (shape `large`, nền `surfaceContainerHigh`), ghi nguồn giọng (VieNeu PC / Google TTS), tốc độ `1.2x`, Phát/Tạm dừng/Chuyển chương.
 
 ## Kiểm tra giao diện

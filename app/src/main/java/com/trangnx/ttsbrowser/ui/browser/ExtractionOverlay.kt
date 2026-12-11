@@ -2,13 +2,9 @@ package com.trangnx.ttsbrowser.ui.browser
 
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoStories
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,11 +13,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
 import com.trangnx.ttsbrowser.extraction.PageScriptRunner
+import com.trangnx.ttsbrowser.ui.common.AppButton
+import com.trangnx.ttsbrowser.ui.common.ButtonVariant
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 import kotlinx.coroutines.delay
 
 private const val PICK_POLL_MS = 500L
@@ -30,7 +28,7 @@ private const val PICK_POLL_MS = 500L
 private const val LOAD_SETTLE_MS = 700L
 
 /**
- * "Đọc" FAB over the page plus what it opens: picker bar, failure dialog (a successful extraction
+ * "Đọc" pill over the page plus what it opens: picker bar, failure dialog (a successful extraction
  * opens the reader, see [ExtractionViewModel.openReader]). Also runs requests the reader left for this page.
  */
 @Composable
@@ -71,8 +69,8 @@ fun BoxScope.ExtractionOverlay(
             extracting = current == ExtractionUiState.Extracting,
             onClick = { viewModel.extract(runner, pageUrl) },
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp),
+                .align(Alignment.BottomCenter)
+                .padding(bottom = Spacing.md),
         )
     }
 
@@ -85,19 +83,16 @@ fun BoxScope.ExtractionOverlay(
     }
 }
 
+/** Floating pill just above the address bar; spins in place while the page is being read. */
 @Composable
 private fun ReadFab(extracting: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ExtendedFloatingActionButton(
-        onClick = { if (!extracting) onClick() },
-        icon = {
-            if (extracting) {
-                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-            } else {
-                Icon(Icons.Outlined.AutoStories, contentDescription = null)
-            }
-        },
-        text = { Text(stringResource(R.string.extract_read)) },
+    AppButton(
+        text = stringResource(R.string.extract_read),
+        onClick = onClick,
         modifier = modifier,
+        variant = ButtonVariant.Tonal,
+        icon = Icons.Outlined.AutoStories,
+        loading = extracting,
     )
 }
 

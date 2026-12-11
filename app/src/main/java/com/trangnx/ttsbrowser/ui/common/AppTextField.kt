@@ -5,10 +5,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * Filled, borderless field on a slightly darker paper (surfaceContainerHigh) with rounded corners,
@@ -31,7 +34,6 @@ fun AppTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
-    val container = MaterialTheme.colorScheme.surfaceContainerHigh
     val helper = error ?: supportingText
     TextField(
         value = value,
@@ -40,7 +42,7 @@ fun AppTextField(
         enabled = enabled,
         singleLine = singleLine,
         label = label?.let { { Text(it) } },
-        placeholder = placeholder?.let { { Text(it) } },
+        placeholder = placeholder?.let { { Placeholder(it, singleLine) } },
         supportingText = helper?.let { { Text(it) } },
         isError = error != null,
         leadingIcon = leadingIcon,
@@ -48,15 +50,57 @@ fun AppTextField(
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         shape = MaterialTheme.shapes.small,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = container,
-            unfocusedContainerColor = container,
-            disabledContainerColor = container,
-            errorContainerColor = MaterialTheme.colorScheme.errorContainer,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            errorIndicatorColor = Color.Transparent,
-        ),
+        colors = appTextFieldColors(),
+    )
+}
+
+/**
+ * Same field over a [TextFieldValue], for callers that control the selection (the address bar
+ * selects the whole URL on focus so typing replaces it).
+ */
+@Composable
+fun AppTextField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        singleLine = true,
+        placeholder = placeholder?.let { { Placeholder(it, singleLine = true) } },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        shape = MaterialTheme.shapes.small,
+        colors = appTextFieldColors(),
+    )
+}
+
+/** A single-line field keeps its height: a long placeholder is cut with "…" instead of wrapping. */
+@Composable
+private fun Placeholder(text: String, singleLine: Boolean) {
+    if (singleLine) Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis) else Text(text)
+}
+
+@Composable
+private fun appTextFieldColors(): TextFieldColors {
+    val container = MaterialTheme.colorScheme.surfaceContainerHigh
+    return TextFieldDefaults.colors(
+        focusedContainerColor = container,
+        unfocusedContainerColor = container,
+        disabledContainerColor = container,
+        errorContainerColor = MaterialTheme.colorScheme.errorContainer,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
+        errorIndicatorColor = Color.Transparent,
     )
 }

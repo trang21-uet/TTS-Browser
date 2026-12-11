@@ -10,7 +10,7 @@
     <string name="action_delete">Xóa</string>
     <string name="action_clear_all">Xóa hết</string>
 
-    <string name="browser_address_hint">Nhập địa chỉ hoặc tìm kiếm</string>
+    <string name="browser_address_hint">Tìm hoặc nhập địa chỉ</string>
     <string name="browser_reload">Tải lại</string>
     <string name="browser_stop">Dừng tải</string>
     <string name="browser_menu">Tùy chọn</string>

@@ -2,6 +2,16 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.11.0] - 2026-12-11
+
+### Changed
+
+- **Trình duyệt**: thanh địa chỉ chuyển xuống cạnh dưới màn hình, trong tầm ngón cái; vạch tiến độ tải trang chạy dọc mép trên của thanh. Nút **Đọc** là viên thuốc nổi ngay trên thanh địa chỉ. Khi gõ, thanh nằm sát trên bàn phím; đóng bàn phím bằng nút Back thì thanh hiện lại địa chỉ trang.
+
+### Fixed
+
+- Chữ gợi ý trong ô địa chỉ không còn xuống dòng làm ô cao gấp đôi (rút gọn thành "Tìm hoặc nhập địa chỉ"; ô nhập một dòng luôn cắt gợi ý dài bằng "…").
+
 ## [0.10.1] - 2026-12-11
 
 ### Changed

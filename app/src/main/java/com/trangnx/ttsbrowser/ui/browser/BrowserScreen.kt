@@ -10,8 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -33,8 +32,8 @@ import com.trangnx.ttsbrowser.ui.common.BarsVisibility
 private enum class BrowserSheet { None, History, Bookmarks }
 
 /**
- * Browser tab: address bar, progress, WebView (or the bookmark start page) with the "Đọc" overlay,
- * and history/bookmark sheets.
+ * Browser tab: WebView (or the bookmark start page) with the "Đọc" pill, the address bar with load
+ * progress below it, and history/bookmark sheets.
  */
 @Composable
 fun BrowserScreen(
@@ -72,7 +71,33 @@ fun BrowserScreen(
 
     BackHandler(enabled = state.canGoBack) { navigate { goBack() } }
 
-    Column(modifier.fillMaxSize()) {
+    // Address bar at the bottom edge, within thumb reach. [modifier] carries the scaffold padding as
+    // consumed insets, so imePadding only adds what the keyboard covers beyond the tab bar.
+    Column(modifier.fillMaxSize().imePadding()) {
+        if (state.url.isBlank()) {
+            PageLinkList(
+                links = bookmarkLinks,
+                emptyMessage = stringResource(R.string.browser_start_empty),
+                onOpen = { open(it.url) },
+                onDelete = { viewModel.removeBookmark(it.url) },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+        } else {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                key(webView) {
+                    AndroidView(
+                        factory = {
+                            // The WebView outlives this screen; detach it from a previous holder first.
+                            (webView.parent as? ViewGroup)?.removeView(webView)
+                            webView
+                        },
+                        onRelease = { (it.parent as? ViewGroup)?.removeView(it) },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                ExtractionOverlay(extractionViewModel, runner, state.url, state.isLoading)
+            }
+        }
         AnimatedVisibility(visible = !hideBars, enter = expandVertically(), exit = shrinkVertically()) {
             BrowserAddressBar(
                 state = state,
@@ -87,35 +112,6 @@ fun BrowserScreen(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
-        }
-        Box(Modifier.fillMaxWidth().height(2.dp)) {
-            if (state.isLoading) {
-                LinearProgressIndicator(progress = { state.progress / 100f }, modifier = Modifier.fillMaxSize())
-            }
-        }
-        if (state.url.isBlank()) {
-            PageLinkList(
-                links = bookmarkLinks,
-                emptyMessage = stringResource(R.string.browser_start_empty),
-                onOpen = { open(it.url) },
-                onDelete = { viewModel.removeBookmark(it.url) },
-                modifier = Modifier.fillMaxSize(),
-            )
-        } else {
-            Box(Modifier.fillMaxSize()) {
-                key(webView) {
-                    AndroidView(
-                        factory = {
-                            // The WebView outlives this screen; detach it from a previous holder first.
-                            (webView.parent as? ViewGroup)?.removeView(webView)
-                            webView
-                        },
-                        onRelease = { (it.parent as? ViewGroup)?.removeView(it) },
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-                ExtractionOverlay(extractionViewModel, runner, state.url, state.isLoading)
-            }
         }
     }
 

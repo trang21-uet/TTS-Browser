@@ -7,6 +7,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -202,7 +203,7 @@ fun AppNavHost() {
             composable(TopLevelRoute.Browser.route) {
                 BrowserScreen(
                     browserViewModel, extractionViewModel, browserWebView, bars, hideBars,
-                    Modifier.padding(innerPadding),
+                    Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
                 )
             }
             composable(TopLevelRoute.Library.route) { Box(Modifier.padding(innerPadding)) { LibraryScreen(libraryViewModel) } }
