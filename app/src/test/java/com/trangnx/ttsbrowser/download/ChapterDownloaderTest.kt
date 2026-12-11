@@ -37,7 +37,7 @@ class ChapterDownloaderTest {
     }
 
     /** Site with chapters 1..[last]; chapter n links to n+1. [failAt]: that chapter fails to load. */
-    private class FakeSite(private val last: Int, private val failAt: Int? = null) : ChapterLoader {
+    private class FakeSite(private val last: Int, var failAt: Int? = null) : ChapterLoader {
         val loaded = mutableListOf<String>()
         override suspend fun load(url: String): ExtractionResult {
             loaded += url
@@ -79,6 +79,22 @@ class ChapterDownloaderTest {
             downloader.state.value,
         )
         assertEquals(2, dao.rows.value.size)
+    }
+
+    @Test
+    fun retryContinuesFromTheFailedChapter() {
+        val site = FakeSite(last = 10, failAt = 3)
+        val downloader = downloader(site)
+        downloader.start(1, "T", url(1), count = 5)
+        assertEquals(ChapterStep.Failed, downloader.run.value!!.chapters.last().step)
+
+        site.failAt = null
+
+        assertTrue(downloader.retry())
+        assertEquals(DownloadState.Finished(1, "T", done = 5, reachedEnd = false), downloader.state.value)
+        assertEquals((1..5).map(::url), downloader.run.value!!.chapters.map { it.url })
+        assertTrue(downloader.run.value!!.chapters.all { it.step == ChapterStep.Done })
+        assertFalse(downloader.retry())
     }
 
     @Test

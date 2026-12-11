@@ -65,6 +65,9 @@ class ChapterDownloader(
 
     private var job: Job? = null
 
+    /** The audio of the latest download, so a retry makes it with the same voice. */
+    private var lastAudio: suspend () -> ChapterAudioMaker? = { null }
+
     /**
      * Downloads [count] chapters starting with [fromUrl], with the audio of the maker [audio] gives (none: text
      * only); `false` if a download is already running.
@@ -77,8 +80,29 @@ class ChapterDownloader(
         audio: suspend () -> ChapterAudioMaker? = { null },
     ): Boolean {
         if (job?.isActive == true || count < 1) return false
-        _state.value = DownloadState.Running(bookId, bookTitle, done = 0, total = count)
-        _run.value = DownloadRun(bookId, bookTitle, count, voice = null)
+        lastAudio = audio
+        launchRun(DownloadRun(bookId, bookTitle, count, voice = null), fromUrl)
+        return true
+    }
+
+    /**
+     * Continues the latest download from its failed chapter, keeping the chapters already done and the
+     * same voice; `false` if a download is running or the latest one has no failed chapter.
+     */
+    fun retry(): Boolean {
+        val run = _run.value ?: return false
+        val failed = run.chapters.lastOrNull()?.takeIf { it.step == ChapterStep.Failed } ?: return false
+        if (job?.isActive == true) return false
+        launchRun(run.copy(chapters = run.chapters.dropLast(1), result = null), failed.url)
+        return true
+    }
+
+    /** Runs [run] onwards from [fromUrl]: the chapters it lists are done and their links are not followed again. */
+    private fun launchRun(run: DownloadRun, fromUrl: String) {
+        val done = run.chapters.size
+        _state.value = DownloadState.Running(run.bookId, run.bookTitle, done, run.total)
+        _run.value = run
+        val audio = lastAudio
         job = scope.launch {
             val maker = try {
                 audio()
@@ -87,9 +111,9 @@ class ChapterDownloader(
             } catch (_: Exception) {
                 null
             }
-            finish(download(bookId, bookTitle, fromUrl, count, maker))
+            val visited = run.chapters.mapTo(HashSet()) { it.url }
+            finish(download(run.bookId, run.bookTitle, fromUrl, done, run.total, visited, maker))
         }
-        return true
     }
 
     fun cancel() {
@@ -119,14 +143,15 @@ class ChapterDownloader(
         bookId: Long,
         title: String,
         fromUrl: String,
+        doneBefore: Int,
         count: Int,
+        visited: HashSet<String>, // a site linking back to an earlier chapter must not loop
         audio: ChapterAudioMaker?,
     ): DownloadState.Finished {
-        _state.value = DownloadState.Running(bookId, title, done = 0, total = count, withAudio = audio != null)
+        _state.value = DownloadState.Running(bookId, title, doneBefore, total = count, withAudio = audio != null)
         updateRun { it.copy(voice = audio?.choice) }
         var url: String? = fromUrl
-        var done = 0
-        val visited = HashSet<String>() // a site linking back to an earlier chapter must not loop
+        var done = doneBefore
         while (url != null && done < count && visited.add(url)) {
             val pageUrl: String = url
             updateRun { it.copy(chapters = it.chapters + ChapterProgress(pageUrl)) }

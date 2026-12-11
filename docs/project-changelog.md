@@ -2,6 +2,12 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.16.0] - 2026-12-12
+
+### Added
+
+- **Thử lại chương tải lỗi**: trong tab **Đang tải** của màn Tải xuống, chương bị lỗi (hoặc dừng giữa chừng) có nút **Thử lại**. Việc tải tiếp tục từ chính chương đó với cùng giọng tạo audio, giữ nguyên các chương đã xong và tải cho đủ số chương đã chọn lúc đầu.
+
 ## [0.15.1] - 2026-12-11
 
 ### Changed

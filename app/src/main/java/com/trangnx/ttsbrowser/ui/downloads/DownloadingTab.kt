@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,9 +44,12 @@ import com.trangnx.ttsbrowser.ui.theme.Hairline
 import com.trangnx.ttsbrowser.ui.theme.MinRowHeight
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
-/** The latest download: a summary card, then its chapters with the newest (the one in progress) first. */
+/**
+ * The latest download: a summary card, then its chapters with the newest (the one in progress) first.
+ * A failed chapter of a finished download has a retry button that continues the download from it.
+ */
 @Composable
-fun DownloadingTab(run: DownloadRun?, onCancel: () -> Unit) {
+fun DownloadingTab(run: DownloadRun?, onCancel: () -> Unit, onRetry: () -> Unit) {
     if (run == null) {
         EmptyState(stringResource(R.string.downloads_running_empty), icon = Icons.Outlined.Download)
         return
@@ -55,7 +59,7 @@ fun DownloadingTab(run: DownloadRun?, onCancel: () -> Unit) {
         item { RunSummary(run, onCancel) }
         itemsIndexed(chapters, key = { _, it -> it.index }) { position, (index, chapter) ->
             if (position > 0) HorizontalDivider(thickness = Hairline, color = MaterialTheme.colorScheme.outlineVariant)
-            ChapterRow(index + 1, chapter)
+            ChapterRow(index + 1, chapter, onRetry.takeIf { !run.running && chapter.step == ChapterStep.Failed })
         }
     }
 }
@@ -86,7 +90,7 @@ private fun RunSummary(run: DownloadRun, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun ChapterRow(number: Int, chapter: ChapterProgress) {
+private fun ChapterRow(number: Int, chapter: ChapterProgress, onRetry: (() -> Unit)?) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = MinRowHeight).padding(horizontal = Spacing.lg, vertical = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -111,6 +115,9 @@ private fun ChapterRow(number: Int, chapter: ChapterProgress) {
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+        if (onRetry != null) {
+            AppButton(stringResource(R.string.state_retry), onRetry, variant = ButtonVariant.Tonal, icon = Icons.Outlined.Refresh)
         }
     }
 }

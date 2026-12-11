@@ -62,7 +62,7 @@ fun DownloadsScreen(onBack: () -> Unit, viewModel: DownloadsViewModel = viewMode
                 Tab(tab == TAB_DOWNLOADED, { tab = TAB_DOWNLOADED }, text = { Text(stringResource(R.string.downloads_tab_done)) })
             }
             when (tab) {
-                TAB_DOWNLOADING -> DownloadingTab(run, viewModel::cancel)
+                TAB_DOWNLOADING -> DownloadingTab(run, viewModel::cancel, { viewModel.retry() })
                 else -> downloaded?.let { DownloadedTab(it, viewModel::deleteBook) } ?: LoadingState()
             }
         }

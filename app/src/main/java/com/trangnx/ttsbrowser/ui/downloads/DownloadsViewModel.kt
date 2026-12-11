@@ -33,6 +33,8 @@ class DownloadsViewModel(
 
     fun cancel() = downloader.cancel()
 
+    fun retry() = downloader.retry()
+
     fun deleteBook(bookId: Long) {
         if ((downloader.state.value as? DownloadState.Running)?.bookId == bookId) downloader.cancel()
         viewModelScope.launch {
