@@ -9,7 +9,7 @@ import threading
 import time
 import tkinter as tk
 from pathlib import Path
-from tkinter import messagebox, scrolledtext, ttk
+from tkinter import messagebox, ttk
 
 import httpx
 
@@ -20,12 +20,12 @@ from .autostart import start_everything
 from .devices_panel import DeniedPanel, DevicesPanel
 from .gui_settings import GuiSettings
 from .gateway_port import GatewayPortField, parse_port, retarget_tunnel
+from .log_panel import LogPanel
 from .process_runner import ManagedProcess, split_command
 from .vieneu_controls import VieneuControls
 from .voices_panel import VoicesPanel
 
 PROJECT_DIR = Path(__file__).resolve().parents[2]
-MAX_LOG_LINES = 1000
 
 
 class MainWindow:
@@ -43,15 +43,17 @@ class MainWindow:
         root.geometry("860x560")
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         self._build_controls()
-        tabs = ttk.Notebook(root)
+        self.tabs = tabs = ttk.Notebook(root)
         tabs.pack(fill="both", expand=True, padx=8, pady=(0, 8))
         self.devices = DevicesPanel(tabs, self.store, settings.data_dir)
         self.denied = DeniedPanel(tabs, settings.data_dir)
         self.voices = VoicesPanel(tabs, VoiceManager(settings))
-        self.log = scrolledtext.ScrolledText(tabs, height=10, state="disabled", font=("Consolas", 9))
+        self.log = LogPanel(tabs)
         for panel, text in [(self.devices, "Thiết bị"), (self.voices, "Giọng"),
                             (self.denied, "Bị từ chối"), (self.log, "Log")]:
             tabs.add(panel, text=text)
+        for key in ("<Control-f>", "<Control-F>"):
+            root.bind_all(key, self._open_log_search)
 
         if autostart:
             start_everything(self)
@@ -182,16 +184,13 @@ class MainWindow:
             label.config(text=running if proc.running else
                          ("· đã tắt" if code is None else f"· đã dừng (mã {code}), xem tab Log"))
 
+    def _open_log_search(self, _event: tk.Event) -> str:
+        self.tabs.select(self.log)
+        self.log.focus_search()
+        return "break"
+
     def _drain_log(self) -> None:
         new = []
         while not self.lines.empty():
             new.append(self.lines.get_nowait())
-        if not new:
-            return
-        self.log.config(state="normal")
-        self.log.insert("end", "\n".join(new) + "\n")
-        extra = int(self.log.index("end-1c").split(".")[0]) - MAX_LOG_LINES
-        if extra > 0:
-            self.log.delete("1.0", f"{extra + 1}.0")
-        self.log.see("end")
-        self.log.config(state="disabled")
+        self.log.append(new)

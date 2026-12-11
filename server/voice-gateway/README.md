@@ -39,7 +39,7 @@ Cửa sổ Tkinter gồm:
   - *Ẩn / Hiện* (mọi loại giọng): cột *Trạng thái* cho biết giọng có hiện trong danh sách giọng của app không; giọng ẩn được tô xám. Gateway bỏ giọng ẩn khỏi `GET /v1/voices`, nhưng vẫn đọc được bằng giọng đó, nên app đang chọn giọng vừa ẩn vẫn đọc tiếp. Danh sách lưu ở `data/hidden-voices.json`, có hiệu lực ở lần app tải lại danh sách giọng, không cần tắt gateway. Đổi tên giữ trạng thái ẩn; xóa thì bỏ tên khỏi danh sách ẩn.
   - *Nghe thử*: phát câu mẫu do VieNeu đọc bằng giọng đó (cùng file nghe thử app dùng, trong `data/demos/`; chưa có thì VieNeu tạo, cần VieNeu đang chạy). *Nghe mẫu gốc*: phát đoạn audio gốc đã cắt để clone, để so sánh.
 - Tab **Bị từ chối**: 200 request bị từ chối gần nhất (sai token, thiết bị bị khóa, IP chưa cho phép, gọi quá nhiều) từ `data/denied.log`.
-- Tab **Log**: output của gateway, cloudflared và VieNeu. Các dòng `GET /health` và `GET /v1/voices` trả 200 của VieNeu bị ẩn: đó là cửa sổ này tự kiểm tra VieNeu mỗi 5 giây; khi lỗi thì vẫn hiện.
+- Tab **Log**: output của gateway, cloudflared và VieNeu. Các dòng `GET /health` và `GET /v1/voices` trả 200 của VieNeu bị ẩn: đó là cửa sổ này tự kiểm tra VieNeu mỗi 5 giây; khi lỗi thì vẫn hiện. Ô **Tìm** ở đầu tab (Ctrl+F từ bất kỳ đâu trong cửa sổ) tô mọi kết quả, không phân biệt hoa thường; Enter/Shift+Enter hoặc nút Sau/Trước để nhảy, Esc để xóa. Log chỉ tự cuộn xuống khi đang ở cuối; cuộn lên đọc thì giữ nguyên chỗ.
 
 Cửa sổ chỉ ghi `devices.json`, gateway chỉ đọc file này, nên có thể sửa thiết bị khi gateway đang chạy (kể cả gateway chạy bằng lệnh riêng).
 
