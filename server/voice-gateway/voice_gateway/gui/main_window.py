@@ -81,7 +81,7 @@ class MainWindow:
         self.tunnel_btn = ttk.Button(box, width=8, command=self.toggle_tunnel)
         self.tunnel_btn.grid(row=1, column=1, padx=6, pady=2)
         self.tunnel_cmd = tk.StringVar(value=saved.get(
-            "cloudflared_command", f"cloudflared tunnel --url {self.address}"))
+            "cloudflared_command", f"cloudflared tunnel --protocol http2 --url {self.address}"))
         ttk.Entry(box, textvariable=self.tunnel_cmd).grid(row=1, column=2, sticky="we")
 
         ttk.Label(box, text="VieNeu").grid(row=2, column=0, sticky="w")

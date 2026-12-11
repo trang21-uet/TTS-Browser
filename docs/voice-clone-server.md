@@ -273,7 +273,7 @@ Trong app: **Cài đặt → Nguồn giọng → VieNeu (máy chủ riêng)**.
    cloudflared tunnel create tts-gateway
    cloudflared tunnel route dns tts-gateway tts-server.crysp.online
    ```
-   rồi đặt lệnh trong ô cloudflared của cửa sổ quản lý thành `cloudflared tunnel run --url http://127.0.0.1:8100 tts-gateway` và bấm **cloudflared: Bật**. Quick tunnel (`trycloudflare.com`) đổi địa chỉ mỗi lần bật nên không dùng được với app.
+   rồi đặt lệnh trong ô cloudflared của cửa sổ quản lý thành `cloudflared tunnel run --protocol http2 --url http://127.0.0.1:8100 tts-gateway` và bấm **cloudflared: Bật**. `--protocol http2` cho cloudflared đi qua TCP 443 thay vì QUIC (UDP 7844), vốn hay bị nhà mạng hoặc router chặn. Quick tunnel (`trycloudflare.com`) đổi địa chỉ mỗi lần bật nên không dùng được với app.
 3. Trong app nhập token, bấm **Lưu và kiểm tra kết nối**. Thành công thì hiện backend của VieNeu và danh sách giọng.
 4. Chọn giọng, hoặc **Thêm giọng từ YouTube**: dán link, đặt tên, nhập mốc bắt đầu nếu video có nhạc nền, đánh dấu xác nhận có quyền dùng giọng. Nghe thử; chưa ưng thì **Thử mốc khác**.
 
@@ -291,6 +291,7 @@ Cách app dùng gateway:
 | Hiện tượng | Nguyên nhân thường gặp | Cách xử lý |
 |---|---|---|
 | App báo "Không kết nối được máy chủ" | PC tắt/ngủ, gateway hoặc cloudflared chưa bật, lệnh cloudflared đang là quick tunnel thay vì named tunnel | Bật PC, VieNeu, gateway, cloudflared; kiểm tra ô lệnh cloudflared là `tunnel run … tts-gateway` |
+| App báo "Máy chủ phản hồi quá lâu", log cloudflared lặp `failed to dial to edge with quic: timeout` | Mạng chặn hoặc làm rớt UDP nên kết nối QUIC tới Cloudflare liên tục đứt | Thêm `--protocol http2` vào lệnh cloudflared, tắt rồi bật lại; log phải có `Registered tunnel connection … protocol=http2` |
 | 502 / 530 từ Cloudflare | Tunnel chạy nhưng gateway tắt, hoặc cloudflared đã tắt | Bật gateway; xem tab Log của cloudflared |
 | 524 khi clone giọng | Cloudflare cắt request không trả lời sau khoảng 100 s | Nhập mốc bắt đầu để gateway chỉ tải đoạn ngắn |
 | 401 / app báo lỗi token | Token sai hoặc đã đổi/xóa trong cửa sổ quản lý | Tạo token mới cho thiết bị và nhập lại trong app |

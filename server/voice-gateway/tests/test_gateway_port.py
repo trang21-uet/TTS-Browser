@@ -20,6 +20,8 @@ def test_parse_port_refuses(text):
 def test_retarget_moves_local_url_only():
     named = "cloudflared tunnel run --url http://127.0.0.1:8100 tts-gateway"
     assert retarget_tunnel(named, 8101) == "cloudflared tunnel run --url http://127.0.0.1:8101 tts-gateway"
+    http2 = "cloudflared tunnel run --protocol http2 --url http://127.0.0.1:8100 tts-gateway"
+    assert retarget_tunnel(http2, 8101) == "cloudflared tunnel run --protocol http2 --url http://127.0.0.1:8101 tts-gateway"
     quick = "cloudflared tunnel --url http://localhost:8100"
     assert retarget_tunnel(quick, 9000) == "cloudflared tunnel --url http://localhost:9000"
     other = "cloudflared tunnel --url http://192.168.1.5:8100"
