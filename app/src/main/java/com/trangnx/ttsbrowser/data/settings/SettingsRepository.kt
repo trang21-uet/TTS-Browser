@@ -31,6 +31,9 @@ enum class ReaderFont { Default, BeVietnamPro, Lora, Serif, Mono }
 /** How the library shows its stories: two cover cards per row, or one row each. */
 enum class LibraryLayout { Grid, List }
 
+/** Light or dark app chrome; [System] follows the device setting. */
+enum class AppTheme { System, Light, Dark }
+
 data class ReaderSettings(
     val fontSizeSp: Int = DEFAULT_FONT_SIZE_SP,
     val theme: ReaderTheme = ReaderTheme.System,
@@ -92,6 +95,12 @@ class SettingsRepository(context: Context) {
         .distinctUntilChanged()
 
     suspend fun setLibraryLayout(layout: LibraryLayout) = edit { it[LIBRARY_LAYOUT] = layout.name }
+
+    val appTheme: Flow<AppTheme> = preferences
+        .map { prefs -> AppTheme.entries.firstOrNull { it.name == prefs[APP_THEME] } ?: AppTheme.System }
+        .distinctUntilChanged()
+
+    suspend fun setAppTheme(theme: AppTheme) = edit { it[APP_THEME] = theme.name }
 
     suspend fun setFontSize(sp: Int) = edit { it[FONT_SIZE] = clampFontSize(sp) }
 
@@ -158,6 +167,7 @@ class SettingsRepository(context: Context) {
         val READER_FONT = stringPreferencesKey("readerFont")
         val AUTO_HIDE_BARS = booleanPreferencesKey("autoHideBars")
         val AD_BLOCK_ENABLED = booleanPreferencesKey("adBlockEnabled")
+        val APP_THEME = stringPreferencesKey("appTheme")
         val LIBRARY_LAYOUT = stringPreferencesKey("libraryLayout")
     }
 }

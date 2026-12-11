@@ -1,6 +1,5 @@
 package com.trangnx.ttsbrowser.ui.reader
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -10,6 +9,7 @@ import com.trangnx.ttsbrowser.data.settings.ReaderTextColor
 import com.trangnx.ttsbrowser.data.settings.ReaderTheme
 import com.trangnx.ttsbrowser.ui.theme.DarkColors
 import com.trangnx.ttsbrowser.ui.theme.LightColors
+import com.trangnx.ttsbrowser.ui.theme.LocalDarkTheme
 
 /** Fixed-color reading schemes: [bg] page, [text] ink, [highlight] the sentence being read. */
 private fun readerScheme(base: ColorScheme, bg: Color, text: Color, variant: Color, highlight: Color) = base.copy(
@@ -56,17 +56,17 @@ val ReaderTextColor.ink: Color?
 
 /**
  * Colors of the story text only (wrap just that, not the bars or sheets): [ReaderTheme.System] keeps
- * the app's Zen Paper scheme, as do Light/Dark when they match the system. A fixed
+ * the app's Zen Paper scheme, as do Light/Dark when they match the app's light/dark mode. A fixed
  * [textColor] replaces the ink and tints the sentence highlight from it.
  */
 @Composable
 fun ReaderColorTheme(theme: ReaderTheme, textColor: ReaderTextColor, content: @Composable () -> Unit) {
-    val systemDark = isSystemInDarkTheme()
+    val appDark = LocalDarkTheme.current
     val base = MaterialTheme.colorScheme
     val themed: ColorScheme = when (theme) {
         ReaderTheme.System -> base
-        ReaderTheme.Light -> if (systemDark) LightColors else base
-        ReaderTheme.Dark -> if (systemDark) base else DarkColors
+        ReaderTheme.Light -> if (appDark) LightColors else base
+        ReaderTheme.Dark -> if (appDark) base else DarkColors
         ReaderTheme.Sepia -> SepiaColors
         ReaderTheme.Mint -> MintColors
         ReaderTheme.Black -> BlackColors

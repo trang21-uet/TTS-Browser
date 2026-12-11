@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.RecordVoiceOver
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -93,10 +95,8 @@ fun SystemVoiceSettingsButton(onSettingsClosed: () -> Unit) {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         onSettingsClosed()
     }
-    TextButton(onClick = {
+    SubScreenRow(stringResource(R.string.settings_system_voice_action), hint = null, icon = Icons.Outlined.RecordVoiceOver) {
         openSettings(context, Intent("com.android.settings.TTS_SETTINGS"), launch = { launcher.launch(it) })
-    }) {
-        Text(stringResource(R.string.settings_system_voice_action))
     }
 }
 

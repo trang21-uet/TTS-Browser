@@ -12,7 +12,7 @@ Hệ thiết kế của TTS Browser: tối giản, ấm, giống sách giấy, g
 
 ## Màu
 
-Bảng màu cố định, **không dùng dynamic color**. Sáng/tối theo hệ thống. Luôn đọc màu qua `MaterialTheme.colorScheme`, không viết hex trong màn hình (ngoại lệ: các nền đọc cố định trong `ReaderColors.kt`).
+Bảng màu cố định, **không dùng dynamic color**. Sáng/tối theo lựa chọn **Giao diện** trong Cài đặt (mặc định theo máy); cần biết đang tối hay sáng thì đọc `LocalDarkTheme.current`, không gọi `isSystemInDarkTheme()`. Luôn đọc màu qua `MaterialTheme.colorScheme`, không viết hex trong màn hình (ngoại lệ: các nền đọc cố định trong `ReaderColors.kt`).
 
 | Vai trò | Token | Sáng | Tối |
 |---|---|---|---|
@@ -51,7 +51,8 @@ Font đóng gói sẵn trong `res/font`, **không tải font qua mạng**.
 | Component | Dùng khi | Ghi chú |
 |---|---|---|
 | `AppButton(text, onClick, variant, icon, loading)` | Mọi nút có chữ | `Primary`: hành động chính, tối đa 1/màn. `Tonal`: hành động nổi bật thứ hai, nút nổi "Đọc". `Secondary`: viền, đặt cạnh Primary. `Text`: trong dialog/banner. `loading = true` giữ nguyên kích thước và chặn bấm lặp. |
-| `AppTextField(...)` | Ô nhập, ô tìm kiếm, địa chỉ | Nền `surfaceContainerHighest`, không gạch chân. `error` thay cho `supportingText` và phải nói rõ sai gì, sửa thế nào. Placeholder là ví dụ thật ("truyenfull.vn/…"); ô một dòng cắt placeholder dài bằng "…", không xuống dòng. Bản nhận `TextFieldValue` cho ô cần điều khiển vùng chọn (thanh địa chỉ chọn cả URL khi chạm). |
+| `AppTextField(...)` | Ô nhập, ô tìm kiếm, địa chỉ | Nền `surfaceContainerHighest`, không gạch chân. `error` thay cho `supportingText` và phải nói rõ sai gì, sửa thế nào. Placeholder là ví dụ thật ("truyenfull.vn/…"); ô một dòng cắt placeholder dài bằng "…", không xuống dòng. Bản nhận `TextFieldValue` cho ô cần điều khiển vùng chọn (thanh địa chỉ chọn cả URL khi chạm). Ô bí mật (token) truyền `visualTransformation = PasswordVisualTransformation()`. |
+| `NoticeCard(text, icon?)` | Điều người dùng nên biết trước khi dùng một màn (dữ liệu gửi đi đâu, lỗi thì sao) | Nền `secondaryContainer`, shape `medium`, icon `primary`. Không có nút, không dùng cho lỗi. |
 | `AppCard(onClick?, contentPadding)` | Nhóm nội dung liên quan | Phẳng, viền mảnh. Danh sách dài dùng hàng + divider, không mỗi hàng một card. |
 | `InfoTable(rows)` / `InfoRow(label, value)` | Thông tin về một đối tượng (nguồn truyện, tiến độ, giọng, phiên bản) | Hai cột nhãn–giá trị. Không dùng cho danh sách nhiều đối tượng. |
 | `LoadingState(message?)` | Chờ nội dung chiếm cả vùng | Chờ nhỏ trong hàng/nút: `CircularProgressIndicator` 24 dp hoặc `AppButton(loading = true)`. |
@@ -69,7 +70,8 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 
 ## Hành vi đã thống nhất
 
-- Settings: padding 20 dp, nhóm cách nhau 20 dp. Nhóm giọng đọc dùng radio có semantics `RadioButton` và heading rõ ràng. Nội dung cuộn được để hỗ trợ cỡ chữ lớn.
+- Settings: tiêu đề "Cài đặt" `titleLarge` (Literata), padding 16 dp, mỗi nhóm là một `SettingsGroup` (AppCard, heading `primary`, gợi ý tùy chọn), cách nhau 12 dp. Hàng dùng chung trong `SettingsRows.kt`: `ChoiceRow` (radio; hàng đang chọn tô `secondaryContainer`), `SubScreenRow` (icon + chevron, mở màn con hoặc hướng dẫn), `SwitchRow` (cả hàng bật/tắt). Lựa chọn ít mục như Giao diện cũng dùng radio, không dùng segmented button vì cắt chữ ở cỡ chữ lớn. Nội dung cuộn được.
+- VieNeu: `NoticeCard` về quyền riêng tư, nhóm "Máy chủ và kết nối" (địa chỉ dạng `InfoTable`, token ẩn, nút Primary rộng hết hàng, nhãn "Đã kết nối" có tick `tertiary`), nhóm "Giọng VieNeu" gồm `ChoiceRow` kèm nút nghe thử, rồi nút Secondary "Thêm giọng từ YouTube" và nút Text "Làm mới danh sách".
 - Tốc độ/cao độ: slider có nhãn giá trị, lưu khi nhả tay, khóa tương tác trong lúc ghi DataStore. Lỗi lưu báo bằng snackbar.
 - Chỉ hiện phần chọn giọng Edge khi đã chọn Edge. Thông tin về việc gửi câu đọc tới Microsoft đặt ngay trong nhóm đó.
 - Thông báo dự phòng: snackbar khi Activity STARTED, Toast khi app ở nền. Không lặp thông báo cho từng câu.
@@ -80,7 +82,7 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 
 ## Hướng bố cục (các đợt sau)
 
-Đã làm xong cả ba màn: Trình duyệt (0.11.0), Trình đọc (0.12.0), Thư viện (0.13.0). Chi tiết nằm ở "Hành vi đã thống nhất".
+Đã làm xong: Trình duyệt (0.11.0), Trình đọc (0.12.0), Thư viện (0.13.0), Cài đặt và VieNeu (0.14.0). Chi tiết nằm ở "Hành vi đã thống nhất".
 
 ## Kiểm tra giao diện
 

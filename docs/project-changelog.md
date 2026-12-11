@@ -2,6 +2,17 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.14.0] - 2026-12-11
+
+### Added
+
+- **Cài đặt → Giao diện**: chọn Sáng, Tối hoặc Theo cài đặt của máy. Áp dụng ngay cho cả app, kể cả màu icon trên thanh trạng thái; nền đọc "Hệ thống" của trình đọc cũng theo lựa chọn này.
+
+### Changed
+
+- **Cài đặt** chia thành các thẻ: Nguồn giọng đọc, giọng hoặc màn VieNeu của nguồn đang chọn, Điều chỉnh giọng đọc, Giao diện, Đọc truyện, Trình duyệt, Cập nhật. Nguồn đang chọn được tô nền; "Cài đặt VieNeu", "Nghe khi tắt màn hình" và "Cài đặt giọng hệ thống" là hàng có mũi tên.
+- **VieNeu**: ghi chú quyền riêng tư thành khung thông tin ở đầu màn; thẻ "Máy chủ và kết nối" gồm địa chỉ, token, nút "Lưu và kiểm tra kết nối" rộng hết hàng và nhãn "Đã kết nối"; thẻ "Giọng VieNeu" chứa danh sách giọng cùng nút "Thêm giọng từ YouTube" và "Làm mới danh sách".
+
 ## [0.13.0] - 2026-12-11
 
 ### Added

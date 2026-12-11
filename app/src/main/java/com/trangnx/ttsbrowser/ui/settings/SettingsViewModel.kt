@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.trangnx.ttsbrowser.TtsBrowserApp
+import com.trangnx.ttsbrowser.data.settings.AppTheme
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
 import com.trangnx.ttsbrowser.data.settings.SpeechEngine
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
@@ -33,6 +34,8 @@ class SettingsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), true)
     val adBlockEnabled: StateFlow<Boolean> = repository.adBlockEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), true)
+    val appTheme: StateFlow<AppTheme> = repository.appTheme
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), AppTheme.System)
     val updateState = updates.state
     val installedVersion = updates.installedVersion
 
@@ -48,6 +51,7 @@ class SettingsViewModel(
     fun setAutoUpdateCheck(enabled: Boolean) = save { repository.setAutoUpdateCheck(enabled) }
     fun setAutoHideBars(enabled: Boolean) = save { repository.setAutoHideBars(enabled) }
     fun setAdBlockEnabled(enabled: Boolean) = save { repository.setAdBlockEnabled(enabled) }
+    fun setAppTheme(theme: AppTheme) = save { repository.setAppTheme(theme) }
     fun onUpdateAction() = updates.primaryAction()
 
     private fun save(action: suspend () -> Unit) {

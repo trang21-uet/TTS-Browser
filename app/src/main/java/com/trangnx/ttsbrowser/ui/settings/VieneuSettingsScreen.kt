@@ -19,11 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.ui.common.LoadingState
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /** Sub-screen of Settings for the VieNeu voice source: server token, voices and their demos, cloning. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,8 +53,8 @@ fun VieneuSettingsScreen(
             LoadingState(Modifier.padding(padding))
         } else {
             Column(
-                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(Spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
                 VieneuSettingsSection(current, enabled = true, viewModel = viewModel)
             }
