@@ -46,7 +46,7 @@ Cửa sổ chỉ ghi `devices.json`, gateway chỉ đọc file này, nên có th
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
 | `GATEWAY_TOKEN` | trống | Chỉ để chuyển từ bản cũ: nếu chưa có `data/devices.json`, token này được nhập thành thiết bị "GATEWAY_TOKEN" |
-| `RATE_LIMIT_PER_MINUTE` | `120` | Số request tối đa mỗi thiết bị mỗi phút; `0` để tắt |
+| `RATE_LIMIT_PER_MINUTE` | `600` | Số request tối đa mỗi thiết bị mỗi phút (mỗi câu đọc là một request); `0` để tắt |
 | `PREPARE_VOICE_DEMOS` | `1` | `1`: khi khởi động, tạo sẵn file nghe thử cho mọi giọng chưa có (mỗi giọng vài giây GPU). `0`: chỉ tạo khi app xin |
 | `VIENEU_URL` | `http://127.0.0.1:8000` | Địa chỉ VieNeu |
 | `VIENEU_API_KEY` | trống | Khóa VieNeu, nếu VieNeu có đặt `VIENEU_API_KEY` |

@@ -31,7 +31,7 @@ class Settings:
     enroll_timeout: float
     speech_timeout: float
     # Requests per device per minute; 0 turns the limit off.
-    rate_limit_per_minute: int = 120
+    rate_limit_per_minute: int = 600
     # Make every voice's demo clip at start (off saves GPU time; clips are then made on request).
     prepare_demos: bool = True
 
@@ -69,6 +69,6 @@ def load_settings() -> Settings:
         download_timeout=_env_float("DOWNLOAD_TIMEOUT", 120.0),
         enroll_timeout=_env_float("ENROLL_TIMEOUT", 90.0),
         speech_timeout=_env_float("SPEECH_TIMEOUT", 60.0),
-        rate_limit_per_minute=int(_env_float("RATE_LIMIT_PER_MINUTE", 120)),
+        rate_limit_per_minute=int(_env_float("RATE_LIMIT_PER_MINUTE", 600)),
         prepare_demos=os.environ.get("PREPARE_VOICE_DEMOS", "1").strip() != "0",
     )

@@ -218,7 +218,7 @@ Bảo mật:
 - Cả hai dịch vụ chỉ bind loopback. Mọi endpoint của gateway, kể cả `/health`, đều cần token của một thiết bị đang được cho phép.
 - `data/devices.json` chỉ lưu SHA-256 của token. Thiết bị có thể bị khóa, đổi token, xóa, hoặc chỉ cho gọi từ một số IP/dải CIDR; thay đổi có hiệu lực từ request kế tiếp, không cần khởi động lại.
 - IP thật lấy từ `CF-Connecting-IP` hoặc `X-Forwarded-For`, và chỉ tin header này khi kết nối đến từ loopback (cloudflared).
-- Mỗi thiết bị tối đa `RATE_LIMIT_PER_MINUTE` request/phút (mặc định 120), quá thì 429 `rate_limited`. Request bị từ chối ghi vào `data/denied.log`.
+- Mỗi thiết bị tối đa `RATE_LIMIT_PER_MINUTE` request/phút (mặc định 600; mỗi câu là một request), quá thì 429 `rate_limited`. Request bị từ chối ghi vào `data/denied.log`.
 - Gateway không ghi log token hay văn bản truyện.
 - Lỗi chỉ trả `{"code","message"}`, không có đường dẫn hay stack trace; thông báo lỗi clone của VieNeu chỉ ghi vào log.
 - URL chỉ nhận `https` tới `youtube.com`, `www.youtube.com`, `m.youtube.com`, `youtu.be`, không có userinfo hay cổng lạ.
