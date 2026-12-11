@@ -25,6 +25,16 @@ class VieneuHelpersTest {
         assertEquals(144, wav.size)
     }
 
+    @Test fun `reads back the PCM of a mono 16-bit WAV and refuses other files`() {
+        val wav = PcmWav.wrapMono16(ByteArray(100) { it.toByte() }, 24_000)
+        assertEquals(Triple(24_000, 44, 100), PcmWav.readMono16(wav))
+        val streamed = wav.copyOf().also { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).putInt(40, -1) }
+        assertEquals(Triple(24_000, 44, 100), PcmWav.readMono16(streamed))
+        val stereo = wav.copyOf().also { ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).putShort(22, 2) }
+        assertNull(PcmWav.readMono16(stereo))
+        assertNull(PcmWav.readMono16("ID3 not a wav file".toByteArray()))
+    }
+
     @Test fun `errors map to TextToSpeech codes`() {
         assertEquals(TextToSpeech.ERROR_INVALID_REQUEST, ttsErrorCode(VieneuException(400, "invalid_speech_request", "x")))
         assertEquals(TextToSpeech.ERROR_NETWORK_TIMEOUT, ttsErrorCode(VieneuException(504, "vieneu_timeout", "x")))

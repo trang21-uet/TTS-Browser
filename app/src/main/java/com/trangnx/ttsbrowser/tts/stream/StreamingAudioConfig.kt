@@ -19,6 +19,8 @@ data class StreamingAudioConfig(
      * audio is reused at any speed. False: the synthesizer bakes rate and pitch into the audio.
      */
     val playerAppliesSpeed: Boolean,
+    /** Sentences synthesized at once while a chapter is downloaded: no one waits, so the server may be kept full. */
+    val downloadCount: Int = prefetchCount,
 )
 
 /** A network voice: who synthesizes its sentences and how their audio is played and cached. */

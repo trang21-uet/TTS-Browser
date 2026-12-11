@@ -29,6 +29,8 @@ class VieneuTtsEngine private constructor(engine: StreamingTtsEngine) : TtsEngin
             // 24 kHz 16-bit mono is ~48 KB/s: a 10 s sentence is ~0.5 MB.
             cacheBytes = 16 * 1024 * 1024,
             playerAppliesSpeed = true,
+            // VieNeu batches up to 16 streams on the GPU (VIENEU_MAX_STREAMS): fill them when downloading.
+            downloadCount = 16,
         )
 
         fun voice(client: VieneuTtsClient, voice: String) = NetworkVoice(voice, CONFIG, VieneuSynthesizer(client, voice))

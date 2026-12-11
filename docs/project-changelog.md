@@ -2,6 +2,13 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.15.1] - 2026-12-11
+
+### Changed
+
+- **Tải chương bằng giọng VieNeu nhanh hơn**: app gửi tối đa 16 câu cùng lúc (trước là 6) và gửi câu mới ngay khi một câu xong, thay vì chờ cả nhóm 6 câu. GPU của máy chủ VieNeu (xử lý tối đa 16 luồng cùng lúc) được dùng gần hết. Lúc đọc trực tiếp vẫn tiền tải 6 câu như cũ.
+- **Audio VieNeu đã tải nhỏ hơn khoảng 10 lần**: mỗi câu được nén từ WAV sang Opus 32 kbps trước khi lưu (khoảng 0,25 MB mỗi phút thay vì 2,9 MB). Cần Android 10 trở lên; máy cũ hơn hoặc khi nén lỗi thì vẫn lưu WAV như trước. Audio đã tải trước bản này vẫn là WAV và vẫn phát bình thường. Audio Edge vốn là MP3 nên không đổi.
+
 ## [0.15.0] - 2026-12-11
 
 ### Added

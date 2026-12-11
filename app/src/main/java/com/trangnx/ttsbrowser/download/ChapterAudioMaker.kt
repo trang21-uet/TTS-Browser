@@ -10,11 +10,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
  * Makes the audio of every sentence of a downloaded chapter ahead with [choice], synthesized by [voice],
  * so the chapter plays from [store] without the network. Sentences are cut exactly as the reader cuts them.
+ * [compress] turns each sentence's audio into what is stored (blocking, run on [io]); it must return a
+ * file ExoPlayer can play, or its input unchanged.
  */
 class ChapterAudioMaker(
     val choice: DownloadVoice,
@@ -22,6 +26,7 @@ class ChapterAudioMaker(
     private val store: AudioDiskStore,
     private val segmenter: SentenceSegmenter = SentenceSegmenter(),
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val compress: (ByteArray) -> ByteArray = { it },
 ) {
     /**
      * Throws when a sentence cannot be synthesized or stored; the sentences made before stay stored.
@@ -31,16 +36,15 @@ class ChapterAudioMaker(
         val keys = segmenter.segment(chapter.paragraphs).map { voice.key(it.text, choice.rate, choice.pitch) }.distinct()
         var done = 0
         onProgress(done, keys.size)
-        // As many requests at once as the player prefetches: what the voice's server is known to take.
-        keys.chunked(voice.config.prefetchCount).forEach { batch ->
-            coroutineScope {
-                batch.map { key ->
-                    async {
-                        makeOne(bookId, chapter.url, key)
-                        onProgress(++done, keys.size)
-                    }
-                }.awaitAll()
-            }
+        // A sliding window, not fixed batches: a long sentence must not leave the server's other slots idle.
+        val slots = Semaphore(voice.config.downloadCount)
+        coroutineScope {
+            keys.map { key ->
+                async {
+                    slots.withPermit { makeOne(bookId, chapter.url, key) }
+                    onProgress(++done, keys.size)
+                }
+            }.awaitAll()
         }
     }
 
@@ -50,6 +54,6 @@ class ChapterAudioMaker(
             return
         }
         val audio = voice.synthesizer.synthesize(key.text, key.rate, key.pitch)
-        withContext(io) { store.put(bookId, chapterUrl, key, audio) }
+        withContext(io) { store.put(bookId, chapterUrl, key, compress(audio)) }
     }
 }

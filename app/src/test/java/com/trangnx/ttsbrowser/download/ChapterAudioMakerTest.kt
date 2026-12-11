@@ -15,6 +15,7 @@ import com.trangnx.ttsbrowser.tts.stream.NetworkVoice
 import com.trangnx.ttsbrowser.tts.stream.StreamingAudioConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
@@ -56,6 +57,35 @@ class ChapterAudioMakerTest {
         assertEquals(sentences.toSet(), synthesized.toSet())
         val key = voice().key(sentences.first(), 1.5f, 1f)
         assertArrayEquals("${sentences.first()}@1.5".toByteArray(), store[key])
+    }
+
+    @Test
+    fun storesTheCompressedAudio() = runBlocking {
+        val maker = ChapterAudioMaker(DownloadVoice(SpeechEngine.Edge, "voice-a", 1.5f, 1f), voice(), store,
+            io = Dispatchers.Unconfined, compress = { it + 0 })
+        maker.make(1, CHAPTER)
+        assertArrayEquals("${sentences.first()}@1.5".toByteArray() + 0, store[voice().key(sentences.first(), 1.5f, 1f)])
+    }
+
+    @Test
+    fun keepsDownloadCountSentencesInFlight() = runBlocking {
+        var running = 0
+        var most = 0
+        val slow = NetworkVoice(
+            "voice-b",
+            StreamingAudioConfig(prefetchCount = 2, fileExtension = "wav", cacheBytes = 1024, playerAppliesSpeed = true, downloadCount = 4),
+        ) { text, _, _ ->
+            synchronized(this@ChapterAudioMakerTest) { most = maxOf(most, ++running) }
+            delay(if (text.endsWith("0.")) 200 else 20)
+            synchronized(this@ChapterAudioMakerTest) { running-- }
+            text.toByteArray()
+        }
+        val chapter = CHAPTER.copy(paragraphs = (1..20).map { "Câu số $it." } + "Câu mười." )
+        var progress = 0
+        ChapterAudioMaker(DownloadVoice(SpeechEngine.VieNeu, "voice-b"), slow, store, io = Dispatchers.IO)
+            .make(1, chapter) { made, _ -> progress = made }
+        assertEquals(4, most)
+        assertEquals(21, progress)
     }
 
     @Test

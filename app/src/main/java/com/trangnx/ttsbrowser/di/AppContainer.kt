@@ -16,6 +16,7 @@ import com.trangnx.ttsbrowser.data.repo.BrowsingRepository
 import com.trangnx.ttsbrowser.data.repo.LibraryRepository
 import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
 import com.trangnx.ttsbrowser.download.ChapterAudioMaker
+import com.trangnx.ttsbrowser.download.OpusAudioCompressor
 import com.trangnx.ttsbrowser.download.ChapterDownloader
 import com.trangnx.ttsbrowser.download.DownloadVoice
 import com.trangnx.ttsbrowser.extraction.ChapterLoader
@@ -180,7 +181,8 @@ class AppContainer(context: Context) {
             SpeechEngine.Edge -> EdgeTtsEngine.voice(edgeClient, choice.voice)
             SpeechEngine.VieNeu -> VieneuTtsEngine.voice(savedVieneuClient() ?: return null, choice.voice)
         }
-        return ChapterAudioMaker(choice, voice, audioDiskStore)
+        // Edge already sends compact MP3; VieNeu's WAV is stored as Opus, about a tenth of the size.
+        return ChapterAudioMaker(choice, voice, audioDiskStore, compress = OpusAudioCompressor::compress)
     }
 
     /** Names of the voices on the user's VieNeu server; throws when it cannot be reached. */

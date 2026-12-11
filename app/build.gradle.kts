@@ -21,8 +21,10 @@ android {
         applicationId = "com.trangnx.ttsbrowser"
         minSdk = 26
         targetSdk = 36
-        versionCode = 22
-        versionName = "0.15.0"
+        versionCode = 23
+        versionName = "0.15.1"
+        // Device tests cover what needs real codecs (Opus encoding of downloaded audio).
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The user's own voice gateway, reached through a cloudflared named tunnel.
         buildConfigField("String", "VIENEU_GATEWAY_URL", "\"https://tts-server.crysp.online/\"")
     }
@@ -92,4 +94,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
     testImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
 }
