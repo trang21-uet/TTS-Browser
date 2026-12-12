@@ -29,10 +29,10 @@ Priority trung bình. Đổi dialog thành bottom sheet, bỏ chip số, chọn 
 4. DESIGN.md, changelog, version.
 
 ## Todo
-- [ ] Map giọng sang nhóm menu + test
-- [ ] `DownloadChaptersSheet`
-- [ ] Thay chỗ gọi, xóa file cũ
-- [ ] DESIGN.md, changelog, version
+- [x] Map giọng sang nhóm menu + test
+- [x] `DownloadChaptersSheet`
+- [x] Thay chỗ gọi, xóa file cũ
+- [x] DESIGN.md, changelog, version
 
 ## Success criteria
 - Nhập 0, 501, rỗng → nút tắt, có lỗi rõ ràng; nhập 12 → nút "Tải 12 chương".

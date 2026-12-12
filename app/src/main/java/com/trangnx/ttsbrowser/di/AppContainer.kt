@@ -41,6 +41,7 @@ import com.trangnx.ttsbrowser.tts.edge.EdgeTtsEngine
 import com.trangnx.ttsbrowser.tts.TtsEngine
 import com.trangnx.ttsbrowser.tts.stream.AudioDiskStore
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuTtsClient
+import com.trangnx.ttsbrowser.tts.vieneu.VieneuVoice
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuTtsEngine
 import com.trangnx.ttsbrowser.data.settings.VieneuServer
 import com.trangnx.ttsbrowser.ui.browser.message
@@ -186,7 +187,7 @@ class AppContainer(context: Context) {
     }
 
     /** Names of the voices on the user's VieNeu server; throws when it cannot be reached. */
-    suspend fun vieneuVoiceNames(): List<String> = savedVieneuClient()?.voices()?.map { it.name }.orEmpty()
+    suspend fun vieneuVoices(): List<VieneuVoice> = savedVieneuClient()?.voices().orEmpty()
 
     private suspend fun savedVieneuClient() = vieneuClient(settingsRepository.speechSettings.first().vieneuServer)
 

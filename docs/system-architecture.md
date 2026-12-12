@@ -26,7 +26,7 @@ app/src/main/java/com/trangnx/ttsbrowser/
 │   ├── browser/       BrowserScreen, BrowserViewModel, BrowserWebView (WebView giữ ở AppNavHost, sống qua đổi tab), BrowserAddressBar, PageLinkList, UrlInputResolver
 │   ├── reader/        ReaderScreen, ReaderViewModel, ReaderText (highlight, chạm câu, tự cuộn), ReaderControls, ReaderDisplaySheet (phông, cỡ chữ, màu nền/chữ), ReaderColors, ReaderFonts, ReaderSwatches, SentenceSpans
 │   ├── common/        AutoHideBars (BarsVisibility: ẩn thanh khi cuộn xuống, hiện khi cuộn lên; dùng cho trình duyệt và reader)
-│   ├── library/       LibraryScreen, LibraryViewModel (mở truyện đã lưu qua ChapterLoader), DownloadChaptersDialog (tải chương offline)
+│   ├── library/       LibraryScreen, LibraryViewModel (mở truyện đã lưu qua ChapterLoader), DownloadChaptersSheet (sheet tải chương offline)
 │   ├── settings/      SettingsScreen, SettingsViewModel (chặn quảng cáo, tự ẩn thanh công cụ, nguồn giọng, hai giọng Edge, tốc độ/cao độ); VieneuSettingsSection, VieneuSettingsViewModel, VieneuUiState, VieneuCloneDialog, SampleAudioPlayer (máy chủ, giọng, clone từ YouTube)
 │   └── player/        MiniPlayerBar, PlayPauseButton, SleepTimerSheet
 ├── extraction/        ReadabilityExtractor, ChapterLinkFinder, TextCleaner, JsResult/RawPage, PageScriptRunner, PageWebViewSettings, ElementPicker (chọn vùng thủ công), ChapterLoader/OfflineFirstChapterLoader, HeadlessPageLoader, AdBlocker/AdHostBlocklist (chặn host quảng cáo từ assets/ad-hosts.txt cho WebView trình duyệt và headless)

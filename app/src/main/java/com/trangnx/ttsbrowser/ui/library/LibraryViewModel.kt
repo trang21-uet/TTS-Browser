@@ -15,6 +15,7 @@ import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
 import com.trangnx.ttsbrowser.download.ChapterAudioMaker
 import com.trangnx.ttsbrowser.download.ChapterDownloader
 import com.trangnx.ttsbrowser.download.DownloadVoice
+import com.trangnx.ttsbrowser.tts.vieneu.VieneuVoice
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 import com.trangnx.ttsbrowser.download.DownloadState
 import com.trangnx.ttsbrowser.data.settings.LibraryLayout
@@ -52,7 +53,7 @@ class LibraryViewModel(
     private val offline: OfflineChapterRepository,
     private val downloader: ChapterDownloader,
     private val audioMakerFor: suspend (DownloadVoice) -> ChapterAudioMaker?,
-    private val listVieneuVoices: suspend () -> List<String>,
+    private val listVieneuVoices: suspend () -> List<VieneuVoice>,
 ) : ViewModel() {
 
     /** Book id → number of chapters downloaded for offline reading. */
@@ -65,10 +66,10 @@ class LibraryViewModel(
     val speechSettings: StateFlow<SpeechSettings?> = settings.speechSettings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
-    private val _vieneuVoices = MutableStateFlow<List<String>>(emptyList())
+    private val _vieneuVoices = MutableStateFlow<List<VieneuVoice>>(emptyList())
 
     /** VieNeu voices the download can make audio with; empty when the server is not set up or unreachable. */
-    val vieneuVoices: StateFlow<List<String>> = _vieneuVoices.asStateFlow()
+    val vieneuVoices: StateFlow<List<VieneuVoice>> = _vieneuVoices.asStateFlow()
 
     /** Asks the VieNeu server for its voices, for the download dialog. */
     fun loadVieneuVoices() {
@@ -235,7 +236,7 @@ class LibraryViewModel(
                     container.offlineChapterRepository,
                     container.chapterDownloader,
                     container::chapterAudioMaker,
-                    container::vieneuVoiceNames,
+                    container::vieneuVoices,
                 )
             }
         }

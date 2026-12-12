@@ -61,6 +61,15 @@ val EmptyStateBadgeSize = 88.dp
 val EmptyStateIconSize = 40.dp
 val StepNumberSize = 26.dp
 
+/** Tallest a [com.trangnx.ttsbrowser.ui.common.MenuField] menu gets (about five choices); more scroll. */
+val MenuMaxHeight = 320.dp
+
+/** Outline of a focused [com.trangnx.ttsbrowser.ui.common.AppTextField] with focusOutline. */
+val FocusOutlineWidth = 2.dp
+
+/** Field for a count typed on the number pad (chapters to download). */
+val NumberEntryWidth = 120.dp
+
 /** Hairline used for card outlines and table dividers. */
 val Hairline = 1.dp
 

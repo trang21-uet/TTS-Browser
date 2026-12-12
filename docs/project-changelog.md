@@ -2,6 +2,13 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.18.1] - 2026-12-12
+
+### Changed
+
+- **Tải chương đọc offline** giờ là bảng trượt từ dưới lên thay cho hộp thoại. Dòng đầu ghi tên truyện và chương bắt đầu ("· bắt đầu từ Ch. 476"); số chương gõ thẳng vào ô số, bỏ các nút 10/20/50/100; nút ghi rõ "Tải 12 chương". Nhập 0, quá 500 hoặc để trống thì ô báo đỏ và nút tắt. Bàn phím mở không che nút.
+- Giọng tạo audio chọn trong một menu chia nhóm Không tạo audio / Edge TTS / VieNeu; giọng clone có nhãn "Giọng clone", nhóm VieNeu chỉ hiện khi máy chủ VieNeu trả được danh sách giọng. Menu cao tối đa khoảng 5 mục, nhiều giọng hơn thì cuộn, và mở ra đã cuộn tới giọng đang chọn.
+
 ## [0.18.0] - 2026-12-12
 
 ### Added

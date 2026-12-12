@@ -124,7 +124,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
     val vieneuVoices by viewModel.vieneuVoices.collectAsStateWithLifecycle()
     LaunchedEffect(downloadFor != null) { if (downloadFor != null) viewModel.loadVieneuVoices() }
     downloadFor?.let { item ->
-        DownloadChaptersDialog(
+        DownloadChaptersSheet(
             item = item,
             downloaded = downloadedOf(item),
             settings = speechSettings ?: return@let,

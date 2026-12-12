@@ -2,6 +2,8 @@ package com.trangnx.ttsbrowser.ui.common
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.trangnx.ttsbrowser.R
+import com.trangnx.ttsbrowser.ui.theme.MenuMaxHeight
 import com.trangnx.ttsbrowser.ui.theme.MinRowHeight
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
@@ -50,7 +54,7 @@ data class MenuGroup(val title: String?, val options: List<MenuOption>)
  * Picks one option out of grouped ones when a radio list would make a dialog too long. The row
  * (≥ [MinRowHeight], tappable as a whole) shows the [selected] option on two lines and a chevron;
  * the menu drops down under it, groups have headings, and the selected option is tinted
- * primaryContainer with "Đang dùng".
+ * primaryContainer with "Đang dùng" and bold. The menu is at most [MenuMaxHeight] tall and scrolls beyond.
  */
 @Composable
 fun MenuField(
@@ -84,7 +88,10 @@ fun MenuField(
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                modifier = Modifier.width(with(LocalDensity.current) { rowWidth.toDp() }),
+                // Capped like the mockup's menu: a long VieNeu voice list scrolls instead of filling the screen.
+                modifier = Modifier
+                    .width(with(LocalDensity.current) { rowWidth.toDp() })
+                    .heightIn(max = MenuMaxHeight),
             ) {
                 groups.forEach { group -> MenuGroupItems(group, selected.key) { expanded = false; onSelect(it) } }
             }
@@ -108,8 +115,11 @@ private fun MenuGroupItems(group: MenuGroup, selectedKey: String, onSelect: (Men
     group.options.forEach { option ->
         val isSelected = option.key == selectedKey
         val badge = if (isSelected) stringResource(R.string.menu_field_current) else option.tag
+        // The menu opens scrolled to the choice in use, which may sit below a capped menu's fold.
+        val bringIntoView = remember { BringIntoViewRequester() }
+        if (isSelected) LaunchedEffect(Unit) { bringIntoView.bringIntoView() }
         DropdownMenuItem(
-            text = { OptionLines(option) },
+            text = { OptionLines(option, bold = isSelected) },
             onClick = { onSelect(option) },
             trailingIcon = badge?.let {
                 {
@@ -120,20 +130,21 @@ private fun MenuGroupItems(group: MenuGroup, selectedKey: String, onSelect: (Men
                     )
                 }
             },
+            // Default 48 dp items, as in the mockup: the closed row stays MinRowHeight tall.
             modifier = Modifier
-                .heightIn(min = MinRowHeight)
+                .bringIntoViewRequester(bringIntoView)
                 .then(if (isSelected) Modifier.background(colors.primaryContainer) else Modifier),
         )
     }
 }
 
 @Composable
-private fun OptionLines(option: MenuOption, modifier: Modifier = Modifier) {
+private fun OptionLines(option: MenuOption, modifier: Modifier = Modifier, bold: Boolean = true) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Text(
             option.title,
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Bold,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

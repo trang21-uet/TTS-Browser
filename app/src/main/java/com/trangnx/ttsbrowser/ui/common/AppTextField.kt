@@ -1,24 +1,35 @@
 package com.trangnx.ttsbrowser.ui.common
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import com.trangnx.ttsbrowser.ui.theme.FocusOutlineWidth
 
 /**
  * Filled, borderless field on the highest paper tone (surfaceContainerHighest) with rounded corners,
  * so it still shows on dialogs and floating bars, which use surfaceContainerHigh. No underline: focus
  * shows as the brown cursor and label color.
  * [error] replaces [supportingText] and turns the field red; say what is wrong and how to fix it.
+ * [isError] alone turns it red when the message is shown beside the field instead of under it.
+ * [focusOutline] draws a 2 dp primary outline while focused, for a short field that stands alone
+ * (the chapter count of the download sheet) where the cursor alone is easy to miss.
  */
 @Composable
 fun AppTextField(
@@ -29,6 +40,9 @@ fun AppTextField(
     placeholder: String? = null,
     supportingText: String? = null,
     error: String? = null,
+    isError: Boolean = error != null,
+    focusOutline: Boolean = false,
+    textStyle: TextStyle = LocalTextStyle.current,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
@@ -38,16 +52,25 @@ fun AppTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val helper = error ?: supportingText
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val outline = when {
+        !focusOutline || !focused -> Modifier
+        isError -> Modifier.border(FocusOutlineWidth, MaterialTheme.colorScheme.error, MaterialTheme.shapes.small)
+        else -> Modifier.border(FocusOutlineWidth, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
+    }
     TextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.then(outline),
         enabled = enabled,
+        textStyle = textStyle,
+        interactionSource = interaction,
         singleLine = singleLine,
         label = label?.let { { Text(it) } },
         placeholder = placeholder?.let { { Placeholder(it, singleLine) } },
         supportingText = helper?.let { { Text(it) } },
-        isError = error != null,
+        isError = isError,
         leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         keyboardOptions = keyboardOptions,

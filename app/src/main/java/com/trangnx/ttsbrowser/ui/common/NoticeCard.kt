@@ -18,12 +18,13 @@ import com.trangnx.ttsbrowser.ui.theme.Spacing
 /**
  * Something the user should know before using a screen (where their text goes, what happens on
  * failure): tinted paper (secondaryContainer) with an icon, no action. Not for errors.
+ * [icon] null for a short note under a control (what the chosen download voice does).
  */
 @Composable
-fun NoticeCard(text: String, modifier: Modifier = Modifier, icon: ImageVector = Icons.Outlined.Info) {
+fun NoticeCard(text: String, modifier: Modifier = Modifier, icon: ImageVector? = Icons.Outlined.Info) {
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
         Row(Modifier.padding(Spacing.lg), horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(text, style = MaterialTheme.typography.bodyMedium)
         }
     }
