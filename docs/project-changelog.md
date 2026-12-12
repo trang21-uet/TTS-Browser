@@ -2,6 +2,21 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.18.0] - 2026-12-12
+
+### Added
+
+- **Thẻ Nghe tiếp** ở đầu Thư viện: truyện đọc gần nhất với bìa, tên chương, câu đang dừng và tiến độ "476/1200 chương", nút "Đọc tiếp" mở đúng chương và câu đã lưu. Chạm cả thẻ cũng được.
+- Thư viện trống giờ hướng dẫn ba bước để lưu truyện đầu tiên và có nút "Mở trình duyệt" chuyển thẳng sang tab Trình duyệt.
+
+### Changed
+
+- Đang tải chương thì card tiến độ nằm ngay dưới tiêu đề Thư viện (vòng xoay, "Đang tải … 12/50 chương", thanh tiến độ mảnh, nút "Dừng"); chạm card mở màn Tải xuống.
+- Tiêu đề "Thư viện" lớn hơn, kiểu chữ có chân; danh sách truyện có tiêu đề nhóm "Tất cả truyện · N" và cuộn cùng thẻ Nghe tiếp.
+- Hộp thoại xóa truyện nêu tên truyện, và nếu có chương đã tải thì ghi rõ số chương cùng dung lượng audio sẽ bị xóa.
+- Hộp thoại tổng số chương ghi tên truyện, cho biết app tự tìm được bao nhiêu chương và nút "Lưu" nổi bật.
+- Trạng thái trống ở các màn (Thư viện, Tải xuống) có icon trong vòng tròn màu giấy.
+
 ## [0.17.1] - 2026-12-12
 
 ### Changed

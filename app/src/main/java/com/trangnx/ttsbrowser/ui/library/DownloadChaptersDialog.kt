@@ -1,6 +1,5 @@
 package com.trangnx.ttsbrowser.ui.library
 
-import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,10 +10,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,19 +20,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.download.ChapterDownloader
-import com.trangnx.ttsbrowser.download.DownloadState
 import com.trangnx.ttsbrowser.download.DownloadVoice
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
-import com.trangnx.ttsbrowser.ui.browser.message
 
 private val COUNT_PRESETS = listOf(10, 20, 50, 100)
 private const val DEFAULT_COUNT = 20
@@ -93,42 +86,4 @@ fun DownloadChaptersDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.picker_cancel)) } },
     )
-}
-
-/** Progress of the running download, with a button to stop it; a tap opens the downloads screen. */
-@Composable
-fun DownloadProgressBar(state: DownloadState.Running, onCancel: () -> Unit, onOpen: () -> Unit) {
-    Surface(onClick = onOpen, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(
-                        if (state.withAudio) R.string.download_progress_audio else R.string.download_progress,
-                        state.bookTitle,
-                        state.done,
-                        state.total,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onCancel) { Text(stringResource(R.string.download_stop)) }
-            }
-            LinearProgressIndicator(
-                progress = { state.done.toFloat() / state.total },
-                modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
-            )
-        }
-    }
-}
-
-/** What a finished download did, for the snackbar. */
-internal fun downloadResultText(resources: Resources, state: DownloadState.Finished): String = when {
-    state.cancelled -> resources.getString(R.string.download_cancelled, state.done)
-    state.audioFailed -> resources.getString(R.string.download_audio_failed, state.done)
-    state.failure != null ->
-        resources.getString(R.string.download_failed, state.done, resources.getString(state.failure.message))
-    state.reachedEnd -> resources.getString(R.string.download_done_end, state.done, state.bookTitle)
-    else -> resources.getString(R.string.download_done, state.done, state.bookTitle)
 }

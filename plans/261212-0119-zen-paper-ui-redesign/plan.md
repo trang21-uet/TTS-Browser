@@ -8,7 +8,7 @@ Bản hiện tại 0.15.1 đã có token Zen Paper và phần lớn bố cục (
 |-------|------|---------|--------|
 | 1. Component còn thiếu: `SliderField`, `MenuField`, `Destructive` | [phase-01-shared-components.md](phase-01-shared-components.md) | MINOR (nhập số cho slider) | Done (0.17.0) |
 | 2. Khung app: thứ tự tab, mở vào Thư viện, thanh tab, mini player | [phase-02-app-shell-and-mini-player.md](phase-02-app-shell-and-mini-player.md) | PATCH | Done (0.17.1) |
-| 3. Thư viện: card tiến độ tải, thẻ Nghe tiếp, trạng thái trống, dialog xóa | [phase-03-library.md](phase-03-library.md) | MINOR (thẻ Nghe tiếp) | Pending |
+| 3. Thư viện: card tiến độ tải, thẻ Nghe tiếp, trạng thái trống, dialog xóa | [phase-03-library.md](phase-03-library.md) | MINOR (thẻ Nghe tiếp) | Done (0.18.0) |
 | 4. Sheet Tải chương | [phase-04-download-chapters-sheet.md](phase-04-download-chapters-sheet.md) | PATCH | Pending |
 | 5. Màn đọc: thanh trên hai dòng, vạch tiến độ, sheet Hẹn giờ | [phase-05-reader.md](phase-05-reader.md) | PATCH | Pending |
 | 6. Cài đặt: nhóm Nguồn giọng đọc, màn con giọng Edge | [phase-06-settings-voice-source.md](phase-06-settings-voice-source.md) | PATCH | Pending |

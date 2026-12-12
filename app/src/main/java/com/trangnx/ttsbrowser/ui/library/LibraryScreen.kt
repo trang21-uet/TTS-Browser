@@ -3,65 +3,39 @@ package com.trangnx.ttsbrowser.ui.library
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
-import androidx.compose.material.icons.automirrored.outlined.ViewList
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
-import com.trangnx.ttsbrowser.data.settings.LibraryLayout
 import com.trangnx.ttsbrowser.download.DownloadState
 import com.trangnx.ttsbrowser.ui.browser.message
-import com.trangnx.ttsbrowser.ui.common.AppButton
-import com.trangnx.ttsbrowser.ui.common.ButtonVariant
-import com.trangnx.ttsbrowser.ui.common.EmptyState
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
-import com.trangnx.ttsbrowser.ui.theme.Spacing
-
-private const val GRID_COLUMNS = 3
 
 /**
- * Saved stories, most recently read first, as a three-column grid of covers or as a list; a tap continues
- * reading (the reader opens via [LibraryViewModel.resume]).
+ * Saved stories: the title row, the running download, "Nghe tiếp" for the story read last, then every
+ * story (most recently read first) as a grid of covers or a list. A tap continues reading (the reader
+ * opens via [LibraryViewModel.resume]). Without stories, the steps to save one and [onOpenBrowser].
  */
 @Composable
-fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit) {
+fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOpenBrowser: () -> Unit) {
     val books by viewModel.books.collectAsStateWithLifecycle()
     val layout by viewModel.layout.collectAsStateWithLifecycle()
     val opening by viewModel.opening.collectAsStateWithLifecycle()
@@ -87,7 +61,6 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit) {
     LaunchedEffect(viewModel) {
         viewModel.coverFailed.collect { snackbar.showSnackbar(resources.getString(R.string.library_cover_failed)) }
     }
-
     LaunchedEffect(viewModel) {
         viewModel.download.filterIsInstance<DownloadState.Finished>().collect { finished ->
             viewModel.clearFinishedDownload()
@@ -97,18 +70,22 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit) {
 
     val list = books ?: return
     val currentLayout = layout ?: return
+    val downloadedOf = { item: BookWithProgress -> downloadCounts[item.book.id] ?: 0 }
     Box(Modifier.fillMaxSize()) {
-        if (list.isEmpty()) {
-            EmptyState(stringResource(R.string.library_empty), icon = Icons.AutoMirrored.Outlined.LibraryBooks)
-        } else {
-            Column(Modifier.fillMaxSize()) {
-                (download as? DownloadState.Running)?.let { DownloadProgressBar(it, viewModel::cancelDownload, onOpenDownloads) }
-                LayoutToggle(currentLayout, viewModel::setLayout, onOpenDownloads)
+        Column(Modifier.fillMaxSize()) {
+            LibraryHeader(currentLayout.takeIf { list.isNotEmpty() }, viewModel::setLayout, onOpenDownloads)
+            (download as? DownloadState.Running)?.let {
+                DownloadProgressCard(it, viewModel::cancelDownload, onOpenDownloads, Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm))
+            }
+            if (list.isEmpty()) {
+                LibraryEmptyState(onOpenBrowser, Modifier.weight(1f))
+            } else {
+                val continueInfo = remember(list) { continueListeningOf(list) }
                 val content = BookListContent(
                     list = list,
                     opening = opening,
                     coverOf = { viewModel.coverOf(it.book) },
-                    downloadedOf = { downloadCounts[it.book.id] ?: 0 },
+                    downloadedOf = downloadedOf,
                     actionsOf = { item ->
                         BookActions(
                             onChangeCover = {
@@ -119,13 +96,25 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit) {
                             onDelete = { toDelete = item },
                             onDownload = { downloadFor = item },
                             onSetTotal = { totalFor = item },
-                            onDeleteDownloads = { viewModel.deleteDownloads(item) }
-                                .takeIf { (downloadCounts[item.book.id] ?: 0) > 0 },
+                            onDeleteDownloads = { viewModel.deleteDownloads(item) }.takeIf { downloadedOf(item) > 0 },
                         )
                     },
                     onOpen = viewModel::open,
                 )
-                if (currentLayout == LibraryLayout.Grid) GridContent(content) else ListContent(content)
+                LibraryBookList(
+                    currentLayout,
+                    content,
+                    continueCard = continueInfo?.let { info ->
+                        {
+                            ContinueListeningCard(
+                                info,
+                                cover = viewModel.coverOf(info.item.book),
+                                loading = opening == info.item.book.id,
+                                onContinue = { viewModel.open(info.item) },
+                            )
+                        }
+                    },
+                )
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
@@ -137,7 +126,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit) {
     downloadFor?.let { item ->
         DownloadChaptersDialog(
             item = item,
-            downloaded = downloadCounts[item.book.id] ?: 0,
+            downloaded = downloadedOf(item),
             settings = speechSettings ?: return@let,
             vieneuVoices = vieneuVoices,
             onDismiss = { downloadFor = null },
@@ -162,71 +151,19 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit) {
     }
 
     toDelete?.let { item ->
-        AlertDialog(
-            onDismissRequest = { toDelete = null },
-            title = { Text(stringResource(R.string.library_delete_title)) },
-            text = { Text(item.book.title + "\n\n" + stringResource(R.string.library_delete_message)) },
-            confirmButton = {
-                AppButton(
-                    stringResource(R.string.library_delete_confirm),
-                    onClick = {
-                        viewModel.delete(item)
-                        toDelete = null
-                    },
-                    variant = ButtonVariant.Destructive,
-                )
+        val downloaded = downloadedOf(item)
+        val audioBytes by produceState<Long?>(null, item.book.id) {
+            value = if (downloaded > 0) viewModel.audioBytesOf(item) else 0L
+        }
+        DeleteBookDialog(
+            item = item,
+            downloaded = downloaded,
+            audioBytes = audioBytes,
+            onDelete = {
+                viewModel.delete(item)
+                toDelete = null
             },
-            dismissButton = {
-                AppButton(stringResource(R.string.action_keep), onClick = { toDelete = null }, variant = ButtonVariant.Text)
-            },
+            onDismiss = { toDelete = null },
         )
     }
 }
-
-private class BookListContent(
-    val list: List<BookWithProgress>,
-    val opening: Long?,
-    val coverOf: (BookWithProgress) -> java.io.File?,
-    val downloadedOf: (BookWithProgress) -> Int,
-    val actionsOf: (BookWithProgress) -> BookActions,
-    val onOpen: (BookWithProgress) -> Unit,
-)
-
-@Composable
-private fun LayoutToggle(layout: LibraryLayout, onChange: (LibraryLayout) -> Unit, onOpenDownloads: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.library_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        IconButton(onClick = onOpenDownloads) { Icon(Icons.Outlined.Download, stringResource(R.string.downloads_open)) }
-        val toGrid = layout == LibraryLayout.List
-        IconButton(onClick = { onChange(if (toGrid) LibraryLayout.Grid else LibraryLayout.List) }) {
-            if (toGrid) Icon(Icons.Outlined.GridView, stringResource(R.string.library_layout_grid))
-            else Icon(Icons.AutoMirrored.Outlined.ViewList, stringResource(R.string.library_layout_list))
-        }
-    }
-}
-
-@Composable
-private fun GridContent(content: BookListContent) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(GRID_COLUMNS),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        items(content.list, key = { it.book.id }) { item ->
-            BookCard(item, content.coverOf(item), content.downloadedOf(item), content.opening == item.book.id, content.actionsOf(item)) { content.onOpen(item) }
-        }
-    }
-}
-
-@Composable
-private fun ListContent(content: BookListContent) {
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(content.list, key = { it.book.id }) { item ->
-            BookRow(item, content.coverOf(item), content.downloadedOf(item), content.opening == item.book.id, content.actionsOf(item)) { content.onOpen(item) }
-            HorizontalDivider()
-        }
-    }
-}
-

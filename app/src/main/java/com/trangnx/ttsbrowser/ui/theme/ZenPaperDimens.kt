@@ -38,6 +38,29 @@ val MiniPlayButtonSize = 48.dp
 /** Chapter progress line along the top edge of the mini player. */
 val ProgressLineThin = 2.dp
 
+/** Title row at the top of a tab ("Thư viện"). */
+val TopBarHeight = 56.dp
+
+/** Progress line under the text of a running task (the library's download card). */
+val ProgressLineMedium = 3.dp
+
+/** Small wait inside a row or card. */
+val InlineSpinnerSize = 24.dp
+val InlineSpinnerStroke = 2.dp
+
+/** Cover of the library's "Nghe tiếp" card, and the small cover of a list row (3:4). */
+val ContinueCoverWidth = 84.dp
+val ContinueCoverHeight = 112.dp
+val ListCoverWidth = 56.dp
+
+/** Tick on a cover whose story has chapters downloaded for offline reading. */
+val CoverTickSize = 20.dp
+
+/** Round badge behind the icon of an empty state, and the numbered circles of its steps. */
+val EmptyStateBadgeSize = 88.dp
+val EmptyStateIconSize = 40.dp
+val StepNumberSize = 26.dp
+
 /** Hairline used for card outlines and table dividers. */
 val Hairline = 1.dp
 

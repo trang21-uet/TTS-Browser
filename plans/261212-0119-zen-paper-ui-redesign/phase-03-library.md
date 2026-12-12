@@ -5,7 +5,7 @@
 - Code: [LibraryScreen.kt](../../app/src/main/java/com/trangnx/ttsbrowser/ui/library/LibraryScreen.kt) (227 dòng, có `DownloadProgressBar` dạng thanh, `EmptyState` một câu, dialog xóa `AlertDialog` chung chung), [BookCard.kt](../../app/src/main/java/com/trangnx/ttsbrowser/ui/library/BookCard.kt), [BookItems.kt](../../app/src/main/java/com/trangnx/ttsbrowser/ui/library/BookItems.kt), [LibraryViewModel.kt](../../app/src/main/java/com/trangnx/ttsbrowser/ui/library/LibraryViewModel.kt), [ProgressEntity.kt](../../app/src/main/java/com/trangnx/ttsbrowser/data/db/ProgressEntity.kt).
 
 ## Overview
-Priority cao. Card tiến độ tải, thẻ Nghe tiếp, tiêu đề nhóm, lưới theo spec, trạng thái trống có hướng dẫn, dialog xóa nói rõ hậu quả. Version: MINOR (thẻ Nghe tiếp). Không đổi Room.
+Priority cao. Status: Done (0.18.0). Card tiến độ tải, thẻ Nghe tiếp, tiêu đề nhóm, lưới theo spec, trạng thái trống có hướng dẫn, dialog xóa nói rõ hậu quả. Version: MINOR (thẻ Nghe tiếp). Không đổi Room.
 
 ## Key insights
 - `ProgressEntity` chỉ có `sentenceIndex`, không có tổng số câu. Không thêm cột: thẻ hiện "Câu x" (không có "/y"); sửa dòng này trong DESIGN.md cùng commit.
@@ -33,13 +33,13 @@ Priority cao. Card tiến độ tải, thẻ Nghe tiếp, tiêu đề nhóm, lư
 5. DESIGN.md, changelog, version (MINOR).
 
 ## Todo
-- [ ] Tách LibraryScreen
-- [ ] Card tiến độ tải
-- [ ] Thẻ Nghe tiếp
-- [ ] Lưới/danh sách theo spec
-- [ ] Trạng thái trống 3 bước
-- [ ] Dialog xóa + dialog tổng số chương
-- [ ] DESIGN.md, changelog, version
+- [x] Tách LibraryScreen
+- [x] Card tiến độ tải
+- [x] Thẻ Nghe tiếp
+- [x] Lưới/danh sách theo spec
+- [x] Trạng thái trống 3 bước
+- [x] Dialog xóa + dialog tổng số chương
+- [x] DESIGN.md, changelog, version
 
 ## Success criteria
 - Thẻ Nghe tiếp mở đúng truyện đọc gần nhất, đúng chương và câu đã lưu.

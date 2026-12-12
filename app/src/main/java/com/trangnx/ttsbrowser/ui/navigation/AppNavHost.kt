@@ -151,7 +151,11 @@ fun AppNavHost() {
             navigation(startDestination = LIBRARY_MAIN_ROUTE, route = TopLevelRoute.Library.route) {
                 composable(LIBRARY_MAIN_ROUTE) {
                     Box(Modifier.padding(innerPadding)) {
-                        LibraryScreen(libraryViewModel) { navController.navigate(LIBRARY_DOWNLOADS_ROUTE) { launchSingleTop = true } }
+                        LibraryScreen(
+                            libraryViewModel,
+                            onOpenDownloads = { navController.navigate(LIBRARY_DOWNLOADS_ROUTE) { launchSingleTop = true } },
+                            onOpenBrowser = { navController.navigateToTab(TopLevelRoute.Browser.route) },
+                        )
                     }
                 }
                 composable(LIBRARY_DOWNLOADS_ROUTE) {

@@ -58,7 +58,7 @@ Font đóng gói sẵn trong `res/font`, **không tải font qua mạng**.
 | `AppCard(onClick?, contentPadding)` | Nhóm nội dung liên quan | Phẳng, viền mảnh. Danh sách dài dùng hàng + divider, không mỗi hàng một card. |
 | `InfoTable(rows)` / `InfoRow(label, value)` | Thông tin về một đối tượng (nguồn truyện, tiến độ, giọng, phiên bản) | Hai cột nhãn–giá trị. Không dùng cho danh sách nhiều đối tượng. |
 | `LoadingState(message?)` | Chờ nội dung chiếm cả vùng | Chờ nhỏ trong hàng/nút: `CircularProgressIndicator` 24 dp hoặc `AppButton(loading = true)`. |
-| `EmptyState(message, title?, icon?, actionLabel?, onAction?)` | Vùng chưa có gì | Là lời mời: nói cách lấp đầy, kèm bước đầu tiên nếu có. |
+| `EmptyState(message, title?, icon?, actionLabel?, onAction?, actionVariant, content?)` | Vùng chưa có gì | Là lời mời: nói cách lấp đầy, kèm bước đầu tiên nếu có. Icon `primary` nằm trong vòng tròn 88 dp `secondaryContainer`; `content` đặt dưới câu (các bước đánh số); nút mặc định Tonal, truyền `ButtonVariant.Primary` khi đó là hành động chính của màn. |
 | `ErrorState(message, title?, onRetry?)` | Lỗi chiếm cả vùng | Nói chuyện gì xảy ra và cách xử lý; `onRetry` thêm nút "Thử lại". Lỗi thoáng qua dùng snackbar. |
 | `SliderField(label, value, range, onValueChange, steps, decimals, suffix, onValueChangeFinished)` | Mọi giá trị số chỉnh bằng slider (cỡ chữ, tốc độ, cao độ) | Hàng trên: nhãn `labelLarge` `onSurfaceVariant`, khoảng cho phép ("14–30", "0,5–3,0"), ô nhập số rộng 64 dp cao 40 dp (nền `surfaceContainerHighest`, viền `outline`, shape `small`, số đậm căn giữa), hậu tố "×" ngay sau ô nếu là hệ số. Slider ngay dưới: nút kéo tròn 20 dp màu `primary` trên thanh mảnh 4 dp (phần đã chọn `primary`, phần còn lại `outlineVariant`), không chấm từng bước, không dùng nút kéo dạng thanh đứng của Material 3. Kéo slider thì ô số đổi theo; nhập số thì lưu khi bấm Xong, đóng bàn phím (Back) hoặc rời ô, giá trị ngoài khoảng được kẹp về biên. Số thập phân dùng dấu phẩy (gõ dấu chấm cũng được); chữ không phải số thì trả lại giá trị cũ. `onValueChangeFinished` nhận giá trị cuối, là lúc lưu. Không có slider nào trong app thiếu ô nhập. |
 | `MenuField(label, selected, groups, onSelect)` | Chọn một trong nhiều mục có nhóm (giọng tạo audio) | Một hàng cao ≥ 64 dp: giá trị hiện tại 2 dòng (tên · nguồn, rồi chi tiết như tốc độ/cao độ) và chevron xuống. Chạm mở menu thả xuống neo theo hàng, chia nhóm có tiêu đề; mục đang chọn tô `primaryContainer` kèm nhãn "Đang dùng". Mục là `MenuOption(key, title, detail?, tag?)`, nhóm là `MenuGroup(title?, options)`; `tag` là nhãn phụ như "Giọng clone". Dùng khi radio list làm dialog quá dài. |
@@ -86,12 +86,12 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 ### Thư viện
 
 - Hàng tiêu đề: "Thư viện" Literata (`headlineSmall`), nút Tải xuống và nút đổi lưới/danh sách.
-- Khi đang tải: card tiến độ ngay dưới tiêu đề **(chưa làm)** (nền `surfaceContainerLow`, hairline, spinner `primary`, "Đang tải và tạo audio <tên truyện>: 12/50" 1 dòng, thanh 3 dp, nút Secondary "Dừng"). Chạm card mở màn Tải xuống.
-- Thẻ **Nghe tiếp** **(chưa làm)**: truyện đọc gần nhất, nền `secondaryContainer`, shape `medium`. Bìa 84×112 dp bên trái; bên phải nhãn "Nghe tiếp" `primary`, tên truyện Literata, "Ch. 476 · tên chương", "Câu x/y · 476/1200 chương", nút Primary "Đọc tiếp" (Primary duy nhất của tab).
-- Sau đó là tiêu đề nhóm "Tất cả truyện · N" rồi lưới 3 cột (vẫn có chế độ danh sách). Bìa 3:4 bo `small`; nhãn tiến độ `476/1200` (hoặc `Ch. 476`) ở góc dưới trái trên nền `surface` mờ nhẹ, shape `extraSmall`; dấu tick `tertiary` góc trên trái khi có chương đã tải offline; menu góc trên phải; tên truyện 2 dòng `titleSmall` bên dưới. Tổng số chương = số người dùng nhập, nếu không có thì số tự tìm.
-- Thư viện trống: `EmptyState` kèm ba bước đánh số (mở chương trong Trình duyệt → bấm "Đọc chương này" → chọn "Lưu truyện" ở menu màn đọc) và nút Primary "Mở trình duyệt".
-- Dialog tổng số chương: ô số, gợi ý "Nhập một số lớn hơn 0", câu cho biết số app tự tìm được và "Để trống để dùng số này"; Text "Hủy", Primary "Lưu".
-- Dialog xóa truyện: tiêu đề nêu tên truyện, nói rõ cái gì bị xóa (vị trí đã lưu, số chương đã tải và dung lượng audio) và cái gì không (trang web); Text "Giữ lại", `Destructive` "Xóa truyện".
+- Khi đang tải: card tiến độ ngay dưới tiêu đề, đứng yên khi cuộn (`AppCard`: nền `surfaceContainerLow`, hairline, spinner `primary` 24 dp, "Đang tải và tạo audio <tên truyện>: 12/50 chương" 1 dòng, thanh `ProgressLineMedium` 3 dp, nút Secondary "Dừng"). Chạm card mở màn Tải xuống.
+- Thẻ **Nghe tiếp**: truyện đọc gần nhất (truyện đầu tiên có vị trí đã lưu), nền `secondaryContainer`, shape `medium`, cuộn cùng lưới. Bìa 84×112 dp (`ContinueCoverWidth/Height`) bên trái; bên phải nhãn "Nghe tiếp" `primary`, tên truyện Literata (`titleLarge`, 2 dòng), "Ch. 476 · tên chương" (bỏ tiền tố "Chương 476:" khỏi tên), "Câu x · 476/1200 chương" (không có tổng số câu vì không lưu; không biết tổng số chương thì chỉ "Câu x"), nút Primary "Đọc tiếp" có icon phát (Primary duy nhất của tab). Chạm cả thẻ cũng là Đọc tiếp; nút quay khi đang mở chương.
+- Sau đó là tiêu đề nhóm "Tất cả truyện · N" (`titleSmall` đậm, `onSurfaceVariant`) rồi lưới 3 cột (vẫn có chế độ danh sách). Bìa 3:4 bo `small`; nhãn tiến độ `476/1200` (hoặc `Ch. 476`) ở góc dưới trái trên nền `surface` mờ nhẹ, shape `extraSmall`; dấu tick `tertiary` góc trên trái khi có chương đã tải offline; menu góc trên phải; tên truyện 2 dòng `titleSmall` bên dưới. Tổng số chương = số người dùng nhập, nếu không có thì số tự tìm.
+- Thư viện trống: hàng tiêu đề chỉ còn nút Tải xuống; `EmptyState` "Thư viện trống" kèm ba bước đánh số trong một `AppCard` (số trong vòng tròn 26 dp `primaryContainer`: mở chương trong Trình duyệt → bấm Đọc chương này → chọn Lưu truyện ở menu màn đọc) và nút Primary "Mở trình duyệt" (chuyển sang tab Trình duyệt).
+- Dialog tổng số chương: tiêu đề kèm tên truyện, ô số nhãn "Số chương" (lỗi "Nhập một số lớn hơn 0, ví dụ 1200."), câu cho biết số app tự tìm được và "Để trống để dùng số này" (chưa tìm được thì nói vậy); Text "Hủy", Primary "Lưu".
+- Dialog xóa truyện: tiêu đề "Xóa “<tên>” khỏi thư viện?", câu nói vị trí đã lưu bị xóa còn trang web thì không; có chương đã tải thì thêm khối `errorContainer` "N chương đã tải và audio X MB cũng bị xóa." (dung lượng đo trên luồng IO khi mở dialog, hiện "…" trong lúc đo; không có audio thì bỏ phần audio); Text "Giữ lại", `Destructive` "Xóa truyện".
 
 ### Tải xuống
 
@@ -127,7 +127,7 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 
 ## Hướng bố cục (các đợt sau)
 
-Đã làm xong: Trình duyệt (0.11.0), Trình đọc (0.12.0), Thư viện (0.13.0), Cài đặt và VieNeu (0.14.0).
+Đã làm xong: Trình duyệt (0.11.0), Trình đọc (0.12.0), Thư viện (0.13.0, thẻ Nghe tiếp và card tải 0.18.0), Cài đặt và VieNeu (0.14.0).
 
 Khung app (thanh tab, mini player, mở vào Thư viện): 0.17.1. Còn lại theo mockup: các mục đánh dấu **(chưa làm)** ở trên. Mockup chưa vẽ menu từng truyện trong Thư viện và bản tối của các màn ngoài màn đọc; khi làm thì theo token màu tối ở bảng Màu.
 

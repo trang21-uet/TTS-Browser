@@ -205,6 +205,9 @@ class LibraryViewModel(
         }
     }
 
+    /** Size of the audio that deleting [item] removes, for the delete dialog. */
+    suspend fun audioBytesOf(item: BookWithProgress): Long = offline.audioBytes(item.book.id)
+
     fun delete(item: BookWithProgress) {
         if ((download.value as? DownloadState.Running)?.bookId == item.book.id) downloader.cancel()
         viewModelScope.launch {

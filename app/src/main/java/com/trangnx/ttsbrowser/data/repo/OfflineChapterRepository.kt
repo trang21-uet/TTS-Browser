@@ -57,6 +57,10 @@ class OfflineChapterRepository(
         if (old.url == chapter.url) dao.upsert(toEntity(old.bookId, old.requestedUrl, chapter))
     }
 
+    /** Bytes of audio made for story [bookId]'s downloaded chapters; reads the files off the main thread. */
+    suspend fun audioBytes(bookId: Long): Long =
+        audio?.let { store -> withContext(Dispatchers.IO) { store.usage(bookId).values.sumOf { it.bytes } } } ?: 0L
+
     suspend fun deleteForBook(bookId: Long) {
         dao.deleteForBook(bookId)
         audio?.let { withContext(Dispatchers.IO) { it.deleteForBook(bookId) } }

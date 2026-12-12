@@ -1,11 +1,14 @@
 package com.trangnx.ttsbrowser.ui.common
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Refresh
@@ -22,6 +25,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
+import com.trangnx.ttsbrowser.ui.theme.EmptyStateBadgeSize
+import com.trangnx.ttsbrowser.ui.theme.EmptyStateIconSize
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /*
@@ -44,8 +49,9 @@ fun LoadingState(modifier: Modifier = Modifier, message: String? = null) {
 }
 
 /**
- * Nothing here yet: an invitation, not an apology. [message] says how to fill the space;
- * [actionLabel] with [onAction] offers the first step.
+ * Nothing here yet: an invitation, not an apology. [icon] sits in a round paper badge; [message] says how
+ * to fill the space; [content] (steps, for example) goes below it; [actionLabel] with [onAction] offers the
+ * first step, as [actionVariant] (Primary when it is the screen's main action).
  */
 @Composable
 fun EmptyState(
@@ -55,14 +61,27 @@ fun EmptyState(
     icon: ImageVector? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    actionVariant: ButtonVariant = ButtonVariant.Tonal,
+    content: (@Composable () -> Unit)? = null,
 ) {
     StateLayout(modifier) {
-        if (icon != null) StateIcon(icon, MaterialTheme.colorScheme.onSurfaceVariant)
+        if (icon != null) EmptyBadge(icon)
         if (title != null) Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         StateMessage(message)
+        content?.invoke()
         if (actionLabel != null && onAction != null) {
-            AppButton(actionLabel, onAction, variant = ButtonVariant.Tonal)
+            AppButton(actionLabel, onAction, variant = actionVariant)
         }
+    }
+}
+
+@Composable
+private fun EmptyBadge(icon: ImageVector) {
+    Box(
+        Modifier.size(EmptyStateBadgeSize).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(EmptyStateIconSize))
     }
 }
 
@@ -96,7 +115,7 @@ private fun StateLayout(modifier: Modifier, content: @Composable () -> Unit) {
 
 @Composable
 private fun StateIcon(icon: ImageVector, tint: Color) {
-    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(40.dp))
+    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(EmptyStateIconSize))
 }
 
 @Composable

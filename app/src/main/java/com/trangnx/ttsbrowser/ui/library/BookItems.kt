@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Delete
@@ -42,9 +41,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
+import com.trangnx.ttsbrowser.ui.theme.InlineSpinnerSize
+import com.trangnx.ttsbrowser.ui.theme.InlineSpinnerStroke
+import com.trangnx.ttsbrowser.ui.theme.ListCoverWidth
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -64,7 +66,7 @@ class BookActions(
 @Composable
 fun BookRow(item: BookWithProgress, cover: File?, downloaded: Int, loading: Boolean, actions: BookActions, onClick: () -> Unit) {
     ListItem(
-        leadingContent = { CoverImage(cover, Modifier.width(56.dp).aspectRatio(COVER_RATIO).clip(RoundedCornerShape(4.dp))) },
+        leadingContent = { CoverImage(cover, Modifier.width(ListCoverWidth).aspectRatio(COVER_RATIO).clip(MaterialTheme.shapes.extraSmall)) },
         headlineContent = { Text(item.book.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(readingText(item, downloaded), maxLines = readingLines(downloaded), overflow = TextOverflow.Ellipsis) },
         trailingContent = { LoadingOrMenu(item, loading, actions) },
@@ -84,7 +86,7 @@ private fun readingLines(downloaded: Int) = if (downloaded > 0) 3 else 2
 @Composable
 internal fun LoadingOrMenu(item: BookWithProgress, loading: Boolean, actions: BookActions) {
     if (loading) {
-        CircularProgressIndicator(Modifier.padding(8.dp).size(24.dp), strokeWidth = 2.dp)
+        CircularProgressIndicator(Modifier.padding(Spacing.sm).size(InlineSpinnerSize), strokeWidth = InlineSpinnerStroke)
     } else {
         BookMenu(hasCover = item.book.coverFile != null, canDownload = item.progress != null, actions)
     }
