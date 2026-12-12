@@ -2,6 +2,14 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.18.3] - 2026-12-12
+
+### Changed
+
+- **Cài đặt › Nguồn giọng đọc** chỉ còn chọn máy chủ (TTS hệ thống, Microsoft Edge TTS, VieNeu) với mô tả ngắn, và một hàng "Giọng đọc" ghi giọng đang dùng. Chạm vào mở chỗ chọn giọng của nguồn đó: cài đặt TTS của Android, màn giọng Edge mới, hoặc màn VieNeu.
+- Chọn giọng Edge (Hoài My, Nam Minh) chuyển sang màn con "Giọng đọc · Microsoft Edge TTS", kèm ghi chú câu đọc được gửi tới Microsoft. Cài đặt chính không còn danh sách giọng trải ra.
+- Nhóm điều chỉnh ghi rõ nguồn đang chỉnh: "Điều chỉnh giọng đọc · Edge TTS".
+
 ## [0.18.2] - 2026-12-12
 
 ### Changed

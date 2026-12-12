@@ -45,6 +45,7 @@ import com.trangnx.ttsbrowser.ui.reader.ReaderActions
 import com.trangnx.ttsbrowser.ui.reader.ReaderScreen
 import com.trangnx.ttsbrowser.ui.reader.ReaderViewModel
 import com.trangnx.ttsbrowser.ui.settings.BackgroundPlaybackGuide
+import com.trangnx.ttsbrowser.ui.settings.EdgeVoiceScreen
 import com.trangnx.ttsbrowser.ui.settings.SettingsScreen
 import com.trangnx.ttsbrowser.ui.settings.VieneuSettingsScreen
 import com.trangnx.ttsbrowser.ui.update.UpdatePrompts
@@ -167,10 +168,14 @@ fun AppNavHost() {
                     Box(Modifier.padding(innerPadding)) {
                         SettingsScreen(
                             onBackgroundGuide = { showBackgroundGuide = true },
+                            onOpenEdge = { navController.navigate(SETTINGS_EDGE_ROUTE) { launchSingleTop = true } },
                             onOpenVieneu = { navController.navigate(SETTINGS_VIENEU_ROUTE) { launchSingleTop = true } },
                             onSystemVoiceSettingsClosed = { container.ttsPlayer.refreshSpeechEngine() },
                         )
                     }
+                }
+                composable(SETTINGS_EDGE_ROUTE) {
+                    Box(Modifier.padding(innerPadding)) { EdgeVoiceScreen(onBack = { navController.popBackStack() }) }
                 }
                 composable(SETTINGS_VIENEU_ROUTE) {
                     Box(Modifier.padding(innerPadding)) { VieneuSettingsScreen(onBack = { navController.popBackStack() }) }

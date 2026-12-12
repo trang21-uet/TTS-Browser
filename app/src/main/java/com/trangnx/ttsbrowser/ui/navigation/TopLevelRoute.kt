@@ -17,8 +17,9 @@ internal enum class TopLevelRoute(val route: String, @StringRes val label: Int, 
     Settings("settings", R.string.nav_settings, Icons.Outlined.Settings),
 }
 
-/** Settings tab: the main list, and the VieNeu sub-screen above it inside the same tab. */
+/** Settings tab: the main list, and the Edge voice / VieNeu sub-screens above it inside the same tab. */
 internal const val SETTINGS_MAIN_ROUTE = "settings/main"
+internal const val SETTINGS_EDGE_ROUTE = "settings/edge"
 internal const val SETTINGS_VIENEU_ROUTE = "settings/vieneu"
 
 /** Library tab: the stories, and the downloads screen above them inside the same tab. */

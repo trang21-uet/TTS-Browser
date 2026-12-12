@@ -15,6 +15,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.trangnx.ttsbrowser.ui.common.AppCard
+import com.trangnx.ttsbrowser.ui.theme.Hairline
 import com.trangnx.ttsbrowser.ui.theme.MinRowHeight
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
@@ -85,6 +87,12 @@ internal fun ChoiceRow(
         RowText(label, hint)
         trailing?.invoke()
     }
+}
+
+/** Hairline between a group's choices and the row that opens a sub-screen. */
+@Composable
+internal fun SettingsDivider() {
+    HorizontalDivider(Modifier.padding(vertical = Spacing.xs), thickness = Hairline, color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 /** A row that opens a sub-screen or a guide, e.g. the VieNeu settings. */

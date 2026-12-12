@@ -27,10 +27,10 @@ Priority trung bình. Nhóm Nguồn giọng chỉ còn chọn máy chủ + một
 4. DESIGN.md, changelog, version (PATCH).
 
 ## Todo
-- [ ] Tách VoiceSourceGroup
-- [ ] Route + EdgeVoiceScreen
-- [ ] Hàng "Giọng đọc" theo nguồn
-- [ ] DESIGN.md, changelog, version
+- [x] Tách VoiceSourceGroup
+- [x] Route + EdgeVoiceScreen
+- [x] Hàng "Giọng đọc" theo nguồn
+- [x] DESIGN.md, changelog, version
 
 ## Success criteria
 - Cài đặt chính không còn danh sách giọng nào trải ra.

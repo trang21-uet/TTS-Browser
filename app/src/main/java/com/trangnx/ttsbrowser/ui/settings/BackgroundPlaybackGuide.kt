@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
 import android.provider.Settings
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.RecordVoiceOver
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -88,14 +87,15 @@ fun BackgroundPlaybackGuide(
     )
 }
 
+/** A settings row that opens Android's TTS settings (engine and voice), refreshing on return. */
 @Composable
-fun SystemVoiceSettingsButton(onSettingsClosed: () -> Unit) {
+internal fun SystemVoiceSettingsRow(label: String, hint: String?, icon: ImageVector?, onSettingsClosed: () -> Unit) {
     val context = LocalContext.current
     // Settings does not return RESULT_OK when a default engine changes; refresh on any return.
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         onSettingsClosed()
     }
-    SubScreenRow(stringResource(R.string.settings_system_voice_action), hint = null, icon = Icons.Outlined.RecordVoiceOver) {
+    SubScreenRow(label, hint, icon) {
         openSettings(context, Intent("com.android.settings.TTS_SETTINGS"), launch = { launcher.launch(it) })
     }
 }
