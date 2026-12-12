@@ -109,11 +109,12 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 
 ### Màn đọc
 
-- Toàn màn hình, không thanh tab, không mini player. Thanh trên 56 dp **(chưa làm phần hai dòng)**: quay lại; tiêu đề hai dòng (tên chương đậm 1 dòng, "tên truyện · 476/1200" `onSurfaceVariant`); nút Hẹn giờ tắt; nút Hiển thị; menu. Khi đang hẹn giờ, nút hẹn giờ thành viên thuốc `primaryContainer` ghi "23 phút".
+- Toàn màn hình, không thanh tab, không mini player. Cả màn (thanh trên, chữ truyện, thanh TTS) lấy màu của nền đọc; icon thanh trạng thái/điều hướng đổi sáng/tối theo nền đọc và trả lại theo app khi rời màn. Sheet và dialog vẫn dùng màu app.
+- Thanh trên 56 dp (cao thêm nếu cỡ chữ hệ thống lớn): quay lại; tiêu đề hai dòng (tên chương đậm 1 dòng; "tên truyện · 476/1200" `onSurfaceVariant`, "· Ch. 476" khi chưa biết tổng số chương, chỉ tên truyện khi chương không có số; truyện chưa lưu thì là tên miền); nút Hẹn giờ tắt; nút Hiển thị; menu. Khi đang hẹn giờ, nút hẹn giờ thành viên thuốc `primaryContainer` của nền đọc chỉ ghi chữ "23 phút" (hoặc "Hết chương"), cập nhật mỗi phút.
 - Chữ truyện Literata, tiêu đề chương `headlineSmall`; dưới tiêu đề một dòng nhỏ khi đang dùng vùng chọn tay ("Đang dùng vùng đã chọn cho trang này"). Highlight theo câu bằng `primaryContainer` của nền đọc, tự cuộn theo giọng đọc, có nút trở lại câu đang đọc. Thanh vị trí 4 dp ở cạnh phải.
-- Thanh TTS nổi (`ReaderTtsBar`) ở đáy, shape `large`, nền `surfaceContainerHigh` của chính nền đọc, viền hairline, lề 16 dp. Trên cùng là vạch tiến độ chương 3 dp **(chưa làm)**. Hàng trên: "nguồn · giọng · **Câu x/y**", nút tốc độ `AppButton` Secondary (mở sheet Hiển thị). Hàng dưới: câu trước, chương trước, Phát/Tạm dừng (tròn 64 dp `primary`), chương sau, câu sau. Thanh ẩn cùng thanh trên khi cuộn; chữ truyện chừa chỗ bằng chiều cao thanh.
+- Thanh TTS nổi (`ReaderTtsBar`) ở đáy, shape `large`, nền `surfaceContainerHigh` của chính nền đọc, viền hairline, lề 16 dp. Trên cùng là vạch tiến độ chương 3 dp (`ProgressLineMedium`, `primary` trên nền `outlineVariant`, theo câu x/y); khi đang mở chương là indicator chạy vô định ở cùng chỗ. Hàng trên: "nguồn · giọng · **Câu x/y**", nút tốc độ `AppButton` Secondary (mở sheet Hiển thị). Hàng dưới: câu trước, chương trước, Phát/Tạm dừng (tròn 64 dp `primary`), chương sau, câu sau. Thanh ẩn cùng thanh trên khi cuộn; chữ truyện chừa chỗ bằng chiều cao thanh.
 - Sheet Hiển thị: Phông chữ (chip), Cỡ chữ (`SliderField`), Nền (chip có mẫu màu: Hệ thống, Sáng, Tối, Sepia, Bạc hà, Đen), Màu chữ (chip), Tốc độ đọc theo nguồn giọng đang chọn (`SliderField`).
-- Sheet Hẹn giờ tắt **(chưa làm)**: dòng trạng thái ("Còn khoảng N phút. Hết giờ, giọng đọc nhỏ dần rồi dừng và lưu vị trí."), lưới 4 ô 15/30/45/60 phút, hàng "Hết chương" có mô tả, nút Text "Tắt hẹn giờ".
+- Sheet Hẹn giờ tắt: tiêu đề `titleLarge`, dòng trạng thái ("Còn khoảng N phút. Hết giờ, giọng đọc nhỏ dần rồi dừng và lưu vị trí."; chưa hẹn thì chỉ câu sau), lưới 4 ô 15/30/45/60 (số `titleLarge` đậm trên chữ "phút", cao tối thiểu 64 dp; ô đang chạy `primaryContainer`, ô khác giấy + hairline), hàng "Hết chương" có mô tả, nút Text "Tắt hẹn giờ" chỉ khi đang hẹn. Chọn xong sheet đóng.
 
 ### Cài đặt
 
@@ -127,7 +128,7 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 
 ## Hướng bố cục (các đợt sau)
 
-Đã làm xong: Trình duyệt (0.11.0), Trình đọc (0.12.0), Thư viện (0.13.0, thẻ Nghe tiếp và card tải 0.18.0, sheet Tải chương 0.18.1), Cài đặt và VieNeu (0.14.0).
+Đã làm xong: Trình duyệt (0.11.0), Trình đọc (0.12.0, thanh trên hai dòng, vạch tiến độ và sheet Hẹn giờ 0.18.2), Thư viện (0.13.0, thẻ Nghe tiếp và card tải 0.18.0, sheet Tải chương 0.18.1), Cài đặt và VieNeu (0.14.0).
 
 Khung app (thanh tab, mini player, mở vào Thư viện): 0.17.1. Còn lại theo mockup: các mục đánh dấu **(chưa làm)** ở trên. Mockup chưa vẽ menu từng truyện trong Thư viện và bản tối của các màn ngoài màn đọc; khi làm thì theo token màu tối ở bảng Màu.
 

@@ -28,12 +28,19 @@ Priority trung bình. Thanh trên hai dòng + viên thuốc hẹn giờ, vạch 
 5. DESIGN.md, changelog, version.
 
 ## Todo
-- [ ] Tách ReaderTopBar
-- [ ] Tiêu đề hai dòng
-- [ ] Viên thuốc hẹn giờ
-- [ ] Vạch tiến độ trên thanh TTS
-- [ ] Sheet Hẹn giờ dạng lưới
-- [ ] DESIGN.md, changelog, version
+- [x] Tách ReaderTopBar
+- [x] Tiêu đề hai dòng
+- [x] Viên thuốc hẹn giờ
+- [x] Vạch tiến độ trên thanh TTS
+- [x] Sheet Hẹn giờ dạng lưới
+- [x] DESIGN.md, changelog, version
+
+## Kết quả (0.18.2)
+- Tách `ReaderTopBar.kt`, `ReaderMenu.kt`, `ReaderSystemBars.kt`, `ui/player/SleepTimerMinutesLeft.kt`. `SleepTimerState.Countdown` thêm `minutes` (ô đang chọn) và `minutesLeft(now)`.
+- Cả màn đọc bọc `ReaderColorTheme` (trước chỉ phần chữ) để viên thuốc và vạch tiến độ lấy màu nền đọc; icon thanh hệ thống theo độ sáng nền đọc.
+- Viên thuốc chỉ có chữ, không icon: ở cỡ chữ hệ thống 1.25 icon làm tên chương bị cắt quá ngắn.
+- Ô lưới hẹn giờ xếp số trên chữ "phút" vì "60 phút" một dòng vừa khít ở cỡ chữ 1.25.
+- Đã thử trên Xiaomi 13 (cỡ chữ 1.25): nền Hệ thống tối và Sepia, hẹn 15 phút → "15 phút", sau 1 phút "14 phút", Tắt hẹn giờ → về icon. Chưa thử xoay ngang, Sáng, Bạc hà, Đen: để phase 7.
 
 ## Success criteria
 - Thử với cả 5 nền đọc (Sáng, Tối, Sepia, Bạc hà, Đen): viên thuốc và vạch tiến độ dùng màu của nền đọc, không lấy màu app.

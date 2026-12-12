@@ -67,6 +67,7 @@
 
     <string name="reader_back">Quay lại</string>
     <string name="reader_display">Hiển thị</string>
+    <string name="reader_top_subtitle">%1$s · %2$s</string>
     <string name="reader_open_page">Mở trang gốc</string>
     <string name="reader_follow">Về câu đang đọc</string>
     <string name="reader_font_size">Cỡ chữ</string>
@@ -105,10 +106,14 @@
 
     <string name="sleep_timer">Hẹn giờ tắt</string>
     <string name="sleep_timer_minutes">%1$d phút</string>
+    <string name="sleep_timer_minute_unit">phút</string>
     <string name="sleep_timer_end_of_chapter">Hết chương</string>
     <string name="sleep_timer_off">Tắt hẹn giờ</string>
-    <string name="sleep_timer_remaining">Còn khoảng %1$d phút</string>
-    <string name="sleep_timer_end_of_chapter_active">Sẽ dừng khi hết chương</string>
+    <string name="sleep_timer_pill_description">Hẹn giờ tắt: %1$s</string>
+    <string name="sleep_timer_how_it_ends">Hết giờ, giọng đọc nhỏ dần rồi dừng và lưu vị trí.</string>
+    <string name="sleep_timer_status_remaining">Còn khoảng %1$d phút. Hết giờ, giọng đọc nhỏ dần rồi dừng và lưu vị trí.</string>
+    <string name="sleep_timer_status_end_of_chapter">Sẽ dừng khi đọc hết chương này và lưu vị trí.</string>
+    <string name="sleep_timer_end_of_chapter_description">Dừng khi đọc xong chương đang mở, không sang chương sau</string>
 
     <string name="library_empty_title">Thư viện trống</string>
     <string name="library_empty">Truyện bạn lưu sẽ ở đây, mở là nghe tiếp đúng câu đã dừng.</string>

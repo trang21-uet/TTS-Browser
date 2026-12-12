@@ -17,7 +17,7 @@ Checklist cho từng tab (Thư viện, Tải xuống, Trình duyệt, Màn đọ
 - Menu từng truyện trong Thư viện: thống nhất với `DropdownMenu` của `MenuField` (shape, màu).
 
 ## Related code files
-- Tùy kết quả. Ứng viên tách: `ui/reader/ReaderScrollbar.kt` (328), `ui/reader/ReaderViewModel.kt` (255), `ui/library/LibraryViewModel.kt` (240), `ui/reader/ReaderText.kt` (225).
+- Tùy kết quả. Ứng viên tách: `ui/reader/ReaderScrollbar.kt` (328), `ui/reader/ReaderScreen.kt` (219), `ui/reader/ReaderViewModel.kt` (255), `ui/library/LibraryViewModel.kt` (240), `ui/reader/ReaderText.kt` (225).
 
 ## Implementation steps
 1. Grep màu/dp lẻ trong màn hình; sửa.

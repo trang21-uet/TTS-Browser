@@ -41,8 +41,15 @@ val ProgressLineThin = 2.dp
 /** Title row at the top of a tab ("Thư viện"). */
 val TopBarHeight = 56.dp
 
-/** Progress line under the text of a running task (the library's download card). */
+/** Progress line under the text of a running task (the library's download card), and the chapter
+ * progress along the top of the reader's TTS bar. */
 val ProgressLineMedium = 3.dp
+
+/** Sleep timer pill in the reader's top bar while a timer runs. */
+val TimerPillHeight = 32.dp
+
+/** A duration cell of the sleep timer sheet's grid. */
+val TimerCellHeight = 64.dp
 
 /** Small wait inside a row or card. */
 val InlineSpinnerSize = 24.dp

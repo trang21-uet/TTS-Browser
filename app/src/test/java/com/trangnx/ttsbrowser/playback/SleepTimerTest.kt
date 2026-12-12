@@ -33,7 +33,7 @@ class SleepTimerTest {
     @Test
     fun countdownEndsAtTheChosenTime() {
         timer.startMinutes(30)
-        assertEquals(SleepTimerState.Countdown(endsAt = 1_000 + 30 * SleepTimer.MS_PER_MINUTE), timer.state.value)
+        assertEquals(SleepTimerState.Countdown(endsAt = 1_000 + 30 * SleepTimer.MS_PER_MINUTE, minutes = 30), timer.state.value)
 
         clock.addAndGet(29 * SleepTimer.MS_PER_MINUTE)
         assertFalse(expiredLatch.await(100, TimeUnit.MILLISECONDS))
@@ -62,7 +62,7 @@ class SleepTimerTest {
         clock.addAndGet(30 * SleepTimer.MS_PER_MINUTE)
 
         assertFalse(expiredLatch.await(100, TimeUnit.MILLISECONDS))
-        assertEquals(SleepTimerState.Countdown(endsAt = 1_000 + 60 * SleepTimer.MS_PER_MINUTE), timer.state.value)
+        assertEquals(SleepTimerState.Countdown(endsAt = 1_000 + 60 * SleepTimer.MS_PER_MINUTE, minutes = 60), timer.state.value)
     }
 
     @Test
@@ -127,5 +127,16 @@ class SleepTimerTest {
         val pauseIndex = events.indexOf("pause")
         assertEquals("volume:1.0", events[pauseIndex + 1])
         assertEquals(SleepTimerState.Off, fadingTimer.state.value)
+    }
+
+    @Test
+    fun minutesLeftRoundsUpAndNeverShowsZero() {
+        val m = SleepTimer.MS_PER_MINUTE
+        val countdown = SleepTimerState.Countdown(endsAt = 15 * m, minutes = 15)
+        assertEquals(15, countdown.minutesLeft(0))
+        assertEquals(15, countdown.minutesLeft(m - 1))
+        assertEquals(14, countdown.minutesLeft(m))
+        assertEquals(1, countdown.minutesLeft(15 * m - 1))
+        assertEquals(1, countdown.minutesLeft(16 * m))
     }
 }

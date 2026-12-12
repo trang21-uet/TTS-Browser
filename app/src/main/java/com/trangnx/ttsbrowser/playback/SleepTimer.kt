@@ -11,8 +11,12 @@ import kotlinx.coroutines.launch
 sealed interface SleepTimerState {
     data object Off : SleepTimerState
 
-    /** Stops at [endsAt] (on the [SleepTimer] clock). */
-    data class Countdown(val endsAt: Long) : SleepTimerState
+    /** Stops at [endsAt] (on the [SleepTimer] clock); [minutes] is the length the user picked. */
+    data class Countdown(val endsAt: Long, val minutes: Int) : SleepTimerState {
+        /** Whole minutes left at [now], rounded up and at least 1: "15 phút" right after starting 15. */
+        fun minutesLeft(now: Long): Int =
+            ((endsAt - now + SleepTimer.MS_PER_MINUTE - 1) / SleepTimer.MS_PER_MINUTE).toInt().coerceAtLeast(1)
+    }
 
     /** Stops when the chapter has been read to the end. */
     data object EndOfChapter : SleepTimerState
@@ -37,7 +41,7 @@ class SleepTimer(
 
     fun startMinutes(minutes: Int) {
         cancel()
-        _state.value = SleepTimerState.Countdown(endsAt = now() + minutes * MS_PER_MINUTE)
+        _state.value = SleepTimerState.Countdown(endsAt = now() + minutes * MS_PER_MINUTE, minutes = minutes)
         job = scope.launch {
             while (true) {
                 val remaining = (_state.value as? SleepTimerState.Countdown)?.let { it.endsAt - now() } ?: return@launch

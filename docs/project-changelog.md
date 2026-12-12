@@ -2,6 +2,16 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.18.2] - 2026-12-12
+
+### Changed
+
+- **Màn đọc** lấy màu của nền đọc cho cả thanh trên, không chỉ phần chữ; icon thanh trạng thái đổi sáng/tối theo nền (Sepia, Bạc hà, Đen).
+- Thanh trên có tiêu đề hai dòng: tên chương, dưới là "tên truyện · 476/1200" (truyện chưa lưu thì là tên trang web).
+- Đang hẹn giờ tắt thì nút hẹn giờ thành viên thuốc ghi thời gian còn lại ("23 phút", cập nhật mỗi phút) hoặc "Hết chương".
+- Thanh đọc có vạch tiến độ chương mảnh ở trên cùng, theo câu đang đọc.
+- Bảng Hẹn giờ tắt: dòng trạng thái nói còn bao lâu và việc giọng đọc nhỏ dần rồi dừng, lưới 15/30/45/60 phút đánh dấu ô đang chạy, "Hết chương" có mô tả, "Tắt hẹn giờ" chỉ hiện khi đang hẹn.
+
 ## [0.18.1] - 2026-12-12
 
 ### Changed
