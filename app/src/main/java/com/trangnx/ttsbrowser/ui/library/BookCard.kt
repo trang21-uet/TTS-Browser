@@ -1,6 +1,5 @@
 package com.trangnx.ttsbrowser.ui.library
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -15,6 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,16 +31,18 @@ import com.trangnx.ttsbrowser.ui.theme.FixedSpaceMaxFontScale
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 import java.io.File
 
-/** Labels on the cover sit on paper, slightly see-through so the cover still shows around them. */
-private const val BADGE_ALPHA = 0.9f
+/** Labels and the menu on the cover sit on paper, slightly see-through so the cover still shows around them. */
+internal const val COVER_BADGE_ALPHA = 0.9f
 
 /**
  * One story as a cell of the three-column grid: the cover carries the reading progress ("476/1200")
  * at the bottom, a green tick when chapters are downloaded and the menu at the top; the title below.
+ * A long press opens the same menu.
  */
 @Composable
 fun BookCard(item: BookWithProgress, cover: File?, downloaded: Int, loading: Boolean, actions: BookActions, onClick: () -> Unit) {
-    Column(Modifier.clickable(enabled = !loading, onClick = onClick).padding(bottom = Spacing.sm)) {
+    val menuOpen = remember { mutableStateOf(false) }
+    Column(Modifier.bookClickable(loading, menuOpen, onClick).padding(bottom = Spacing.sm)) {
         Box {
             CoverImage(cover, Modifier.fillMaxWidth().aspectRatio(COVER_RATIO).clip(MaterialTheme.shapes.small))
             if (downloaded > 0) {
@@ -56,11 +59,11 @@ fun BookCard(item: BookWithProgress, cover: File?, downloaded: Int, loading: Boo
                     )
                 }
             }
-            Box(Modifier.align(Alignment.TopEnd)) { LoadingOrMenu(item, loading, actions) }
+            Box(Modifier.align(Alignment.TopEnd)) { LoadingOrMenu(item, loading, actions, menuOpen, onCover = true) }
             progressLabel(item)?.let { label ->
                 Surface(
                     shape = MaterialTheme.shapes.extraSmall,
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = BADGE_ALPHA),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = COVER_BADGE_ALPHA),
                     modifier = Modifier.align(Alignment.BottomStart).padding(Spacing.xs),
                 ) {
                     // The cover's width is fixed: past this scale "Ch. 478" would lose its digits.

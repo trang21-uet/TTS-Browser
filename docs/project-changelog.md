@@ -2,6 +2,16 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.20.0] - 2026-12-13
+
+### Added
+
+- **Nhấn giữ** một truyện trong Thư viện (lưới hoặc danh sách) để mở menu của truyện đó, không cần nhắm đúng nút ⋮.
+
+### Fixed
+
+- Nút menu (⋮) của từng truyện trong lưới Thư viện lại nhìn thấy được: biểu tượng tối vẽ thẳng lên bìa tối nên bị chìm; nay nằm trên nền tròn màu giấy như nhãn chương.
+
 ## [0.19.0] - 2026-12-12
 
 ### Added

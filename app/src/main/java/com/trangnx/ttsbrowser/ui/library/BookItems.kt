@@ -3,7 +3,7 @@ package com.trangnx.ttsbrowser.ui.library
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Delete
@@ -28,8 +29,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -64,17 +67,28 @@ class BookActions(
     val onDeleteDownloads: (() -> Unit)?,
 )
 
-/** One story as a row: small cover, title, chapter being read. */
+/** One story as a row: small cover, title, chapter being read. A long press opens its menu. */
 @Composable
 fun BookRow(item: BookWithProgress, cover: File?, downloaded: Int, loading: Boolean, actions: BookActions, onClick: () -> Unit) {
+    val menuOpen = remember { mutableStateOf(false) }
     ListItem(
         leadingContent = { CoverImage(cover, Modifier.width(ListCoverWidth).aspectRatio(COVER_RATIO).clip(MaterialTheme.shapes.extraSmall)) },
         headlineContent = { Text(item.book.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = { Text(readingText(item, downloaded), maxLines = readingLines(downloaded), overflow = TextOverflow.Ellipsis) },
-        trailingContent = { LoadingOrMenu(item, loading, actions) },
-        modifier = Modifier.clickable(enabled = !loading, onClick = onClick),
+        trailingContent = { LoadingOrMenu(item, loading, actions, menuOpen) },
+        modifier = Modifier.bookClickable(loading, menuOpen, onClick),
     )
 }
+
+/** Tap opens the story, long press opens its menu ([menuOpen]); neither while it is opening. */
+@Composable
+internal fun Modifier.bookClickable(loading: Boolean, menuOpen: MutableState<Boolean>, onClick: () -> Unit): Modifier =
+    combinedClickable(
+        enabled = !loading,
+        onLongClickLabel = stringResource(R.string.library_more),
+        onLongClick = { menuOpen.value = true },
+        onClick = onClick,
+    )
 
 @Composable
 private fun readingText(item: BookWithProgress, downloaded: Int): String {
@@ -85,21 +99,38 @@ private fun readingText(item: BookWithProgress, downloaded: Int): String {
 /** Room for a two-line chapter title plus the downloaded line. */
 private fun readingLines(downloaded: Int) = if (downloaded > 0) 3 else 2
 
+/**
+ * The story's menu button, or a spinner while it opens. [onCover]: drawn over the cover image, so it sits
+ * on a paper disc; a dark icon straight on a dark cover could not be seen.
+ */
 @Composable
-internal fun LoadingOrMenu(item: BookWithProgress, loading: Boolean, actions: BookActions) {
+internal fun LoadingOrMenu(item: BookWithProgress, loading: Boolean, actions: BookActions, menuOpen: MutableState<Boolean>, onCover: Boolean = false) {
     if (loading) {
-        CircularProgressIndicator(Modifier.padding(Spacing.sm).size(InlineSpinnerSize), strokeWidth = InlineSpinnerStroke)
+        PaperDisc(onCover, Modifier.padding(Spacing.xs)) {
+            CircularProgressIndicator(Modifier.padding(Spacing.xs).size(InlineSpinnerSize), strokeWidth = InlineSpinnerStroke)
+        }
     } else {
-        BookMenu(hasCover = item.book.coverFile != null, canDownload = item.progress != null, actions)
+        BookMenu(hasCover = item.book.coverFile != null, canDownload = item.progress != null, onCover, menuOpen, actions)
+    }
+}
+
+/** [content] on a round, slightly see-through paper backdrop when [enabled], as is otherwise. */
+@Composable
+private fun PaperDisc(enabled: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    if (!enabled) return content()
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = COVER_BADGE_ALPHA), modifier = modifier) {
+        content()
     }
 }
 
 @Composable
-private fun BookMenu(hasCover: Boolean, canDownload: Boolean, actions: BookActions) {
-    var open by remember { mutableStateOf(false) }
+private fun BookMenu(hasCover: Boolean, canDownload: Boolean, onCover: Boolean, menuOpen: MutableState<Boolean>, actions: BookActions) {
+    var open by menuOpen
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(Icons.Outlined.MoreVert, stringResource(R.string.library_more))
+            PaperDisc(onCover) {
+                Icon(Icons.Outlined.MoreVert, stringResource(R.string.library_more), Modifier.padding(Spacing.xs))
+            }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (canDownload) {
