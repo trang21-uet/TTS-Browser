@@ -2,6 +2,21 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.17.0] - 2026-12-12
+
+### Added
+
+- **Nhập số chính xác cho mọi thanh trượt**: cỡ chữ và tốc độ đọc trong bảng Hiển thị của màn đọc, tốc độ và cao độ trong Cài đặt và trong hộp thoại tải chương giờ có ô số bên cạnh, kèm khoảng cho phép ("0,5–3,0"). Kéo thanh thì ô số đổi theo; gõ số rồi bấm Xong hoặc đóng bàn phím thì lưu. Số ngoài khoảng được đưa về biên gần nhất, ví dụ gõ "3,5" cho tốc độ thì lưu 3,0. Số thập phân hiển thị bằng dấu phẩy, gõ dấu chấm cũng được.
+
+### Changed
+
+- Hộp thoại xóa truyện và xóa chương đã tải có nút xác nhận màu đỏ ("Xóa truyện", "Xóa chương đã tải") và nút "Giữ lại" thay cho "Hủy".
+- Thanh trượt gọn hơn: nút kéo tròn nhỏ trên thanh mảnh, thay cho nút kéo dạng thanh đứng to.
+
+### Fixed
+
+- **Thanh địa chỉ và thanh tab không còn nhấp nháy** ở tab Trình duyệt khi trang chỉ dài hơn màn hình một chút. Trước đây kéo xuống làm hai thanh ẩn đi, trang không còn gì để cuộn nên nhảy về đầu, hai thanh hiện lại rồi lặp lại. Giờ hai thanh chỉ tự ẩn khi trang vẫn cuộn được sau khi ẩn; trang dài vẫn ẩn khi kéo xuống và hiện lại khi kéo lên như cũ.
+
 ## [0.16.1] - 2026-12-12
 
 ### Fixed

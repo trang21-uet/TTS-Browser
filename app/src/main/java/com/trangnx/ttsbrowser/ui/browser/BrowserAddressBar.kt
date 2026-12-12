@@ -2,9 +2,6 @@ package com.trangnx.ttsbrowser.ui.browser
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -46,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.ui.common.AppTextField
+import com.trangnx.ttsbrowser.ui.common.ClearFocusWhenImeHides
 import com.trangnx.ttsbrowser.ui.theme.Hairline
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
@@ -60,7 +58,6 @@ class BrowserBarActions(
     val onShowBookmarks: () -> Unit,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BrowserAddressBar(state: BrowserUiState, actions: BrowserBarActions, modifier: Modifier = Modifier) {
     val focusManager = LocalFocusManager.current
@@ -70,14 +67,8 @@ fun BrowserAddressBar(state: BrowserUiState, actions: BrowserBarActions, modifie
     LaunchedEffect(state.url, focused) {
         if (!focused) text = TextFieldValue(state.url)
     }
-    // Closing the keyboard (Back) ends editing, so the bar shows the page's URL again. Only a
-    // shown -> hidden change counts: the field gains focus before the keyboard appears.
-    val imeVisible = WindowInsets.isImeVisible
-    var imeWasVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(imeVisible) {
-        if (imeWasVisible && !imeVisible) focusManager.clearFocus()
-        imeWasVisible = imeVisible
-    }
+    // Closing the keyboard (Back) ends editing, so the bar shows the page's URL again.
+    ClearFocusWhenImeHides()
 
     // Pinned to the bottom edge: a hairline separates it from the page, and the load progress runs along that edge.
     Box(modifier.background(MaterialTheme.colorScheme.background)) {

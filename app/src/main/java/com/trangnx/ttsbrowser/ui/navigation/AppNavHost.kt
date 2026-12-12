@@ -63,6 +63,7 @@ import com.trangnx.ttsbrowser.ui.browser.ExtractionViewModel
 import com.trangnx.ttsbrowser.ui.browser.PageRequest
 import com.trangnx.ttsbrowser.ui.browser.pageOf
 import com.trangnx.ttsbrowser.ui.browser.rememberBrowserWebView
+import com.trangnx.ttsbrowser.ui.common.hidesWith
 import com.trangnx.ttsbrowser.ui.common.rememberBarsVisibility
 import com.trangnx.ttsbrowser.ui.downloads.DownloadsScreen
 import com.trangnx.ttsbrowser.ui.library.LibraryScreen
@@ -183,7 +184,7 @@ fun AppNavHost() {
             if (currentDestination?.route != READER_ROUTE) {
                 Column {
                     AnimatedVisibility(visible = !hideBars, enter = expandVertically(), exit = shrinkVertically()) {
-                        Column {
+                        Column(Modifier.hidesWith(bars, "bottom")) {
                             UpdateBanner(container.updateController)
                             MiniPlayer(readerViewModel) {
                                 readerViewModel.showLoaded()

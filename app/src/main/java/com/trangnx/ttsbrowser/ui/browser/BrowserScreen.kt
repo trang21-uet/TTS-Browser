@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.extraction.asScriptRunner
 import com.trangnx.ttsbrowser.ui.common.BarsVisibility
+import com.trangnx.ttsbrowser.ui.common.hidesWith
 
 private enum class BrowserSheet { None, History, Bookmarks }
 
@@ -60,11 +61,19 @@ fun BrowserScreen(
     }
     val bookmarkLinks = bookmarks.map { PageLink(it.id, it.url, it.title) }
 
-    // Page scrolling drives the auto-hide; at the top of the page the bars are always shown.
+    // Page scrolling drives the auto-hide; at the top of the page the bars are always shown. The page's
+    // scroll range lets a page that only scrolls a little keep the bars (see BarsVisibility).
     val topSlopPx = with(LocalDensity.current) { 16.dp.toPx() }
     DisposableEffect(webView, bars) {
-        webView.setOnScrollChangeListener { _, _, scrollY, _, oldScrollY ->
-            if (scrollY <= topSlopPx) bars.show() else bars.onScroll((scrollY - oldScrollY).toFloat())
+        webView.setOnScrollChangeListener { view, _, scrollY, _, oldScrollY ->
+            if (scrollY <= topSlopPx) {
+                bars.show()
+            } else {
+                val web = view as WebView
+                @Suppress("DEPRECATION") // contentHeight is in CSS px; scale is the only public factor to view px.
+                val scrollRange = web.contentHeight * web.scale - web.height
+                bars.onScroll((scrollY - oldScrollY).toFloat(), scrollRange)
+            }
         }
         onDispose { webView.setOnScrollChangeListener(null) }
     }
@@ -110,7 +119,7 @@ fun BrowserScreen(
                     onShowHistory = { sheet = BrowserSheet.History },
                     onShowBookmarks = { sheet = BrowserSheet.Bookmarks },
                 ),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().hidesWith(bars, "address"),
             )
         }
     }

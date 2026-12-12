@@ -8,6 +8,9 @@
     <string name="nav_settings">Cài đặt</string>
 
     <string name="action_delete">Xóa</string>
+    <string name="action_keep">Giữ lại</string>
+    <string name="library_delete_confirm">Xóa truyện</string>
+    <string name="menu_field_current">Đang dùng</string>
     <string name="action_clear_all">Xóa hết</string>
 
     <string name="browser_address_hint">Tìm hoặc nhập địa chỉ</string>
@@ -65,9 +68,10 @@
     <string name="reader_display">Hiển thị</string>
     <string name="reader_open_page">Mở trang gốc</string>
     <string name="reader_follow">Về câu đang đọc</string>
-    <string name="reader_font_size">Cỡ chữ: %1$d</string>
+    <string name="reader_font_size">Cỡ chữ</string>
     <string name="reader_background">Nền</string>
-    <string name="reader_rate">Tốc độ đọc: %1$.1fx</string>
+    <string name="reader_rate">Tốc độ đọc</string>
+    <string name="slider_multiplier_suffix">×</string>
     <string name="reader_rate_short">%1$.1fx</string>
     <string name="reader_engine_system">TTS hệ thống</string>
     <string name="reader_engine_edge">Edge TTS</string>
@@ -224,7 +228,7 @@
     <string name="settings_voice_male">Giọng nam</string>
     <string name="settings_speech_adjustments">Điều chỉnh giọng đọc</string>
     <string name="settings_per_engine_hint">Tốc độ và cao độ được lưu riêng cho từng nguồn giọng đọc.</string>
-    <string name="settings_pitch">Cao độ: %1$.1fx</string>
+    <string name="settings_pitch">Cao độ</string>
     <string name="settings_browser_title">Trình duyệt</string>
     <string name="settings_ad_block">Chặn quảng cáo</string>
     <string name="settings_ad_block_hint">Chặn các yêu cầu tới máy chủ quảng cáo và theo dõi để trang tải nhanh hơn. Tắt nếu một trang hiển thị sai.</string>

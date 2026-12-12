@@ -46,4 +46,20 @@ class BarsVisibilityTest {
         bars.show()
         assertFalse(bars.hidden)
     }
+
+    @Test
+    fun `content that would stop scrolling without the bars keeps them`() {
+        bars.setBarHeight("address", 150)
+        bars.setBarHeight("bottom", 200)
+        bars.onScroll(150f, scrollRangePx = 400f)
+        assertFalse(bars.hidden)
+    }
+
+    @Test
+    fun `content that still scrolls without the bars hides them`() {
+        bars.setBarHeight("address", 150)
+        bars.setBarHeight("bottom", 200)
+        bars.onScroll(150f, scrollRangePx = 1_000f)
+        assertTrue(bars.hidden)
+    }
 }

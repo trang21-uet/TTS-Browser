@@ -29,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +47,8 @@ import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.data.settings.LibraryLayout
 import com.trangnx.ttsbrowser.download.DownloadState
 import com.trangnx.ttsbrowser.ui.browser.message
+import com.trangnx.ttsbrowser.ui.common.AppButton
+import com.trangnx.ttsbrowser.ui.common.ButtonVariant
 import com.trangnx.ttsbrowser.ui.common.EmptyState
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
@@ -166,14 +167,18 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit) {
             title = { Text(stringResource(R.string.library_delete_title)) },
             text = { Text(item.book.title + "\n\n" + stringResource(R.string.library_delete_message)) },
             confirmButton = {
-                TextButton(
+                AppButton(
+                    stringResource(R.string.library_delete_confirm),
                     onClick = {
                         viewModel.delete(item)
                         toDelete = null
                     },
-                ) { Text(stringResource(R.string.action_delete)) }
+                    variant = ButtonVariant.Destructive,
+                )
             },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.picker_cancel)) } },
+            dismissButton = {
+                AppButton(stringResource(R.string.action_keep), onClick = { toDelete = null }, variant = ButtonVariant.Text)
+            },
         )
     }
 }

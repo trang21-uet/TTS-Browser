@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.repo.BookDownloads
 import com.trangnx.ttsbrowser.data.repo.DownloadedChapter
+import com.trangnx.ttsbrowser.ui.common.AppButton
+import com.trangnx.ttsbrowser.ui.common.ButtonVariant
 import com.trangnx.ttsbrowser.ui.common.EmptyState
 import com.trangnx.ttsbrowser.ui.theme.Hairline
 import com.trangnx.ttsbrowser.ui.theme.MinRowHeight
@@ -67,9 +68,15 @@ fun DownloadedTab(books: List<BookDownloads>, onDelete: (Long) -> Unit) {
             title = { Text(stringResource(R.string.download_delete)) },
             text = { Text(stringResource(R.string.downloads_delete_message, book.chapters.size, book.bookTitle)) },
             confirmButton = {
-                TextButton(onClick = { onDelete(book.bookId); toDelete = null }) { Text(stringResource(R.string.action_delete)) }
+                AppButton(
+                    stringResource(R.string.download_delete),
+                    onClick = { onDelete(book.bookId); toDelete = null },
+                    variant = ButtonVariant.Destructive,
+                )
             },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.picker_cancel)) } },
+            dismissButton = {
+                AppButton(stringResource(R.string.action_keep), onClick = { toDelete = null }, variant = ButtonVariant.Text)
+            },
         )
     }
 }

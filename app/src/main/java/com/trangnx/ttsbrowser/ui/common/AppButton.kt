@@ -10,6 +10,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,9 +25,10 @@ import com.trangnx.ttsbrowser.ui.theme.Spacing
 /**
  * Primary: the one main action of a screen (earth-brown fill). Tonal: a strong but secondary action,
  * such as the floating "Đọc" pill. Secondary: outlined alternative next to a primary. Text: low-key
- * actions in dialogs, banners and rows.
+ * actions in dialogs, banners and rows. Destructive: the confirm button of a delete dialog (error
+ * fill), next to a Text "Giữ lại".
  */
-enum class ButtonVariant { Primary, Tonal, Secondary, Text }
+enum class ButtonVariant { Primary, Tonal, Secondary, Text, Destructive }
 
 /**
  * The app's button. Every variant is a full pill with the label in Be Vietnam Pro. [loading] keeps
@@ -51,6 +53,14 @@ fun AppButton(
         ButtonVariant.Tonal -> FilledTonalButton(tap, modifier, enabled, contentPadding = padding) { content() }
         ButtonVariant.Secondary -> OutlinedButton(tap, modifier, enabled, contentPadding = padding) { content() }
         ButtonVariant.Text -> TextButton(tap, modifier, enabled, contentPadding = textPadding(icon)) { content() }
+        ButtonVariant.Destructive -> Button(
+            tap, modifier, enabled,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+            ),
+            contentPadding = padding,
+        ) { content() }
     }
 }
 

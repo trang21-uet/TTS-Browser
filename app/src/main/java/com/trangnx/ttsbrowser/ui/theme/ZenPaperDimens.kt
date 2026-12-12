@@ -18,6 +18,14 @@ object Spacing {
 /** Minimum height of a full-width tappable row (settings, voice choices). */
 val MinRowHeight = 64.dp
 
+/** The number box beside a slider ([com.trangnx.ttsbrowser.ui.common.SliderField]). */
+val NumberFieldWidth = 64.dp
+val NumberFieldHeight = 40.dp
+
+/** SliderField: round thumb and thin track, like the mockup's plain range input. */
+val SliderThumbSize = 20.dp
+val SliderTrackHeight = 4.dp
+
 /** Hairline used for card outlines and table dividers. */
 val Hairline = 1.dp
 

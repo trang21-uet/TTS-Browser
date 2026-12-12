@@ -3,7 +3,6 @@ package com.trangnx.ttsbrowser.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -13,7 +12,6 @@ import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -25,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +32,7 @@ import com.trangnx.ttsbrowser.data.settings.SpeechEngine
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 import com.trangnx.ttsbrowser.tts.TtsEngine
 import com.trangnx.ttsbrowser.ui.common.LoadingState
+import com.trangnx.ttsbrowser.ui.common.SliderField
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 import kotlin.math.roundToInt
 
@@ -128,7 +126,7 @@ private fun SpeechSettingsContent(
             }
         }
         SettingsGroup(stringResource(R.string.settings_speech_adjustments), stringResource(R.string.settings_per_engine_hint)) {
-            Column(Modifier.padding(horizontal = Spacing.sm)) {
+            Column(Modifier.padding(horizontal = Spacing.sm), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 SpeechSlider(settings.rate, settings.engine, enabled, TtsEngine.MIN_RATE..TtsEngine.MAX_RATE, R.string.reader_rate, onRate)
                 SpeechSlider(settings.pitch, settings.engine, enabled, TtsEngine.MIN_PITCH..TtsEngine.MAX_PITCH, R.string.settings_pitch, onPitch)
             }
@@ -172,6 +170,7 @@ private fun EdgeVoiceGroup(settings: SpeechSettings, enabled: Boolean, onVoice: 
     }
 }
 
+/** Speed or pitch (0.1 steps, "×"): saved on release or a typed number; [enabled] false while saving. */
 @Composable
 internal fun SpeechSlider(
     value: Float,
@@ -182,17 +181,15 @@ internal fun SpeechSlider(
     onSave: (Float) -> Unit,
 ) {
     var sliderValue by remember(value, engine, enabled) { mutableFloatStateOf(value) }
-    val label = stringResource(labelRes, sliderValue)
-    Column {
-        Text(label, style = MaterialTheme.typography.bodyLarge)
-        Slider(
-            value = sliderValue,
-            onValueChange = { sliderValue = (it * 10).roundToInt() / 10f },
-            onValueChangeFinished = { onSave(sliderValue) },
-            valueRange = range,
-            steps = ((range.endInclusive - range.start) * 10).roundToInt() - 1,
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-        )
-    }
+    SliderField(
+        label = stringResource(labelRes),
+        value = sliderValue,
+        range = range,
+        steps = ((range.endInclusive - range.start) * 10).roundToInt() - 1,
+        decimals = 1,
+        suffix = stringResource(R.string.slider_multiplier_suffix),
+        enabled = enabled,
+        onValueChange = { sliderValue = it },
+        onValueChangeFinished = onSave,
+    )
 }

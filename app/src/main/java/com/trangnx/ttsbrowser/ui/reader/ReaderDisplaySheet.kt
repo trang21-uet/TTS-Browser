@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,7 +14,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +31,8 @@ import com.trangnx.ttsbrowser.data.settings.ReaderSettings
 import com.trangnx.ttsbrowser.data.settings.ReaderTextColor
 import com.trangnx.ttsbrowser.data.settings.ReaderTheme
 import com.trangnx.ttsbrowser.tts.TtsEngine
+import com.trangnx.ttsbrowser.ui.common.SliderField
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 import kotlin.math.roundToInt
 
 private const val RATE_STEP = 0.1f
@@ -47,7 +49,7 @@ private val ReaderFont.label: Int
 
 /**
  * Font, size and colors apply while sliding / on tap; the speech rate is saved when the slider
- * is released, since each change restarts the current sentence.
+ * is released or a typed number is done, since each change restarts the current sentence.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +67,7 @@ fun ReaderDisplaySheet(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
         ) {
             Label(stringResource(R.string.reader_font))
@@ -74,20 +77,21 @@ fun ReaderDisplaySheet(
             var fontSize by remember { mutableFloatStateOf(settings.fontSizeSp.toFloat()) }
             var dragging by remember { mutableStateOf(false) }
             LaunchedEffect(settings.fontSizeSp) { if (!dragging) fontSize = settings.fontSizeSp.toFloat() }
-            Label(stringResource(R.string.reader_font_size, fontSize.roundToInt()))
-            Slider(
+            SliderField(
+                label = stringResource(R.string.reader_font_size),
                 value = fontSize,
+                range = ReaderSettings.MIN_FONT_SIZE_SP.toFloat()..ReaderSettings.MAX_FONT_SIZE_SP.toFloat(),
+                steps = ReaderSettings.MAX_FONT_SIZE_SP - ReaderSettings.MIN_FONT_SIZE_SP - 1,
                 onValueChange = { value ->
                     dragging = true
                     if (value.roundToInt() != fontSize.roundToInt()) onFontSize(value.roundToInt())
                     fontSize = value
                 },
-                onValueChangeFinished = {
+                onValueChangeFinished = { value ->
                     dragging = false
-                    onFontSize(fontSize.roundToInt())
+                    onFontSize(value.roundToInt())
                 },
-                valueRange = ReaderSettings.MIN_FONT_SIZE_SP.toFloat()..ReaderSettings.MAX_FONT_SIZE_SP.toFloat(),
-                steps = ReaderSettings.MAX_FONT_SIZE_SP - ReaderSettings.MIN_FONT_SIZE_SP - 1,
+                modifier = Modifier.padding(top = Spacing.md),
             )
 
             Label(stringResource(R.string.reader_background))
@@ -97,13 +101,16 @@ fun ReaderDisplaySheet(
             TextColorSwatches(settings.textColor, onTextColor)
 
             var rate by remember(settings.rate) { mutableFloatStateOf(settings.rate) }
-            Label(stringResource(R.string.reader_rate, rate))
-            Slider(
+            SliderField(
+                label = stringResource(R.string.reader_rate),
                 value = rate,
-                onValueChange = { rate = (it / RATE_STEP).roundToInt() * RATE_STEP },
-                onValueChangeFinished = { onRate(rate) },
-                valueRange = TtsEngine.MIN_RATE..TtsEngine.MAX_RATE,
+                range = TtsEngine.MIN_RATE..TtsEngine.MAX_RATE,
                 steps = ((TtsEngine.MAX_RATE - TtsEngine.MIN_RATE) / RATE_STEP).roundToInt() - 1,
+                decimals = 1,
+                suffix = stringResource(R.string.slider_multiplier_suffix),
+                onValueChange = { rate = it },
+                onValueChangeFinished = onRate,
+                modifier = Modifier.padding(top = Spacing.md),
             )
         }
     }

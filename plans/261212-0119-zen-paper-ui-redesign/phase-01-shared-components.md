@@ -32,12 +32,12 @@ Priority cao (chặn phase 3–6). Thêm ba component, thay mọi `Slider` bằn
 6. Cập nhật DESIGN.md (bỏ 3 dấu chưa làm), changelog, version.
 
 ## Todo
-- [ ] `SliderNumberFormat` + test
-- [ ] `SliderField`
-- [ ] Thay slider ở sheet Hiển thị và Cài đặt
-- [ ] `MenuField`
-- [ ] `ButtonVariant.Destructive` + áp vào dialog xóa
-- [ ] DESIGN.md, changelog, version
+- [x] `SliderNumberFormat` + test
+- [x] `SliderField`
+- [x] Thay slider ở sheet Hiển thị và Cài đặt
+- [x] `MenuField`
+- [x] `ButtonVariant.Destructive` + áp vào dialog xóa
+- [x] DESIGN.md, changelog, version
 
 ## Success criteria
 - Không còn `Slider(` trực tiếp trong `ui/` ngoài `SliderField.kt` (`grep`).
