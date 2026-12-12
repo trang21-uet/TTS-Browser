@@ -6,10 +6,10 @@ Hiện trạng (0.16.0): địa chỉ gateway đã cố định trong app (`Buil
 
 | Phase | File | Version | Status |
 |-------|------|---------|--------|
-| 1. Gateway: endpoint ghép nối, cửa sổ ghép nối, yêu cầu chờ duyệt | [phase-01-gateway-pairing-endpoints.md](phase-01-gateway-pairing-endpoints.md) | — (gateway không có version app) | Pending |
-| 2. GUI: nút Ghép nối thiết bị, hộp duyệt yêu cầu | [phase-02-gui-pairing-approval.md](phase-02-gui-pairing-approval.md) | — | Pending |
-| 3. App: nút Kết nối, hiện mã, chờ duyệt, lưu token | [phase-03-app-connect-flow.md](phase-03-app-connect-flow.md) | MINOR → 0.17.0 | Pending |
-| 4. Tài liệu và thử thật qua tunnel | [phase-04-docs-and-real-test.md](phase-04-docs-and-real-test.md) | — | Pending |
+| 1. Gateway: endpoint ghép nối, cửa sổ ghép nối, yêu cầu chờ duyệt | [phase-01-gateway-pairing-endpoints.md](phase-01-gateway-pairing-endpoints.md) | — (gateway không có version app) | Done |
+| 2. GUI: nút Ghép nối thiết bị, hộp duyệt yêu cầu | [phase-02-gui-pairing-approval.md](phase-02-gui-pairing-approval.md) | — | Done |
+| 3. App: nút Kết nối, hiện mã, chờ duyệt, lưu token | [phase-03-app-connect-flow.md](phase-03-app-connect-flow.md) | MINOR → 0.19.0 (bản hiện tại đã là 0.18.4) | Done |
+| 4. Tài liệu và thử thật qua tunnel | [phase-04-docs-and-real-test.md](phase-04-docs-and-real-test.md) | — | Docs done; 7 kịch bản máy thật chưa chạy |
 
 ## Thứ tự và phụ thuộc
 

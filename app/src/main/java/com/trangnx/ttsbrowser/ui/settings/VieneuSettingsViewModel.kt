@@ -10,6 +10,7 @@ import com.trangnx.ttsbrowser.TtsBrowserApp
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 import com.trangnx.ttsbrowser.data.settings.VieneuServer
+import com.trangnx.ttsbrowser.tts.vieneu.VieneuPairingClient
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuTtsClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -20,10 +21,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Connection check, voice list with demos and YouTube cloning for the VieNeu voice source. */
+/** Pairing with the PC, voice list with demos and YouTube cloning for the VieNeu voice source. */
 class VieneuSettingsViewModel internal constructor(
     private val repository: SettingsRepository,
     private val clientFor: (VieneuServer) -> VieneuTtsClient?,
+    private val pairingClient: () -> VieneuPairingClient?,
+    private val deviceName: String,
     private val samplePlayer: SampleAudioPlayer,
 ) : ViewModel() {
     /** Null until the first read; the screen shows a spinner meanwhile. */
@@ -41,22 +44,30 @@ class VieneuSettingsViewModel internal constructor(
     val demo = _demo.asStateFlow()
     /** Demos already fetched this visit, by voice name; the gateway keeps them anyway. */
     private val demoCache = mutableMapOf<String, ByteArray>()
+    private var pairJob: Job? = null
     private var voicesJob: Job? = null
     private var cloneJob: Job? = null
     private var demoJob: Job? = null
 
-    /** Saves the token, then checks it against the gateway's /health. */
-    fun saveAndCheck(token: String) {
-        val server = VieneuServer(token = token.trim())
-        val client = clientFor(server)
-        if (client == null) {
+    /**
+     * Pairs with the PC: shows a code, waits for the gateway manager's Đồng ý, saves the token,
+     * then checks /health. Also how a phone the PC forgot pairs again; the old token stays until
+     * a new one arrives.
+     */
+    fun connect() {
+        val pairing = pairingClient()
+        if (pairing == null) {
             _connection.value = ConnectionState.Failed(VieneuMessage(R.string.vieneu_error_url))
             return
         }
+        pairJob?.cancel()
         _connection.value = ConnectionState.Checking
-        viewModelScope.launch {
+        pairJob = viewModelScope.launch {
             try {
-                repository.setVieneuToken(server.token)
+                val token = pairing.pair(deviceName) { _connection.value = ConnectionState.Pairing(it) }
+                _connection.value = ConnectionState.Checking
+                repository.setVieneuToken(token)
+                val client = requireNotNull(clientFor(VieneuServer(token = token)))
                 _connection.value = ConnectionState.Connected(client.health())
                 loadVoices(client)
             } catch (e: CancellationException) {
@@ -65,6 +76,12 @@ class VieneuSettingsViewModel internal constructor(
                 _connection.value = ConnectionState.Failed(vieneuMessage(e))
             }
         }
+    }
+
+    /** Stops waiting; the request on the PC runs out by itself. */
+    fun cancelConnect() {
+        pairJob?.cancel()
+        _connection.value = ConnectionState.Idle
     }
 
     /** Lists the gateway's voices with the saved token. */
@@ -170,7 +187,10 @@ class VieneuSettingsViewModel internal constructor(
             initializer {
                 val app = this[APPLICATION_KEY] as TtsBrowserApp
                 val container = app.container
-                VieneuSettingsViewModel(container.settingsRepository, container::vieneuClient, SampleAudioPlayer(app))
+                VieneuSettingsViewModel(
+                    container.settingsRepository, container::vieneuClient, container::vieneuPairingClient,
+                    VieneuPairingClient.phoneName(), SampleAudioPlayer(app),
+                )
             }
         }
     }

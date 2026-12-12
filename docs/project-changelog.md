@@ -2,6 +2,19 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.19.0] - 2026-12-12
+
+### Added
+
+- **Ghép nối với máy tính** thay cho việc chép token: trong **Cài đặt VieNeu**, bấm **Kết nối với máy tính**. App hiện mã 6 số; trên PC, trình quản lý gateway hiện yêu cầu kèm cùng mã, bấm **Đồng ý** là xong. Từ chối, hết hạn (2 phút), máy tính chưa mở ghép nối hay không tới được gateway đều có câu báo riêng.
+- Gateway: endpoint `POST /pair` và `GET /pair/{id}` (không cần token, chỉ nhận khi trình quản lý đang mở ghép nối; tối đa 3 yêu cầu chờ, 5 lần mỗi IP mỗi phút). Trình quản lý có nút **Ghép nối thiết bị** (mở 2 phút) và hộp duyệt yêu cầu, tự nổi lên khi có yêu cầu mới.
+- Nút **Ghép nối lại** khi máy tính đã xóa thiết bị (lỗi 401 nay nói rõ cần ghép nối lại).
+
+### Changed
+
+- **Cần cập nhật gateway trên PC** trước khi dùng bản này để ghép nối; gateway cũ làm app báo "Gateway trên máy tính cần cập nhật để ghép nối". Điện thoại đã có token từ bản cũ vẫn dùng tiếp, không phải ghép lại.
+- App bỏ ô nhập token. Trình quản lý gateway bỏ nút "Thêm thiết bị" (token thủ công) và "Đổi token"; muốn cấp lại thì xóa thiết bị rồi ghép nối lại.
+
 ## [0.18.4] - 2026-12-12
 
 ### Fixed

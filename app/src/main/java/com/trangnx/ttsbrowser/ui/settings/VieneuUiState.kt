@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.tts.vieneu.ClonedVoice
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuException
+import com.trangnx.ttsbrowser.tts.vieneu.VieneuPairingClient
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuVoice
 import java.io.InterruptedIOException
 import java.net.ConnectException
@@ -16,6 +17,8 @@ data class VieneuMessage(@param:StringRes val res: Int, val serverText: String? 
 sealed interface ConnectionState {
     data object Idle : ConnectionState
     data object Checking : ConnectionState
+    /** Waiting for the PC to approve; [code] is the same 6 digits the gateway manager shows. */
+    data class Pairing(val code: String) : ConnectionState
     data class Connected(val backend: String) : ConnectionState
     data class Failed(val message: VieneuMessage) : ConnectionState
 }
@@ -43,7 +46,15 @@ sealed interface CloneState {
 
 /** What went wrong talking to the gateway, in words the user can act on. */
 internal fun vieneuMessage(error: Throwable): VieneuMessage = when (error) {
-    is VieneuException -> VieneuMessage(R.string.vieneu_error_server, error.message)
+    is VieneuException -> when {
+        error.code == VieneuPairingClient.PAIRING_CLOSED -> VieneuMessage(R.string.vieneu_pair_closed)
+        error.code == VieneuPairingClient.PAIR_DENIED -> VieneuMessage(R.string.vieneu_pair_denied)
+        error.code == VieneuPairingClient.PAIR_EXPIRED -> VieneuMessage(R.string.vieneu_pair_expired)
+        error.code == VieneuPairingClient.PAIR_UNSUPPORTED -> VieneuMessage(R.string.vieneu_pair_unsupported)
+        // The PC no longer knows this phone (device deleted there): pairing again fixes it.
+        error.status == 401 -> VieneuMessage(R.string.vieneu_error_unauthorized)
+        else -> VieneuMessage(R.string.vieneu_error_server, error.message)
+    }
     is InterruptedIOException -> VieneuMessage(R.string.vieneu_error_timeout)
     is UnknownHostException, is ConnectException -> VieneuMessage(R.string.vieneu_error_unreachable)
     is SSLException -> VieneuMessage(R.string.vieneu_error_tls)
@@ -65,6 +76,9 @@ internal fun parseStartSeconds(input: String): Double? {
     val seconds = numbers.fold(0.0) { total, n -> total * 60 + n }
     return if (seconds <= MAX_START_SECONDS) seconds else INVALID_TIME
 }
+
+/** "123456" as "123 456", easier to compare at a glance. */
+internal fun formatPairCode(code: String): String = if (code.length == 6) "${code.take(3)} ${code.drop(3)}" else code
 
 internal const val INVALID_TIME = -1.0
 private const val MAX_START_SECONDS = 6 * 3600.0

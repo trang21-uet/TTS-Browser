@@ -70,7 +70,7 @@ Thiết kế lại có thể đổi cấu trúc này, miễn mọi điểm vào 
 5. **Đi ngủ**: hẹn giờ 15/30/45/60 phút hoặc "Hết chương" → hết giờ giảm dần âm lượng rồi dừng, lưu vị trí.
 6. **Trang trích sai**: Đọc thất bại → **Chọn vùng thủ công** → chạm khối nội dung → **Mở rộng** nếu cần → **Xác nhận** → app nhớ cho cả trang.
 7. **Tải để nghe offline**: Thư viện → menu truyện → **Tải chương để đọc offline** → chọn số chương và giọng tạo audio → theo dõi ở màn **Tải xuống**.
-8. **Giọng riêng**: Cài đặt → nguồn VieNeu → **Cài đặt VieNeu** → nhập token, kiểm tra kết nối → chọn giọng hoặc **Thêm giọng từ YouTube**.
+8. **Giọng riêng**: Cài đặt → nguồn VieNeu → **Cài đặt VieNeu** → trên PC bấm **Ghép nối thiết bị**, trong app bấm **Kết nối với máy tính**, so mã 6 số rồi bấm **Đồng ý** trên PC → chọn giọng hoặc **Thêm giọng từ YouTube**.
 
 ---
 
@@ -212,7 +212,7 @@ Các nhóm, theo thứ tự:
 2. Phần riêng theo nguồn đang chọn:
    - Hệ thống: nút **Chọn engine và giọng hệ thống** (mở cài đặt Android; quay lại thì app nạp lại engine).
    - Edge: **Giọng tiếng Việt**: Hoài My (giọng nữ), Nam Minh (giọng nam), kèm ghi chú gửi câu tới Microsoft.
-   - VieNeu: hàng **Cài đặt VieNeu** → màn con; phụ đề "Giọng đang dùng: *tên*" hoặc "Token, chọn giọng và nghe thử từng giọng".
+   - VieNeu: hàng **Cài đặt VieNeu** → màn con; phụ đề "Giọng đang dùng: *tên*" hoặc "Chưa chọn giọng · kết nối và giọng clone".
 3. **Điều chỉnh giọng đọc**: Tốc độ (0,5–3,0×), Cao độ (0,5–2,0×), lưu riêng cho từng nguồn; hàng **Nghe khi tắt màn hình** (mở hướng dẫn).
 4. **Giao diện**: Theo cài đặt của máy / Sáng / Tối.
 5. **Đọc truyện**: Tự ẩn thanh công cụ khi cuộn xuống (bật/tắt).
@@ -223,9 +223,9 @@ Lỗi lưu: "Không lưu được cài đặt. Hãy thử lại."
 
 ### 5.9 Cài đặt VieNeu
 
-- Khung thông tin quyền riêng tư: câu chỉ gửi tới máy chủ của người dùng qua Cloudflare; token lưu riêng, không nằm trong bản sao lưu; máy chủ lỗi thì chuyển sang TTS hệ thống, không sang Edge.
-- **Máy chủ và kết nối**: địa chỉ máy chủ (cố định, chỉ xem) · ô Token (ẩn ký tự) · nút **Lưu và kiểm tra kết nối** · trạng thái "Đã kết nối · VieNeu chạy *thiết bị*" hoặc lỗi: Không kết nối được máy chủ. Kiểm tra PC đã bật, gateway và cloudflared đang chạy. / Máy chủ phản hồi quá lâu / Máy chủ báo lỗi / Lỗi chứng chỉ https / Địa chỉ không hợp lệ.
-- **Giọng VieNeu**: danh sách giọng chọn một (giọng clone có nhãn "Giọng clone"), mỗi giọng có nút **Nghe thử**; chưa kết nối: "Nhập token và kiểm tra kết nối để xem danh sách giọng." Nút **Thêm giọng từ YouTube**, **Làm mới danh sách**.
+- Khung thông tin quyền riêng tư: câu chỉ gửi tới máy chủ của người dùng qua Cloudflare; khóa kết nối lưu riêng, không nằm trong bản sao lưu; máy chủ lỗi thì chuyển sang TTS hệ thống, không sang Edge.
+- **Máy chủ và kết nối**: địa chỉ máy chủ (cố định, chỉ xem) · nút **Kết nối với máy tính** (đã ghép nối thì **Ghép nối lại**) · khi đang chờ: "Mã xác nhận **123 456**. Trên máy tính, bấm Đồng ý nếu thấy cùng mã." kèm nút **Hủy** · trạng thái "Đã kết nối · VieNeu chạy *thiết bị*" hoặc lỗi: Máy tính chưa mở ghép nối. Trên trình quản lý gateway, bấm Ghép nối thiết bị rồi thử lại. / Máy tính đã từ chối thiết bị này. / Yêu cầu đã hết hạn. Hãy thử lại. / Gateway trên máy tính cần cập nhật để ghép nối. / Máy tính không còn nhận điện thoại này. Bấm Ghép nối lại. / Không kết nối được máy chủ. Kiểm tra PC đã bật, gateway và cloudflared đang chạy. / Máy chủ phản hồi quá lâu / Máy chủ báo lỗi / Lỗi chứng chỉ https / Địa chỉ không hợp lệ.
+- **Giọng VieNeu**: danh sách giọng chọn một (giọng clone có nhãn "Giọng clone"), mỗi giọng có nút **Nghe thử**; chưa kết nối: "Kết nối với máy tính để xem danh sách giọng." Nút **Thêm giọng từ YouTube**, **Làm mới danh sách**.
 
 **Hộp thoại Thêm giọng từ YouTube**
 - Giải thích: máy chủ cắt 3–8 giây tiếng nói rõ; video có nhạc nền thì nhập mốc bắt đầu.

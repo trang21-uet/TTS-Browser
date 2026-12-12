@@ -61,6 +61,9 @@ flowchart LR
   ENG --> EDGE[EdgeTtsEngine -> ExoPlayer]
   ENG --> VN[VieneuTtsEngine -> ExoPlayer]
   VN -- HTTPS + token --> GW[voice-gateway trên PC]
+  PAIR[Cài đặt VieNeu: Kết nối] -- POST /pair, GET /pair/id --> GW
+  GW -- pair-requests.json --> GUI[Trình quản lý: Đồng ý]
+  GUI -- devices.json --> GW
   GW --> VNS[VieNeu-TTS GPU]
   TP -- Player.Listener → PlaybackUiState --> RUI[ReaderScreen highlight / MiniPlayer]
   TP -- MediaSession --> NOTI[Thông báo / Lock screen / BT]
@@ -112,7 +115,7 @@ Không có pause/resume trong interface: player pause = `stop()` + nhớ index, 
 - `SettingsViewModel` đọc `speechSettings` bằng lifecycle state; UI chọn System/Edge, hai giọng Việt, tốc độ 0.5–3.0 và cao độ 0.5–2.0. Slider chỉ lưu khi nhả tay để tránh đọc lại câu liên tục; lỗi lưu hiện snackbar.
 - `readerSettings.rate` phản ánh engine được chọn; tốc độ trong sheet reader và Settings cùng một nguồn dữ liệu. `rate` cũ được giữ cho system, Edge có tốc độ riêng. Giá trị không hữu hạn/không hợp lệ được đưa về mặc định hoặc giới hạn an toàn.
 - Chỉ khi bật Edge mới gửi các câu đang đọc/tiền tải tới Microsoft. UI giải thích yêu cầu mạng và dữ liệu gửi đi; system là mặc định.
-- VieNeu (v0.9.2, màn hình con từ v0.10.0): nguồn giọng "VieNeu (máy chủ riêng)". Khi chọn, Settings hiện dòng "Cài đặt VieNeu" mở màn hình con `settings/vieneu` (đồ thị lồng trong tab Settings, `VieneuSettingsScreen`). Màn hình này hiện địa chỉ gateway (cố định lúc build bằng `BuildConfig.VIENEU_GATEWAY_URL`) + ô token, nút "Lưu và kiểm tra kết nối" (`GET /health`), danh sách giọng (`GET /v1/voices`, giọng clone có nhãn, mỗi giọng có nút nghe thử phát file demo gateway tạo sẵn), và hộp thoại "Thêm giọng từ YouTube" (link, tên, mốc bắt đầu tùy chọn, checkbox xác nhận có quyền dùng giọng; kết quả có "Nghe thử", "Thử mốc khác", "Dùng giọng này"). `AppContainer` thay engine khi đổi engine, giọng Edge, token hoặc giọng VieNeu (`engineIdentity()`).
+- VieNeu (v0.9.2, màn hình con từ v0.10.0): nguồn giọng "VieNeu (máy chủ riêng)". Khi chọn, Settings hiện dòng "Cài đặt VieNeu" mở màn hình con `settings/vieneu` (đồ thị lồng trong tab Settings, `VieneuSettingsScreen`). Màn hình này hiện địa chỉ gateway (cố định lúc build bằng `BuildConfig.VIENEU_GATEWAY_URL`), nút "Kết nối với máy tính" (từ 0.19.0: `VieneuPairingClient` gọi `POST /pair`, hiện mã 6 số trong `AppCard`, long-poll `GET /pair/{id}?wait=25` tới khi PC đồng ý, lưu token rồi `GET /health`; đã có token thì nút Text "Ghép nối lại"), danh sách giọng (`GET /v1/voices`, giọng clone có nhãn, mỗi giọng có nút nghe thử phát file demo gateway tạo sẵn), và hộp thoại "Thêm giọng từ YouTube" (link, tên, mốc bắt đầu tùy chọn, checkbox xác nhận có quyền dùng giọng; kết quả có "Nghe thử", "Thử mốc khác", "Dùng giọng này"). `AppContainer` thay engine khi đổi engine, giọng Edge, token hoặc giọng VieNeu (`engineIdentity()`).
 
 ### Trích nội dung (Phase 3)
 - `assets/js/`: `Readability.js` (Mozilla 0.6.0, Apache-2.0), `extract-page.js`, `element-picker.js`.
@@ -161,7 +164,7 @@ DataStore: `engine`, `edgeVoice`, `rate` (system, giữ key cũ), `edgeRate`, `s
 - Không cho phép `file://` access, tắt `allowUniversalAccessFromFileURLs`.
 - Không lưu cookie/mật khẩu ngoài cơ chế mặc định của WebView.
 - Edge chỉ nhận văn bản câu và thông số giọng khi được bật; không gửi URL trang/cookie WebView, không ghi log văn bản. Audio cache chỉ trong RAM, bị xóa khi release engine.
-- VieNeu: văn bản câu chỉ gửi tới địa chỉ gateway cố định của người dùng, và chỉ khi chọn VieNeu. Token gửi trong header `Authorization: Bearer`, lưu trong bộ nhớ riêng của app, không vào backup, `VieneuServer.toString()` che token. Gateway cấp token theo thiết bị (lưu hash), bind loopback, ra điện thoại qua cloudflared tunnel (HTTPS; mở ra Internet nên chỉ token và giới hạn request bảo vệ; Cloudflare giải mã TLS ở biên nên thấy văn bản câu và token); chi tiết ở [voice-clone-server.md](voice-clone-server.md). Clone giọng bắt buộc xác nhận quyền dùng giọng (`consent`), gateway lưu cờ này cùng mẫu.
+- VieNeu: văn bản câu chỉ gửi tới địa chỉ gateway cố định của người dùng, và chỉ khi chọn VieNeu. Token gửi trong header `Authorization: Bearer`, lưu trong bộ nhớ riêng của app, không vào backup, `VieneuServer.toString()` che token. Gateway cấp token theo thiết bị qua ghép nối (người ở PC so mã 6 số rồi duyệt; token thô chỉ trong RAM gateway tới khi trả một lần, đĩa chỉ lưu hash), bind loopback, ra điện thoại qua cloudflared tunnel (HTTPS; mở ra Internet nên chỉ token và giới hạn request bảo vệ; Cloudflare giải mã TLS ở biên nên thấy văn bản câu và token); chi tiết ở [voice-clone-server.md](voice-clone-server.md). Clone giọng bắt buộc xác nhận quyền dùng giọng (`consent`), gateway lưu cờ này cùng mẫu.
 
 ## 8. Kiểm tra còn lại
 

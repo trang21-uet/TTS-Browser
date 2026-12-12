@@ -40,6 +40,7 @@ import com.trangnx.ttsbrowser.tts.edge.EdgeTtsClient
 import com.trangnx.ttsbrowser.tts.edge.EdgeTtsEngine
 import com.trangnx.ttsbrowser.tts.TtsEngine
 import com.trangnx.ttsbrowser.tts.stream.AudioDiskStore
+import com.trangnx.ttsbrowser.tts.vieneu.VieneuPairingClient
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuTtsClient
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuVoice
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuTtsEngine
@@ -107,6 +108,10 @@ class AppContainer(context: Context) {
     /** A client for [server], or null when its URL is not a usable http(s) address. */
     fun vieneuClient(server: VieneuServer): VieneuTtsClient? =
         VieneuTtsClient.parseBaseUrl(server.baseUrl)?.let { VieneuTtsClient(it, server.token, vieneuHttp) }
+
+    /** Pairing with the gateway at the build's fixed address; null when that address is unusable. */
+    fun vieneuPairingClient(): VieneuPairingClient? =
+        VieneuTtsClient.parseBaseUrl(VieneuServer.GATEWAY_URL)?.let { VieneuPairingClient(it, vieneuHttp) }
 
     /** Text goes only to the user's own server; when it fails, system speech takes over (never Edge). */
     private fun vieneuEngine(settings: SpeechSettings): TtsEngine {
