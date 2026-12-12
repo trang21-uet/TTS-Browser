@@ -38,12 +38,15 @@ data class GithubRelease(
             null
         }
 
-        /** The changelog is Markdown; show headings as plain lines and `- ` items as bullets. */
+        /**
+         * The changelog is Markdown; show headings as plain lines (the changelog's English section names
+         * in Vietnamese) and `- ` items as bullets.
+         */
         fun displayNotes(notes: String): String = notes.lines()
             .map { line ->
                 val trimmed = line.trim()
                 when {
-                    trimmed.startsWith("#") -> trimmed.trimStart('#').trim()
+                    trimmed.startsWith("#") -> trimmed.trimStart('#').trim().let { SECTION_NAMES[it] ?: it }
                     trimmed.startsWith("- ") -> "• " + trimmed.removePrefix("- ")
                     else -> trimmed
                 }
@@ -51,6 +54,8 @@ data class GithubRelease(
             .joinToString("\n")
             .replace(Regex("\n{3,}"), "\n\n")
             .trim()
+
+        private val SECTION_NAMES = mapOf("Added" to "Thêm", "Changed" to "Thay đổi", "Fixed" to "Sửa lỗi")
 
         // org.json's optString turns JSON null into the string "null".
         private fun JSONObject.stringOrNull(key: String): String? = if (isNull(key)) null else optString(key)

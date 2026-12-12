@@ -31,6 +31,7 @@ import com.trangnx.ttsbrowser.playback.PlaybackUiState
 import com.trangnx.ttsbrowser.ui.common.AppButton
 import com.trangnx.ttsbrowser.ui.common.ButtonVariant
 import com.trangnx.ttsbrowser.ui.player.PlayPauseButton
+import com.trangnx.ttsbrowser.ui.player.shortLabel
 import com.trangnx.ttsbrowser.ui.theme.Hairline
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
@@ -130,12 +131,3 @@ private fun ErrorLine(text: String) {
         modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.xs),
     )
 }
-
-/** Short name of the voice source for the reader's bar. */
-@get:StringRes
-private val SpeechEngine.shortLabel: Int
-    get() = when (this) {
-        SpeechEngine.System -> R.string.reader_engine_system
-        SpeechEngine.Edge -> R.string.reader_engine_edge
-        SpeechEngine.VieNeu -> R.string.reader_engine_vieneu
-    }

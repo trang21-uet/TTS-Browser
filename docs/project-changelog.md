@@ -2,6 +2,19 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.17.1] - 2026-12-12
+
+### Changed
+
+- **App mở vào Thư viện**, và thanh tab giờ theo thứ tự **Thư viện · Trình duyệt · Cài đặt**. Vì Thư viện là tab gốc, bấm Back ở Trình duyệt hoặc Cài đặt sẽ về Thư viện; Back ở Thư viện thoát app.
+- Thanh tab phẳng hơn: nền giấy nhạt với đường kẻ mảnh ở trên, tab đang chọn có viên thuốc màu kem sau icon và nhãn đậm.
+- Mini player cao hơn và dễ đọc hơn: tên chương đậm, dòng phụ ghi cả nguồn giọng ("Câu 12/340 · Edge TTS"), nút Phát/Tạm dừng tròn màu nâu đất, vạch tiến độ chương mảnh ở mép trên.
+- Banner cập nhật dùng nút "Ẩn" và "Cài đặt" thay cho dấu ×. Hộp thoại "Đã có phiên bản mới" ghi cả bản đang dùng, ghi chú phát hành có tiêu đề tiếng Việt (Thêm, Thay đổi, Sửa lỗi) trong một khối riêng, nút "Tải xuống" nổi bật.
+
+### Fixed
+
+- Vòng xoay chờ trên nút Phát/Tạm dừng màn đọc không còn lẫn vào nền nút.
+
 ## [0.17.0] - 2026-12-12
 
 ### Added

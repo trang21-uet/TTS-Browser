@@ -1,103 +1,54 @@
 package com.trangnx.ttsbrowser.ui.navigation
 
-import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.navigation
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.TtsBrowserApp
 import com.trangnx.ttsbrowser.playback.LoadedChapter
-import com.trangnx.ttsbrowser.update.UpdateController
 import com.trangnx.ttsbrowser.ui.browser.BrowserScreen
 import com.trangnx.ttsbrowser.ui.browser.BrowserViewModel
 import com.trangnx.ttsbrowser.ui.browser.ExtractionViewModel
 import com.trangnx.ttsbrowser.ui.browser.PageRequest
 import com.trangnx.ttsbrowser.ui.browser.pageOf
 import com.trangnx.ttsbrowser.ui.browser.rememberBrowserWebView
-import com.trangnx.ttsbrowser.ui.common.hidesWith
 import com.trangnx.ttsbrowser.ui.common.rememberBarsVisibility
 import com.trangnx.ttsbrowser.ui.downloads.DownloadsScreen
 import com.trangnx.ttsbrowser.ui.library.LibraryScreen
 import com.trangnx.ttsbrowser.ui.library.LibraryViewModel
-import com.trangnx.ttsbrowser.ui.player.MiniPlayerBar
 import com.trangnx.ttsbrowser.ui.reader.ReaderActions
 import com.trangnx.ttsbrowser.ui.reader.ReaderScreen
 import com.trangnx.ttsbrowser.ui.reader.ReaderViewModel
+import com.trangnx.ttsbrowser.ui.settings.BackgroundPlaybackGuide
 import com.trangnx.ttsbrowser.ui.settings.SettingsScreen
 import com.trangnx.ttsbrowser.ui.settings.VieneuSettingsScreen
-import com.trangnx.ttsbrowser.ui.settings.BackgroundPlaybackGuide
-import com.trangnx.ttsbrowser.ui.update.UpdateBanner
-import com.trangnx.ttsbrowser.ui.update.UpdateDialog
-import com.trangnx.ttsbrowser.update.UpdateEvent
-import com.trangnx.ttsbrowser.update.UpdateState
+import com.trangnx.ttsbrowser.ui.update.UpdatePrompts
 import kotlinx.coroutines.launch
-
-/** Top-level destinations shown in the bottom navigation bar. */
-private enum class TopLevelRoute(val route: String, @StringRes val label: Int, val icon: ImageVector) {
-    Browser("browser", R.string.nav_browser, Icons.Outlined.Public),
-    Library("library", R.string.nav_library, Icons.AutoMirrored.Outlined.LibraryBooks),
-    Settings("settings", R.string.nav_settings, Icons.Outlined.Settings),
-}
-
-/** Settings tab: the main list, and the VieNeu sub-screen above it inside the same tab. */
-private const val SETTINGS_MAIN_ROUTE = "settings/main"
-private const val SETTINGS_VIENEU_ROUTE = "settings/vieneu"
-
-/** Library tab: the stories, and the downloads screen above them inside the same tab. */
-private const val LIBRARY_MAIN_ROUTE = "library/main"
-private const val LIBRARY_DOWNLOADS_ROUTE = "library/downloads"
-
-/** Full screen, above the tabs; its own bars replace the navigation bar and the mini player. */
-private const val READER_ROUTE = "reader"
 
 @Composable
 fun AppNavHost() {
@@ -140,7 +91,7 @@ fun AppNavHost() {
     LaunchedEffect(currentDestination?.route) { bars.show() }
 
     val readerActions = remember(navController, browserWebView, extractionViewModel) {
-        // Back to the browser tab (the start destination), loading [url] unless the page shows it already.
+        // Over to the browser tab, loading [url] unless the page shows it already.
         // Switching tabs like the tab bar keeps a Library/Settings tab's saved state.
         val showPage: (String?) -> Unit = { url ->
             navController.popBackStack(READER_ROUTE, inclusive = true)
@@ -182,30 +133,15 @@ fun AppNavHost() {
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (currentDestination?.route != READER_ROUTE) {
-                Column {
-                    AnimatedVisibility(visible = !hideBars, enter = expandVertically(), exit = shrinkVertically()) {
-                        Column(Modifier.hidesWith(bars, "bottom")) {
-                            UpdateBanner(container.updateController)
-                            MiniPlayer(readerViewModel) {
-                                readerViewModel.showLoaded()
-                                navController.openReader()
-                            }
-                            TabBar(navController, currentDestination)
-                        }
-                    }
-                    // The tab bar leaves the navigation bar area to this strip, so it stays when the bars hide.
-                    Spacer(
-                        Modifier
-                            .fillMaxWidth()
-                            .windowInsetsBottomHeight(WindowInsets.navigationBars)
-                            .background(NavigationBarDefaults.containerColor),
-                    )
+                AppBottomBars(container.updateController, readerViewModel, navController, currentDestination, bars, hideBars) {
+                    readerViewModel.showLoaded()
+                    navController.openReader()
                 }
             }
         },
     ) { innerPadding ->
         // Tabs take the scaffold padding; the reader handles insets itself (its colors reach the status bar).
-        NavHost(navController = navController, startDestination = TopLevelRoute.Browser.route) {
+        NavHost(navController = navController, startDestination = TopLevelRoute.Library.route) {
             composable(TopLevelRoute.Browser.route) {
                 BrowserScreen(
                     browserViewModel, extractionViewModel, browserWebView, bars, hideBars,
@@ -240,66 +176,6 @@ fun AppNavHost() {
                 val pageResult by extractionViewModel.pageResult.collectAsStateWithLifecycle()
                 ReaderScreen(readerViewModel, pageResult, readerActions)
             }
-        }
-    }
-}
-
-/** Launch-time check, the "new version" dialog and the snackbar for update outcomes. */
-@Composable
-private fun UpdatePrompts(controller: UpdateController, snackbar: SnackbarHostState) {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val state by controller.state.collectAsStateWithLifecycle()
-    val dialogVisible by controller.dialogVisible.collectAsStateWithLifecycle()
-    val messages = UpdateEvent.entries.associateWith { stringResource(it.message) }
-    LaunchedEffect(controller) { controller.checkOnLaunch() }
-    LaunchedEffect(controller, lifecycle, messages) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            controller.events.collect { snackbar.showSnackbar(messages.getValue(it)) }
-        }
-    }
-    val available = state as? UpdateState.Available
-    if (dialogVisible && available != null) {
-        UpdateDialog(available.release, onDownload = controller::download, onDismiss = controller::dismissDialog)
-    }
-}
-
-@get:StringRes
-private val UpdateEvent.message: Int
-    get() = when (this) {
-        UpdateEvent.UpToDate -> R.string.update_up_to_date
-        UpdateEvent.CheckFailed -> R.string.update_check_failed
-        UpdateEvent.DownloadFailed -> R.string.update_download_failed
-        UpdateEvent.InstallNeedsPermission -> R.string.update_install_needs_permission
-        UpdateEvent.InstallFailed -> R.string.update_install_failed
-    }
-
-private fun NavHostController.openReader() = navigate(READER_ROUTE) { launchSingleTop = true }
-
-/** Tab switch: the left tab's back stack is saved, the target's restored. */
-private fun NavHostController.navigateToTab(route: String) = navigate(route) {
-    popUpTo(graph.findStartDestination().id) { saveState = true }
-    launchSingleTop = true
-    restoreState = true
-}
-
-/** Own scope: playback state changes every sentence and should only recompose the bar. */
-@Composable
-private fun MiniPlayer(viewModel: ReaderViewModel, onOpen: () -> Unit) {
-    val loaded by viewModel.loaded.collectAsStateWithLifecycle()
-    val playback by viewModel.playbackState.collectAsStateWithLifecycle()
-    loaded?.let { MiniPlayerBar(it, playback, viewModel::toggleLoaded, onOpen) }
-}
-
-@Composable
-private fun TabBar(navController: NavHostController, currentDestination: NavDestination?) {
-    NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0)) {
-        TopLevelRoute.entries.forEach { item ->
-            NavigationBarItem(
-                selected = currentDestination?.hierarchy?.any { it.route == item.route } == true,
-                onClick = { navController.navigateToTab(item.route) },
-                icon = { Icon(item.icon, contentDescription = null) },
-                label = { Text(stringResource(item.label)) },
-            )
         }
     }
 }

@@ -53,7 +53,9 @@ class GithubReleaseTest {
 
     @Test
     fun displayNotesTurnsMarkdownIntoPlainLines() {
-        assertEquals("Added\n\n• Kiểm tra cập nhật", GithubRelease.displayNotes("### Added\n\n- Kiểm tra cập nhật\n"))
+        assertEquals("Thêm\n\n• Kiểm tra cập nhật", GithubRelease.displayNotes("### Added\n\n- Kiểm tra cập nhật\n"))
+        assertEquals("Sửa lỗi\n• Một lỗi", GithubRelease.displayNotes("### Fixed\n- Một lỗi"))
+        assertEquals("Ghi chú", GithubRelease.displayNotes("## Ghi chú"))
         assertEquals("", GithubRelease.displayNotes(""))
     }
 }

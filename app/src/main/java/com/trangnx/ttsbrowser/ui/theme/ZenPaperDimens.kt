@@ -26,6 +26,18 @@ val NumberFieldHeight = 40.dp
 val SliderThumbSize = 20.dp
 val SliderTrackHeight = 4.dp
 
+/** Tab bar at the bottom of the tabs, and the pill behind the selected tab's icon. */
+val TabBarHeight = 80.dp
+val TabIndicatorWidth = 56.dp
+val TabIndicatorHeight = 30.dp
+
+/** Mini player above the tab bar, and its round play/pause button. */
+val MiniPlayerHeight = 64.dp
+val MiniPlayButtonSize = 48.dp
+
+/** Chapter progress line along the top edge of the mini player. */
+val ProgressLineThin = 2.dp
+
 /** Hairline used for card outlines and table dividers. */
 val Hairline = 1.dp
 

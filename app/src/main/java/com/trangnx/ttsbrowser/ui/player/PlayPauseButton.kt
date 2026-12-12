@@ -8,25 +8,36 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.playback.PlaybackUiState
 
-/** Play/pause toggle with a spinner while the engine starts; [filled] for the reader's main control. */
+/**
+ * Play/pause toggle with a spinner while the engine starts. [filled] makes it a round `primary` button
+ * of [size] (64 dp in the reader, 48 dp in the mini player); otherwise it is a plain icon button.
+ */
 @Composable
-fun PlayPauseButton(state: PlaybackUiState, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = false) {
+fun PlayPauseButton(
+    state: PlaybackUiState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    filled: Boolean = false,
+    size: Dp = 56.dp,
+) {
     val content: @Composable () -> Unit = {
         when {
-            state.isBuffering -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            state.isBuffering -> CircularProgressIndicator(Modifier.size(24.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
             state.showPlay -> Icon(Icons.Filled.PlayArrow, stringResource(R.string.player_play))
             else -> Icon(Icons.Filled.Pause, stringResource(R.string.player_pause))
         }
     }
     if (filled) {
-        FilledIconButton(onClick = onClick, modifier = modifier.size(56.dp), content = content)
+        FilledIconButton(onClick = onClick, modifier = modifier.size(size), content = content)
     } else {
         IconButton(onClick = onClick, modifier = modifier, content = content)
     }

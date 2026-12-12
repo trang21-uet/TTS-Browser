@@ -77,9 +77,9 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 
 ### Khung chung
 
-- Điều hướng **(chưa làm)**: ba tab ở đáy theo thứ tự **Thư viện · Trình duyệt · Cài đặt**; app mở vào Thư viện. Thanh tab cao 80 dp, nền `surfaceContainerLow`, hairline trên; tab đang chọn có viên thuốc 56×30 dp `primaryContainer` sau icon `primary`, nhãn đậm. Đổi tab giữ trạng thái từng tab.
-- Mini player **(chưa làm)**: cao 64 dp, nằm ngay trên thanh tab khi có chương đang phát và không ở màn đọc. Nền `secondaryContainer`, vạch tiến độ chương 2 dp `primary` ở mép trên, tên chương 1 dòng đậm, dòng phụ "Câu x/y · nguồn giọng", nút Phát/Tạm dừng tròn 48 dp `primary`. Chạm cả hàng mở màn đọc.
-- Banner cập nhật nằm cùng chỗ mini player ("Đã tải xong bản X" + Text "Ẩn" + Tonal "Cài đặt"). Dialog cập nhật: tiêu đề "Đã có phiên bản mới", dòng phiên bản · dung lượng · bản đang dùng, các mục Thêm / Sửa lỗi lấy từ ghi chú release, nút Text "Để sau" và Primary "Tải xuống".
+- Điều hướng: ba tab ở đáy theo thứ tự **Thư viện · Trình duyệt · Cài đặt**; app mở vào Thư viện. Thanh tab cao 80 dp, nền `surfaceContainerLow`, hairline trên; tab đang chọn có viên thuốc 56×30 dp `primaryContainer` sau icon `primary`, nhãn đậm (`labelMedium`, chữ `onSurface`; tab khác `onSurfaceVariant`, không có viên thuốc). Đổi tab giữ trạng thái từng tab; Back ở tab Trình duyệt/Cài đặt về Thư viện. Kích thước nằm trong `ZenPaperDimens` (`TabBarHeight`, `TabIndicatorWidth/Height`).
+- Mini player: cao 64 dp (`MiniPlayerHeight`), nằm ngay trên thanh tab khi có chương đang phát và không ở màn đọc. Nền `secondaryContainer`, hairline ở mép trên với vạch tiến độ chương 2 dp `primary` đè lên, tên chương 1 dòng đậm, dòng phụ "Câu x/y · nguồn giọng" (lỗi thì thay bằng câu lỗi màu `error`), nút Phát/Tạm dừng tròn 48 dp `primary` (`PlayPauseButton(filled = true, size = MiniPlayButtonSize)`). Chạm cả hàng mở màn đọc.
+- Banner cập nhật nằm cùng chỗ mini player ("Đã tải xong bản X" + Text "Ẩn" + Tonal "Cài đặt"; lúc đang tải là thanh tiến độ + Text "Hủy"). Dialog cập nhật: tiêu đề "Đã có phiên bản mới", dòng phiên bản · dung lượng · bản đang dùng, các mục Thêm / Thay đổi / Sửa lỗi lấy từ ghi chú release (khối nền `surfaceContainer`, cuộn riêng), nút Text "Để sau" và Primary "Tải xuống".
 - Dialog (shape `extraLarge`) dùng cho câu hỏi một bước: lưu truyện, tổng số chương, xóa truyện, lỗi trích nội dung. Bottom sheet (shape `large` ở hai góc trên) dùng cho bảng thao tác gắn với màn đang mở: Hiển thị, Hẹn giờ tắt, Lịch sử, Tải chương, Chọn vùng.
 - Thông báo dự phòng: snackbar khi Activity STARTED, Toast khi app ở nền. Không lặp thông báo cho từng câu.
 
@@ -129,7 +129,7 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 
 Đã làm xong: Trình duyệt (0.11.0), Trình đọc (0.12.0), Thư viện (0.13.0), Cài đặt và VieNeu (0.14.0).
 
-Còn lại theo mockup: các mục đánh dấu **(chưa làm)** ở trên. Mockup chưa vẽ menu từng truyện trong Thư viện và bản tối của các màn ngoài màn đọc; khi làm thì theo token màu tối ở bảng Màu.
+Khung app (thanh tab, mini player, mở vào Thư viện): 0.17.1. Còn lại theo mockup: các mục đánh dấu **(chưa làm)** ở trên. Mockup chưa vẽ menu từng truyện trong Thư viện và bản tối của các màn ngoài màn đọc; khi làm thì theo token màu tối ở bảng Màu.
 
 ## Kiểm tra giao diện
 
