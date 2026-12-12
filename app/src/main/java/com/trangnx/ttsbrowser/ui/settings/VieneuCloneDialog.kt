@@ -26,9 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.R
+import com.trangnx.ttsbrowser.ui.theme.MinTouchTarget
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /** YouTube link → cloned voice. Nothing is sent until the user confirms they may use the voice. */
 @Composable
@@ -51,10 +52,10 @@ internal fun VieneuCloneDialog(viewModel: VieneuSettingsViewModel, onClose: () -
         onDismissRequest = close,
         title = { Text(stringResource(R.string.vieneu_clone_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 if (done != null) {
                     Text(stringResource(R.string.vieneu_clone_done, done.voice.name, done.voice.sampleStart, done.voice.sampleEnd))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                         OutlinedButton(onClick = { viewModel.playSample(done.voice.samplePath) }) {
                             Text(stringResource(R.string.vieneu_clone_listen))
                         }
@@ -69,7 +70,7 @@ internal fun VieneuCloneDialog(viewModel: VieneuSettingsViewModel, onClose: () -
                     Field(start, { start = it }, R.string.vieneu_clone_start, editable, KeyboardType.Text,
                         error = if (startValid) null else stringResource(R.string.vieneu_clone_start_invalid))
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        Modifier.fillMaxWidth().heightIn(min = MinTouchTarget)
                             .toggleable(consent, enabled = editable, role = Role.Checkbox) { consent = it },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

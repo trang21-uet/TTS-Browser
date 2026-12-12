@@ -17,8 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -26,15 +26,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
-import kotlinx.coroutines.launch
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 import java.io.IOException
+import kotlinx.coroutines.launch
 
 /** Shown once after preferences load, and available again from Settings. No settings change on open. */
 @Composable
@@ -67,7 +67,7 @@ fun BackgroundPlaybackGuide(
         onDismissRequest = close,
         title = { Text(stringResource(R.string.background_guide_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 Text(stringResource(R.string.background_guide_intro))
                 Text(stringResource(if (exempt) R.string.background_battery_exempt else R.string.background_battery_restricted))
                 TextButton(onClick = {

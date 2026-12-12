@@ -21,9 +21,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.ui.common.EmptyState
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /** A page entry shown in history/bookmark lists. */
 data class PageLink(val key: Long, val url: String, val title: String)
@@ -73,7 +73,7 @@ fun PageLinkSheet(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = Spacing.lg),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))

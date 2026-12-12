@@ -16,6 +16,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.playback.PlaybackUiState
+import com.trangnx.ttsbrowser.ui.theme.InlineSpinnerSize
+import com.trangnx.ttsbrowser.ui.theme.InlineSpinnerStroke
 
 /**
  * Play/pause toggle with a spinner while the engine starts. [filled] makes it a round `primary` button
@@ -31,7 +33,7 @@ fun PlayPauseButton(
 ) {
     val content: @Composable () -> Unit = {
         when {
-            state.isBuffering -> CircularProgressIndicator(Modifier.size(24.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
+            state.isBuffering -> CircularProgressIndicator(Modifier.size(InlineSpinnerSize), color = LocalContentColor.current, strokeWidth = InlineSpinnerStroke)
             state.showPlay -> Icon(Icons.Filled.PlayArrow, stringResource(R.string.player_play))
             else -> Icon(Icons.Filled.Pause, stringResource(R.string.player_pause))
         }

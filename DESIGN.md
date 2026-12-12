@@ -40,6 +40,7 @@ Font đóng gói sẵn trong `res/font`, **không tải font qua mạng**.
 - **Literata** (serif, variable): nội dung truyện (mặc định của `ReaderFont.Default`), `display*`, `headline*`, `titleLarge` (tiêu đề màn như "Thư viện", tên truyện).
 - **Be Vietnam Pro** (sans, 400 và 700): `titleMedium` trở xuống, nút, nhãn, danh sách, thanh điều hướng. Chưa có file 500, nên trọng lượng 500 hiển thị thành 400. Cần đậm thì dùng `FontWeight.Bold`.
 - Cỡ chữ theo thang M3 (`ZenPaperTypography`), đơn vị sp để tôn trọng cỡ chữ hệ thống. Không tự đặt `fontSize` trong màn hình, trừ chữ truyện (người dùng chỉnh được).
+- Chữ trong chỗ cố định (nhãn thanh tab, nhãn chương trên bìa) bọc `MaxFontScale(FixedSpaceMaxFontScale)`: theo cỡ chữ hệ thống tới 1.5 rồi dừng, 1 dòng, thiếu chỗ thì "…". Chỗ khác để chữ xuống dòng, không giới hạn.
 - Viết hoa kiểu câu ("Đọc tiếp", không phải "Đọc Tiếp"). Không viết hoa toàn bộ nhãn.
 
 ## Khoảng cách và hình khối
@@ -81,14 +82,14 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 - Mini player: cao 64 dp (`MiniPlayerHeight`), nằm ngay trên thanh tab khi có chương đang phát và không ở màn đọc. Nền `secondaryContainer`, hairline ở mép trên với vạch tiến độ chương 2 dp `primary` đè lên, tên chương 1 dòng đậm, dòng phụ "Câu x/y · nguồn giọng" (lỗi thì thay bằng câu lỗi màu `error`), nút Phát/Tạm dừng tròn 48 dp `primary` (`PlayPauseButton(filled = true, size = MiniPlayButtonSize)`). Chạm cả hàng mở màn đọc.
 - Banner cập nhật nằm cùng chỗ mini player ("Đã tải xong bản X" + Text "Ẩn" + Tonal "Cài đặt"; lúc đang tải là thanh tiến độ + Text "Hủy"). Dialog cập nhật: tiêu đề "Đã có phiên bản mới", dòng phiên bản · dung lượng · bản đang dùng, các mục Thêm / Thay đổi / Sửa lỗi lấy từ ghi chú release (khối nền `surfaceContainer`, cuộn riêng), nút Text "Để sau" và Primary "Tải xuống".
 - Dialog (shape `extraLarge`) dùng cho câu hỏi một bước: lưu truyện, tổng số chương, xóa truyện, lỗi trích nội dung. Bottom sheet (shape `large` ở hai góc trên) dùng cho bảng thao tác gắn với màn đang mở: Hiển thị, Hẹn giờ tắt, Lịch sử, Tải chương, Chọn vùng.
-- Thông báo dự phòng: snackbar khi Activity STARTED, Toast khi app ở nền. Không lặp thông báo cho từng câu.
+- Thông báo dự phòng: snackbar khi Activity STARTED, Toast khi app ở nền. Không lặp thông báo cho từng câu. Snackbar không bao giờ đè thanh dưới: ở các tab nằm trên mini player, ở màn đọc nằm ngay trên thanh TTS.
 
 ### Thư viện
 
 - Hàng tiêu đề: "Thư viện" Literata (`headlineSmall`), nút Tải xuống và nút đổi lưới/danh sách.
 - Khi đang tải: card tiến độ ngay dưới tiêu đề, đứng yên khi cuộn (`AppCard`: nền `surfaceContainerLow`, hairline, spinner `primary` 24 dp, "Đang tải và tạo audio <tên truyện>: 12/50 chương" 1 dòng, thanh `ProgressLineMedium` 3 dp, nút Secondary "Dừng"). Chạm card mở màn Tải xuống.
 - Thẻ **Nghe tiếp**: truyện đọc gần nhất (truyện đầu tiên có vị trí đã lưu), nền `secondaryContainer`, shape `medium`, cuộn cùng lưới. Bìa 84×112 dp (`ContinueCoverWidth/Height`) bên trái; bên phải nhãn "Nghe tiếp" `primary`, tên truyện Literata (`titleLarge`, 2 dòng), "Ch. 476 · tên chương" (bỏ tiền tố "Chương 476:" khỏi tên), "Câu x · 476/1200 chương" (không có tổng số câu vì không lưu; không biết tổng số chương thì chỉ "Câu x"), nút Primary "Đọc tiếp" có icon phát (Primary duy nhất của tab). Chạm cả thẻ cũng là Đọc tiếp; nút quay khi đang mở chương.
-- Sau đó là tiêu đề nhóm "Tất cả truyện · N" (`titleSmall` đậm, `onSurfaceVariant`) rồi lưới 3 cột (vẫn có chế độ danh sách). Bìa 3:4 bo `small`; nhãn tiến độ `476/1200` (hoặc `Ch. 476`) ở góc dưới trái trên nền `surface` mờ nhẹ, shape `extraSmall`; dấu tick `tertiary` góc trên trái khi có chương đã tải offline; menu góc trên phải; tên truyện 2 dòng `titleSmall` bên dưới. Tổng số chương = số người dùng nhập, nếu không có thì số tự tìm.
+- Sau đó là tiêu đề nhóm "Tất cả truyện · N" (`titleSmall` đậm, `onSurfaceVariant`) rồi lưới cột rộng tối thiểu 96 dp (`GridCoverMinWidth`: 3 cột khi cầm dọc, nhiều hơn khi xoay ngang; vẫn có chế độ danh sách). Bìa 3:4 bo `small`; nhãn tiến độ `476/1200` (hoặc `Ch. 476`) ở góc dưới trái trên nền `surface` mờ nhẹ, shape `extraSmall`; dấu tick `tertiary` góc trên trái khi có chương đã tải offline; menu góc trên phải (`DropdownMenu` như `MenuField`, mục nào cũng có icon đầu dòng); tên truyện 2 dòng `titleSmall` bên dưới. Tổng số chương = số người dùng nhập, nếu không có thì số tự tìm.
 - Thư viện trống: hàng tiêu đề chỉ còn nút Tải xuống; `EmptyState` "Thư viện trống" kèm ba bước đánh số trong một `AppCard` (số trong vòng tròn 26 dp `primaryContainer`: mở chương trong Trình duyệt → bấm Đọc chương này → chọn Lưu truyện ở menu màn đọc) và nút Primary "Mở trình duyệt" (chuyển sang tab Trình duyệt).
 - Dialog tổng số chương: tiêu đề kèm tên truyện, ô số nhãn "Số chương" (lỗi "Nhập một số lớn hơn 0, ví dụ 1200."), câu cho biết số app tự tìm được và "Để trống để dùng số này" (chưa tìm được thì nói vậy); Text "Hủy", Primary "Lưu".
 - Dialog xóa truyện: tiêu đề "Xóa “<tên>” khỏi thư viện?", câu nói vị trí đã lưu bị xóa còn trang web thì không; có chương đã tải thì thêm khối `errorContainer` "N chương đã tải và audio X MB cũng bị xóa." (dung lượng đo trên luồng IO khi mở dialog, hiện "…" trong lúc đo; không có audio thì bỏ phần audio); Text "Giữ lại", `Destructive` "Xóa truyện".
@@ -130,7 +131,7 @@ Trước khi viết một nút, ô nhập, card hay trạng thái mới trong m�
 
 Đã làm xong: Trình duyệt (0.11.0), Trình đọc (0.12.0, thanh trên hai dòng, vạch tiến độ và sheet Hẹn giờ 0.18.2), Thư viện (0.13.0, thẻ Nghe tiếp và card tải 0.18.0, sheet Tải chương 0.18.1), Cài đặt và VieNeu (0.14.0, nhóm Nguồn giọng đọc và màn con giọng Edge 0.18.3).
 
-Khung app (thanh tab, mini player, mở vào Thư viện): 0.17.1. Còn lại theo mockup: các mục đánh dấu **(chưa làm)** ở trên. Mockup chưa vẽ menu từng truyện trong Thư viện và bản tối của các màn ngoài màn đọc; khi làm thì theo token màu tối ở bảng Màu.
+Khung app (thanh tab, mini player, mở vào Thư viện): 0.17.1. Rà soát trên Xiaomi 13 (bản tối, cỡ chữ lớn, TalkBack, xoay ngang, snackbar): 0.18.4. Mockup chưa vẽ menu từng truyện trong Thư viện và bản tối của các màn ngoài màn đọc; hai phần này theo token màu tối ở bảng Màu và `DropdownMenu` mặc định, đã kiểm trên máy.
 
 ## Kiểm tra giao diện
 

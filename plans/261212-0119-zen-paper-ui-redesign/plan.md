@@ -12,7 +12,7 @@ Bản hiện tại 0.15.1 đã có token Zen Paper và phần lớn bố cục (
 | 4. Sheet Tải chương | [phase-04-download-chapters-sheet.md](phase-04-download-chapters-sheet.md) | PATCH | Done (0.18.1) |
 | 5. Màn đọc: thanh trên hai dòng, vạch tiến độ, sheet Hẹn giờ | [phase-05-reader.md](phase-05-reader.md) | PATCH | Done (0.18.2) |
 | 6. Cài đặt: nhóm Nguồn giọng đọc, màn con giọng Edge | [phase-06-settings-voice-source.md](phase-06-settings-voice-source.md) | PATCH | Done (0.18.3) |
-| 7. Rà soát: bản tối, cỡ chữ lớn, TalkBack trên Xiaomi 13 | [phase-07-device-review.md](phase-07-device-review.md) | PATCH nếu có sửa | Pending |
+| 7. Rà soát: bản tối, cỡ chữ lớn, TalkBack trên Xiaomi 13 | [phase-07-device-review.md](phase-07-device-review.md) | PATCH nếu có sửa | Done (0.18.4) — [báo cáo](reports/device-review.md) |
 
 ## Thứ tự và phụ thuộc
 

@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.settings.ReaderFont
 import com.trangnx.ttsbrowser.data.settings.ReaderSettings
@@ -68,7 +67,7 @@ fun ReaderDisplaySheet(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .imePadding()
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+                .padding(start = Spacing.xxl, end = Spacing.xxl, bottom = Spacing.xxl),
         ) {
             Label(stringResource(R.string.reader_font))
             FontChoices(settings.font, onFont)
@@ -119,7 +118,7 @@ fun ReaderDisplaySheet(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FontChoices(selected: ReaderFont, onSelect: (ReaderFont) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         for (font in ReaderFont.entries) {
             FilterChip(
                 selected = font == selected,
@@ -132,5 +131,5 @@ private fun FontChoices(selected: ReaderFont, onSelect: (ReaderFont) -> Unit) {
 
 @Composable
 private fun Label(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+    Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = Spacing.md, bottom = Spacing.xs))
 }

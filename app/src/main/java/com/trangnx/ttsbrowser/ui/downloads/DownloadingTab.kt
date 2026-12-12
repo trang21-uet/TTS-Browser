@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.download.ChapterProgress
 import com.trangnx.ttsbrowser.download.ChapterStep
@@ -41,7 +40,10 @@ import com.trangnx.ttsbrowser.ui.common.InfoRow
 import com.trangnx.ttsbrowser.ui.common.InfoTable
 import com.trangnx.ttsbrowser.ui.library.downloadResultText
 import com.trangnx.ttsbrowser.ui.theme.Hairline
+import com.trangnx.ttsbrowser.ui.theme.InlineSpinnerSize
+import com.trangnx.ttsbrowser.ui.theme.InlineSpinnerStroke
 import com.trangnx.ttsbrowser.ui.theme.MinRowHeight
+import com.trangnx.ttsbrowser.ui.theme.SmallSpinnerSize
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /**
@@ -96,7 +98,7 @@ private fun ChapterRow(number: Int, chapter: ChapterProgress, onRetry: (() -> Un
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { StepIcon(chapter.step) }
+        Box(Modifier.size(InlineSpinnerSize), contentAlignment = Alignment.Center) { StepIcon(chapter.step) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(
                 chapter.title ?: stringResource(R.string.downloads_chapter_number, number),
@@ -126,7 +128,7 @@ private fun ChapterRow(number: Int, chapter: ChapterProgress, onRetry: (() -> Un
 private fun StepIcon(step: ChapterStep) = when (step) {
     ChapterStep.Done -> Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.tertiary)
     ChapterStep.Failed -> Icon(Icons.Outlined.ErrorOutline, null, tint = MaterialTheme.colorScheme.error)
-    else -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+    else -> CircularProgressIndicator(Modifier.size(SmallSpinnerSize), strokeWidth = InlineSpinnerStroke)
 }
 
 @Composable

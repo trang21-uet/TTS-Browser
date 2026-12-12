@@ -25,6 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -128,9 +130,13 @@ private fun BarBody(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            val rateText = stringResource(R.string.reader_rate_short, rate)
+            val rateLabel = stringResource(R.string.reader_rate)
             AppButton(
-                text = stringResource(R.string.reader_rate_short, rate),
+                text = rateText,
                 onClick = onRate,
+                // TalkBack would read only "1,0x" without saying what it is.
+                modifier = Modifier.semantics { contentDescription = "$rateLabel $rateText" },
                 variant = ButtonVariant.Secondary,
             )
         }

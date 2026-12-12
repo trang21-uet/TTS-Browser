@@ -23,10 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.data.settings.LibraryLayout
+import com.trangnx.ttsbrowser.ui.theme.GridCoverMinWidth
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 import java.io.File
-
-private const val GRID_COLUMNS = 3
 
 /** What the grid and the list need to show each story. */
 internal class BookListContent(
@@ -62,7 +61,8 @@ internal fun LibraryBookList(layout: LibraryLayout, content: BookListContent, co
 @Composable
 private fun GridContent(content: BookListContent, top: @Composable () -> Unit) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(GRID_COLUMNS),
+        // Three columns on a phone held upright, more when it is turned sideways.
+        columns = GridCells.Adaptive(GridCoverMinWidth),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.lg),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),

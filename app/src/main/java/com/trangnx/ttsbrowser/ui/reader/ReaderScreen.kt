@@ -5,26 +5,22 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,13 +29,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.extraction.ContentSource
@@ -48,10 +40,6 @@ import com.trangnx.ttsbrowser.playback.PlaybackUiState
 import com.trangnx.ttsbrowser.ui.browser.message
 import com.trangnx.ttsbrowser.ui.common.rememberBarsVisibility
 import com.trangnx.ttsbrowser.ui.player.SleepTimerSheet
-import com.trangnx.ttsbrowser.ui.theme.Spacing
-
-/** On wide screens the bar stays a hand-sized pill instead of stretching edge to edge. */
-private val MAX_BAR_WIDTH = 560.dp
 
 /** Browser-side actions the reader offers; the host navigates back to the browser for them. */
 class ReaderActions(
@@ -65,10 +53,16 @@ class ReaderActions(
 /**
  * Reader for [ReaderViewModel.shown]; player state (highlight, position, errors) only when the player
  * holds that chapter. [pageResult] is the browser page's extraction: when it is this chapter, picking
- * another region / clearing the site's selector are offered.
+ * another region / clearing the site's selector are offered. App-wide snackbars show through [snackbar]
+ * so they land above the TTS bar.
  */
 @Composable
-fun ReaderScreen(viewModel: ReaderViewModel, pageResult: ExtractionResult.Success?, actions: ReaderActions) {
+fun ReaderScreen(
+    viewModel: ReaderViewModel,
+    pageResult: ExtractionResult.Success?,
+    actions: ReaderActions,
+    snackbar: SnackbarHostState,
+) {
     val shown by viewModel.shown.collectAsStateWithLifecycle()
     val isLoaded by viewModel.isShownLoaded.collectAsStateWithLifecycle()
     val playerState by viewModel.playbackState.collectAsStateWithLifecycle()
@@ -139,51 +133,26 @@ fun ReaderScreen(viewModel: ReaderViewModel, pageResult: ExtractionResult.Succes
                 }
             },
         ) { padding ->
-            // The bar floats over the text, which can scroll above it.
-            val density = LocalDensity.current
-            var barHeight by remember { mutableStateOf(0.dp) }
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                ReaderText(
-                    loaded = current,
-                    currentIndex = if (isLoaded) playback.sentenceIndex else -1,
-                    fontSizeSp = readerSettings.fontSizeSp,
-                    fontFamily = readerSettings.font.family,
-                    note = note?.let { stringResource(it) },
-                    onSentenceClick = viewModel::playFrom,
-                    modifier = Modifier.padding(top = padding.calculateTopPadding()),
-                    bottomInset = maxOf(barHeight, padding.calculateBottomPadding()),
-                )
-                AnimatedVisibility(
-                    visible = !barsHidden,
-                    enter = slideInVertically { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut(),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { barHeight = with(density) { it.height.toDp() } },
-                ) {
-                    ReaderTtsBar(
-                        state = playback,
-                        sentenceCount = current.sentences.size,
-                        engine = engine,
-                        rate = readerSettings.rate,
-                        chapters = ChapterNav(
-                            prevUrl = chapter.prevUrl,
-                            nextUrl = chapter.nextUrl,
-                            opening = openingChapter,
-                            error = chapterError?.let { stringResource(it.message) },
-                            onOpen = viewModel::openChapter,
-                        ),
-                        onPrevious = viewModel::previousSentence,
-                        onTogglePlay = viewModel::togglePlayPause,
-                        onNext = viewModel::nextSentence,
-                        onRate = { showDisplay = true },
-                        modifier = Modifier
-                            .navigationBarsPadding()
-                            .widthIn(max = MAX_BAR_WIDTH)
-                            .padding(start = Spacing.lg, end = Spacing.lg, bottom = Spacing.sm),
-                    )
-                }
-            }
+            ReaderBody(
+                loaded = current,
+                playback = playback,
+                isLoaded = isLoaded,
+                settings = readerSettings,
+                engine = engine,
+                note = note?.let { stringResource(it) },
+                chapters = ChapterNav(
+                    prevUrl = chapter.prevUrl,
+                    nextUrl = chapter.nextUrl,
+                    opening = openingChapter,
+                    error = chapterError?.let { stringResource(it.message) },
+                    onOpen = viewModel::openChapter,
+                ),
+                barsHidden = barsHidden,
+                padding = padding,
+                snackbar = snackbar,
+                viewModel = viewModel,
+                onRate = { showDisplay = true },
+            )
         }
     }
     if (showSave) {

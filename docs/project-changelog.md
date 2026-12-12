@@ -2,6 +2,20 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.18.4] - 2026-12-12
+
+### Fixed
+
+- Tiêu đề **Cài đặt** không còn thấp hơn các tab khác: khoảng trống thanh trạng thái bị cộng hai lần.
+- Ở cỡ chữ hệ thống lớn nhất, nhãn thanh tab ("Trình duyệt") không còn xuống dòng bị cắt, nhãn chương trên bìa không còn chỉ hiện "Ch.".
+- Thông báo ở màn đọc (chuyển sang giọng hệ thống, lỗi lưu truyện) hiện ngay trên thanh đọc thay vì đè lên nó.
+- TalkBack đọc nút tốc độ là "Tốc độ đọc 1,0x" thay vì chỉ "1,0x".
+- Menu từng truyện trong Thư viện: "Xóa chương đã tải" và "Xóa ảnh bìa" có icon, chữ thẳng hàng với các mục khác.
+
+### Changed
+
+- Lưới Thư viện thêm cột khi xoay ngang thay vì giữ 3 bìa rất to; cầm dọc vẫn 3 cột.
+
 ## [0.18.3] - 2026-12-12
 
 ### Changed

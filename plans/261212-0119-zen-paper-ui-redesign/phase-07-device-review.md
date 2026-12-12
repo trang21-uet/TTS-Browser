@@ -26,10 +26,10 @@ Checklist cho từng tab (Thư viện, Tải xuống, Trình duyệt, Màn đọ
 4. Cập nhật DESIGN.md mục "Hướng bố cục" (đã làm xong 0.x), roadmap, changelog.
 
 ## Todo
-- [ ] Grep màu/dp
-- [ ] Checklist trên Xiaomi 13
-- [ ] Sửa lỗi tìm được
-- [ ] Cập nhật DESIGN.md, roadmap, changelog
+- [x] Grep màu/dp
+- [x] Checklist trên Xiaomi 13 ([báo cáo](reports/device-review.md))
+- [x] Sửa lỗi tìm được (0.18.4)
+- [x] Cập nhật DESIGN.md, roadmap, changelog
 
 ## Success criteria
 - DESIGN.md không còn dấu **(chưa làm)**.

@@ -24,7 +24,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.text.ChapterNumbers
+import com.trangnx.ttsbrowser.ui.common.MaxFontScale
 import com.trangnx.ttsbrowser.ui.theme.CoverTickSize
+import com.trangnx.ttsbrowser.ui.theme.FixedSpaceMaxFontScale
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 import java.io.File
 
@@ -61,13 +63,18 @@ fun BookCard(item: BookWithProgress, cover: File?, downloaded: Int, loading: Boo
                     color = MaterialTheme.colorScheme.surface.copy(alpha = BADGE_ALPHA),
                     modifier = Modifier.align(Alignment.BottomStart).padding(Spacing.xs),
                 ) {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = Spacing.xs),
-                    )
+                    // The cover's width is fixed: past this scale "Ch. 478" would lose its digits.
+                    MaxFontScale(FixedSpaceMaxFontScale) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = Spacing.xs),
+                        )
+                    }
                 }
             }
         }

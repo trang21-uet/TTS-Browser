@@ -37,6 +37,17 @@ Server và gateway: [voice-clone-server.md](voice-clone-server.md).
 
 Còn lại: thử trên điện thoại qua cloudflared tunnel (đọc chương, tắt gateway giữa chừng, clone trong app), người dùng nghe đánh giá giọng clone từ video có nhạc nền (có cần tách giọng bằng Demucs không).
 
+## Giao diện Zen Paper (0.11–0.18.4)
+
+Plan: [261212-0119-zen-paper-ui-redesign](../plans/261212-0119-zen-paper-ui-redesign/plan.md). Thiết kế: [DESIGN.md](../DESIGN.md).
+
+| Giai đoạn | Nội dung | Trạng thái |
+|-----------|----------|-----------|
+| 1–6 | Component chung, khung app + mini player, Thư viện, sheet Tải chương, Màn đọc, Cài đặt nguồn giọng | Xong (0.17.0–0.18.3) |
+| 7 | Rà soát trên Xiaomi 13: bản tối/sáng, cỡ chữ 2.0, cây TalkBack, xoay ngang, snackbar, khóa màn hình khi đang phát | Xong (0.18.4); [báo cáo](../plans/261212-0119-zen-paper-ui-redesign/reports/device-review.md) |
+
+Còn lại: tách `ReaderScrollbar.kt`, `ReaderViewModel.kt`, `LibraryViewModel.kt`, `ReaderText.kt` (> 200 dòng); thử TalkBack bật thật.
+
 ## Phase 2 (sau MVP)
 
 - Tự động sang chương sau

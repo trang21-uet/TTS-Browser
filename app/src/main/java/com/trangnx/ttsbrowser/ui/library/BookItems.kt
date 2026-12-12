@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FormatListNumbered
+import androidx.compose.material.icons.outlined.HideImage
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
@@ -110,6 +112,7 @@ private fun BookMenu(hasCover: Boolean, canDownload: Boolean, actions: BookActio
             actions.onDeleteDownloads?.let { onDeleteDownloads ->
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.download_delete)) },
+                    leadingIcon = { Icon(Icons.Outlined.DeleteSweep, null) },
                     onClick = { open = false; onDeleteDownloads() },
                 )
             }
@@ -126,6 +129,7 @@ private fun BookMenu(hasCover: Boolean, canDownload: Boolean, actions: BookActio
             if (hasCover) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.library_cover_clear)) },
+                    leadingIcon = { Icon(Icons.Outlined.HideImage, null) },
                     onClick = { open = false; actions.onClearCover() },
                 )
             }

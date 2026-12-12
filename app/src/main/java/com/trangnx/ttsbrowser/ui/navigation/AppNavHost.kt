@@ -131,7 +131,8 @@ fun AppNavHost() {
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbar) },
+        // The reader hosts the same snackbars itself, above its TTS bar.
+        snackbarHost = { if (currentDestination?.route != READER_ROUTE) SnackbarHost(snackbar) },
         bottomBar = {
             if (currentDestination?.route != READER_ROUTE) {
                 AppBottomBars(container.updateController, readerViewModel, navController, currentDestination, bars, hideBars) {
@@ -141,17 +142,19 @@ fun AppNavHost() {
             }
         },
     ) { innerPadding ->
+        // Consumed so a tab's own Scaffold does not add the status and navigation bars a second time.
+        val tabModifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
         // Tabs take the scaffold padding; the reader handles insets itself (its colors reach the status bar).
         NavHost(navController = navController, startDestination = TopLevelRoute.Library.route) {
             composable(TopLevelRoute.Browser.route) {
                 BrowserScreen(
                     browserViewModel, extractionViewModel, browserWebView, bars, hideBars,
-                    Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+                    tabModifier,
                 )
             }
             navigation(startDestination = LIBRARY_MAIN_ROUTE, route = TopLevelRoute.Library.route) {
                 composable(LIBRARY_MAIN_ROUTE) {
-                    Box(Modifier.padding(innerPadding)) {
+                    Box(tabModifier) {
                         LibraryScreen(
                             libraryViewModel,
                             onOpenDownloads = { navController.navigate(LIBRARY_DOWNLOADS_ROUTE) { launchSingleTop = true } },
@@ -160,12 +163,12 @@ fun AppNavHost() {
                     }
                 }
                 composable(LIBRARY_DOWNLOADS_ROUTE) {
-                    Box(Modifier.padding(innerPadding)) { DownloadsScreen(onBack = { navController.popBackStack() }) }
+                    Box(tabModifier) { DownloadsScreen(onBack = { navController.popBackStack() }) }
                 }
             }
             navigation(startDestination = SETTINGS_MAIN_ROUTE, route = TopLevelRoute.Settings.route) {
                 composable(SETTINGS_MAIN_ROUTE) {
-                    Box(Modifier.padding(innerPadding)) {
+                    Box(tabModifier) {
                         SettingsScreen(
                             onBackgroundGuide = { showBackgroundGuide = true },
                             onOpenEdge = { navController.navigate(SETTINGS_EDGE_ROUTE) { launchSingleTop = true } },
@@ -175,15 +178,15 @@ fun AppNavHost() {
                     }
                 }
                 composable(SETTINGS_EDGE_ROUTE) {
-                    Box(Modifier.padding(innerPadding)) { EdgeVoiceScreen(onBack = { navController.popBackStack() }) }
+                    Box(tabModifier) { EdgeVoiceScreen(onBack = { navController.popBackStack() }) }
                 }
                 composable(SETTINGS_VIENEU_ROUTE) {
-                    Box(Modifier.padding(innerPadding)) { VieneuSettingsScreen(onBack = { navController.popBackStack() }) }
+                    Box(tabModifier) { VieneuSettingsScreen(onBack = { navController.popBackStack() }) }
                 }
             }
             composable(READER_ROUTE) {
                 val pageResult by extractionViewModel.pageResult.collectAsStateWithLifecycle()
-                ReaderScreen(readerViewModel, pageResult, readerActions)
+                ReaderScreen(readerViewModel, pageResult, readerActions, snackbar)
             }
         }
     }

@@ -1,19 +1,19 @@
 package com.trangnx.ttsbrowser.ui.reader
 
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material3.Icon
@@ -38,18 +38,18 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trangnx.ttsbrowser.R
-import com.trangnx.ttsbrowser.ui.theme.Spacing
 import com.trangnx.ttsbrowser.playback.LoadedChapter
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 
-private val TEXT_PADDING_H = 24.dp
-private val PARAGRAPH_PADDING_V = 8.dp
+private val TEXT_PADDING_H = Spacing.xxl
+private val PARAGRAPH_PADDING_V = Spacing.sm
 /** Lines longer than ~70 characters tire the eye, so wide screens get a centered column. */
 private val MAX_TEXT_WIDTH = 680.dp
 private const val HEADER_ITEMS = 1
@@ -116,7 +116,7 @@ fun ReaderText(
                         note,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = TEXT_PADDING_H, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = TEXT_PADDING_H, vertical = Spacing.md),
                     )
                 }
             }
@@ -141,7 +141,7 @@ fun ReaderText(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .padding(vertical = 4.dp),
+                .padding(vertical = Spacing.xs),
         )
         if (!follow) {
             SmallFloatingActionButton(

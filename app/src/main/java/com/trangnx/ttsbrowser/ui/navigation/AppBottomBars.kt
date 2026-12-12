@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -43,8 +44,10 @@ import com.trangnx.ttsbrowser.ui.theme.Spacing
 import com.trangnx.ttsbrowser.ui.theme.TabBarHeight
 import com.trangnx.ttsbrowser.ui.theme.TabIndicatorHeight
 import com.trangnx.ttsbrowser.ui.theme.TabIndicatorWidth
-import com.trangnx.ttsbrowser.update.UpdateController
+import com.trangnx.ttsbrowser.ui.common.MaxFontScale
+import com.trangnx.ttsbrowser.ui.theme.FixedSpaceMaxFontScale
 import com.trangnx.ttsbrowser.ui.update.UpdateBanner
+import com.trangnx.ttsbrowser.update.UpdateController
 
 /**
  * Everything below a tab's content, bottom up: the navigation-bar strip, the tab bar, the mini player
@@ -92,14 +95,17 @@ private fun MiniPlayer(viewModel: ReaderViewModel, onOpen: () -> Unit) {
 private fun TabBar(navController: NavHostController, currentDestination: NavDestination?) {
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
         HorizontalDivider(thickness = Hairline, color = MaterialTheme.colorScheme.outlineVariant)
-        Row(Modifier.fillMaxWidth().height(TabBarHeight).selectableGroup()) {
-            TopLevelRoute.entries.forEach { item ->
-                TabItem(
-                    item = item,
-                    selected = currentDestination?.hierarchy?.any { it.route == item.route } == true,
-                    onClick = { navController.navigateToTab(item.route) },
-                    modifier = Modifier.weight(1f),
-                )
+        // The bar keeps its height, so labels stop growing past FixedSpaceMaxFontScale instead of wrapping.
+        MaxFontScale(FixedSpaceMaxFontScale) {
+            Row(Modifier.fillMaxWidth().height(TabBarHeight).selectableGroup()) {
+                TopLevelRoute.entries.forEach { item ->
+                    TabItem(
+                        item = item,
+                        selected = currentDestination?.hierarchy?.any { it.route == item.route } == true,
+                        onClick = { navController.navigateToTab(item.route) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -128,6 +134,8 @@ private fun TabItem(item: TopLevelRoute, selected: Boolean, onClick: () -> Unit,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             color = if (selected) colors.onSurface else colors.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

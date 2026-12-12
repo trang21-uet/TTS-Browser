@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.ui.theme.EmptyStateBadgeSize
 import com.trangnx.ttsbrowser.ui.theme.EmptyStateIconSize
+import com.trangnx.ttsbrowser.ui.theme.ProgressLineMedium
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /*
@@ -39,7 +40,7 @@ import com.trangnx.ttsbrowser.ui.theme.Spacing
 @Composable
 fun LoadingState(modifier: Modifier = Modifier, message: String? = null) {
     StateLayout(modifier) {
-        CircularProgressIndicator(Modifier.size(32.dp), strokeWidth = 3.dp)
+        CircularProgressIndicator(Modifier.size(Spacing.xxxl), strokeWidth = ProgressLineMedium)
         Text(
             message ?: stringResource(R.string.state_loading),
             style = MaterialTheme.typography.bodyMedium,

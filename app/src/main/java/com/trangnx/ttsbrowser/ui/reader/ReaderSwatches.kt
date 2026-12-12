@@ -31,7 +31,10 @@ import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.settings.ReaderTextColor
 import com.trangnx.ttsbrowser.data.settings.ReaderTheme
 import com.trangnx.ttsbrowser.ui.theme.DarkColors
+import com.trangnx.ttsbrowser.ui.theme.Hairline
 import com.trangnx.ttsbrowser.ui.theme.LightColors
+import com.trangnx.ttsbrowser.ui.theme.SelectionOutlineWidth
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 @get:StringRes
 private val ReaderTheme.label: Int
@@ -62,7 +65,7 @@ private val SwatchSize = 44.dp
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ThemeSwatches(selected: ReaderTheme, onSelect: (ReaderTheme) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         for (theme in ReaderTheme.entries) {
             val color = theme.swatch
             val light = LightColors.background
@@ -82,7 +85,7 @@ fun ThemeSwatches(selected: ReaderTheme, onSelect: (ReaderTheme) -> Unit) {
 @Composable
 fun TextColorSwatches(selected: ReaderTextColor, onSelect: (ReaderTextColor) -> Unit) {
     val neutral = MaterialTheme.colorScheme.surfaceVariant
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
         for (option in ReaderTextColor.entries) {
             val ink = option.ink
             Swatch(SolidColor(ink ?: neutral), ink ?: neutral, stringResource(option.label), option == selected, onClick = { onSelect(option) }) {
@@ -104,9 +107,9 @@ private fun Swatch(
     content: @Composable () -> Unit = {},
 ) {
     val outline = if (selected) {
-        BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
+        BorderStroke(SelectionOutlineWidth, MaterialTheme.colorScheme.primary)
     } else {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        BorderStroke(Hairline, MaterialTheme.colorScheme.outline)
     }
     Box(
         Modifier

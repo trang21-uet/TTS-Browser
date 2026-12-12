@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.trangnx.ttsbrowser.R
+import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /** Bottom bar shown while picking the content region on the page. */
 @Composable
@@ -30,7 +31,7 @@ fun ElementPickerBar(
 ) {
     val picked = state.picked
     Surface(modifier.fillMaxWidth(), tonalElevation = 3.dp, shadowElevation = 6.dp) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)) {
             Text(
                 text = when {
                     state.error == PickError.NoSelector -> stringResource(R.string.picker_selector_failed)
@@ -46,8 +47,8 @@ fun ElementPickerBar(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    .padding(top = Spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
             ) {
                 TextButton(onClick = onCancel) { Text(stringResource(R.string.picker_cancel)) }
                 OutlinedButton(onClick = onExpand, enabled = picked != null) { Text(stringResource(R.string.picker_expand)) }

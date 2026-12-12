@@ -91,3 +91,21 @@ internal val ZenPaperShapes = Shapes(
     large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
+
+/** Spinner beside a chapter row's step; smaller than [InlineSpinnerSize] so it fits the step icon. */
+val SmallSpinnerSize = 20.dp
+
+/** Smallest tappable area of an icon or a row action (Material accessibility minimum). */
+val MinTouchTarget = 48.dp
+
+/** Outline of the selected swatch (reader colours), thicker than [Hairline] so it reads as chosen. */
+val SelectionOutlineWidth = 3.dp
+
+/**
+ * Largest system font scale followed by text in a fixed space (tab bar labels, the chapter badge on a
+ * cover); past it they would wrap or cut. Use with [com.trangnx.ttsbrowser.ui.common.MaxFontScale].
+ */
+const val FixedSpaceMaxFontScale = 1.5f
+
+/** Narrowest cover of the library grid: three columns on a 360–412 dp wide phone, more in landscape. */
+val GridCoverMinWidth = 96.dp

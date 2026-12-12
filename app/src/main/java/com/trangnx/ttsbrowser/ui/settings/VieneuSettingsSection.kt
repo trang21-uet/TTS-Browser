@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.trangnx.ttsbrowser.R
@@ -47,6 +46,9 @@ import com.trangnx.ttsbrowser.ui.common.ButtonVariant
 import com.trangnx.ttsbrowser.ui.common.InfoRow
 import com.trangnx.ttsbrowser.ui.common.InfoTable
 import com.trangnx.ttsbrowser.ui.common.NoticeCard
+import com.trangnx.ttsbrowser.ui.theme.InlineSpinnerSize
+import com.trangnx.ttsbrowser.ui.theme.InlineSpinnerStroke
+import com.trangnx.ttsbrowser.ui.theme.MinTouchTarget
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /** Token, voice list with demos and cloning; the body of [VieneuSettingsScreen]. */
@@ -144,8 +146,8 @@ private fun PaddedStatus(text: String, isError: Boolean = false) {
 private fun DemoButton(voice: String, demo: DemoState, onPlay: (String) -> Unit) {
     val label = stringResource(R.string.vieneu_demo_play, voice)
     if (demo is DemoState.Loading && demo.voice == voice) {
-        Box(Modifier.size(48.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+        Box(Modifier.size(MinTouchTarget).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(Modifier.size(InlineSpinnerSize), strokeWidth = InlineSpinnerStroke)
         }
     } else {
         IconButton(onClick = { onPlay(voice) }) { Icon(Icons.Outlined.PlayCircle, contentDescription = label) }
