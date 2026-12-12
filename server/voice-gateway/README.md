@@ -1,6 +1,6 @@
 # voice-gateway
 
-Dịch vụ nhỏ đứng trước máy chủ VieNeu-TTS. App TTS Browser chỉ cần một base URL và một token. Gateway clone giọng từ link YouTube và chuyển tiếp yêu cầu đọc sang VieNeu.
+Dịch vụ nhỏ đứng trước máy chủ VieNeu-TTS. App TTS Browser chỉ cần một base URL và một token, có được bằng cách ghép nối. Gateway clone giọng từ link YouTube và chuyển tiếp yêu cầu đọc sang VieNeu.
 
 Cài và chạy VieNeu, cloudflared tunnel, xử lý lỗi: xem [docs/voice-clone-server.md](../../docs/voice-clone-server.md).
 
@@ -25,9 +25,9 @@ Cửa sổ Tkinter gồm:
 - **cloudflared: Bật/Tắt** chạy lệnh trong ô bên cạnh (mặc định quick tunnel `cloudflared tunnel --protocol http2 --url http://127.0.0.1:8100`; `--protocol http2` đi qua TCP 443 vì QUIC/UDP hay bị nhà mạng chặn, URL `trycloudflare.com` đổi mỗi lần bật nên chỉ hợp để thử; app dùng địa chỉ cố định qua named tunnel, xem [docs/voice-clone-server.md](../../docs/voice-clone-server.md#kết-nối-từ-app-v092)). Lệnh được nhớ trong `data/gui-settings.json`.
 - **VieNeu: Bật/Tắt** chạy `python -m apps.openai_speech` bằng Python trong `.venv` của **Thư mục VieNeu**, luôn bind `127.0.0.1`, cổng lấy từ `VIENEU_URL`. **Model fine-tune** (tùy chọn) được truyền qua `VIENEU_BACKBONE`; để trống là model gốc. Hai thư mục được nhớ trong `data/gui-settings.json`. Bên cạnh nút là trạng thái `/health`, kiểm tra mỗi 5 giây. Nạp model mất khoảng 20–70 giây.
 - Tab **Thiết bị**: chỉ thiết bị trong danh sách mới gọi được API.
-  - *Thêm thiết bị* tạo token và hiện **một lần** để sao chép vào app (Cài đặt → VieNeu → Token).
+  - *Ghép nối thiết bị* mở ghép nối trong 2 phút (đếm ngược bên cạnh, *Dừng* để đóng sớm). Trong app bấm **Kết nối với máy tính**; cửa sổ quản lý tự nổi lên với hộp duyệt: tên thiết bị, IP và mã 6 số. Chỉ bấm *Đồng ý* khi mã giống mã trên điện thoại; *Từ chối* hoặc đóng hộp là từ chối. Trùng tên thì thêm " (2)". Yêu cầu hết hạn khi hộp còn mở thì hộp tự đóng. Không có nút tạo hay đổi token thủ công: muốn cấp lại thì xóa thiết bị rồi ghép nối lại.
   - *IP được phép*: mỗi dòng một IP hoặc dải CIDR, để trống là mọi IP. IP điện thoại đổi theo wifi/4G, nên chỉ đặt khi IP cố định (wifi nhà có IP tĩnh, VPN).
-  - *Khóa / Mở khóa*, *Đổi token*, *Xóa* có hiệu lực ngay, không cần tắt gateway.
+  - *Khóa / Mở khóa*, *Xóa* có hiệu lực ngay, không cần tắt gateway.
   - Cột IP gần nhất, lần gọi gần nhất và số lần gọi đọc từ `data/device-activity.json`.
 - Tab **Giọng**: mọi giọng VieNeu có, cột *Loại* cho biết nguồn gốc. Danh sách của VieNeu đọc lại mỗi 5 giây.
   - *Clone*: giọng đã clone và lưu trên máy này, trong `data/voices/` (clip mẫu + metadata). Gateway tự clone lại khi VieNeu khởi động lại.
@@ -38,10 +38,10 @@ Cửa sổ Tkinter gồm:
   - *Đổi tên*, *Xóa*: có hiệu lực ngay, kể cả khi VieNeu đang tắt. App đang chọn tên cũ sẽ phải chọn lại giọng. Để VieNeu quên tên cũ ngay, VieNeu cần route `DELETE /v1/voices/{name}` (xem [docs/voice-clone-server.md](../../docs/voice-clone-server.md#xóa-giọng-đã-clone-qua-api)); thiếu route thì tên cũ còn tới khi VieNeu khởi động lại.
   - *Ẩn / Hiện* (mọi loại giọng): cột *Trạng thái* cho biết giọng có hiện trong danh sách giọng của app không; giọng ẩn được tô xám. Gateway bỏ giọng ẩn khỏi `GET /v1/voices`, nhưng vẫn đọc được bằng giọng đó, nên app đang chọn giọng vừa ẩn vẫn đọc tiếp. Danh sách lưu ở `data/hidden-voices.json`, có hiệu lực ở lần app tải lại danh sách giọng, không cần tắt gateway. Đổi tên giữ trạng thái ẩn; xóa thì bỏ tên khỏi danh sách ẩn.
   - *Nghe thử*: phát câu mẫu do VieNeu đọc bằng giọng đó (cùng file nghe thử app dùng, trong `data/demos/`; chưa có thì VieNeu tạo, cần VieNeu đang chạy). *Nghe mẫu gốc*: phát đoạn audio gốc đã cắt để clone, để so sánh.
-- Tab **Bị từ chối**: 200 request bị từ chối gần nhất (sai token, thiết bị bị khóa, IP chưa cho phép, gọi quá nhiều) từ `data/denied.log`.
+- Tab **Bị từ chối**: 200 request bị từ chối gần nhất (sai token, thiết bị bị khóa, IP chưa cho phép, gọi quá nhiều, ghép nối chưa mở, quá nhiều yêu cầu ghép nối) từ `data/denied.log`.
 - Tab **Log**: output của gateway, cloudflared và VieNeu. Các dòng `GET /health` và `GET /v1/voices` trả 200 của VieNeu bị ẩn: đó là cửa sổ này tự kiểm tra VieNeu mỗi 5 giây; khi lỗi thì vẫn hiện. Ô **Tìm** ở đầu tab (Ctrl+F từ bất kỳ đâu trong cửa sổ) tô mọi kết quả, không phân biệt hoa thường; Enter/Shift+Enter hoặc nút Sau/Trước để nhảy, Esc để xóa. Log chỉ tự cuộn xuống khi đang ở cuối; cuộn lên đọc thì giữ nguyên chỗ.
 
-Cửa sổ chỉ ghi `devices.json`, gateway chỉ đọc file này, nên có thể sửa thiết bị khi gateway đang chạy (kể cả gateway chạy bằng lệnh riêng).
+Cửa sổ ghi `devices.json` và `pairing.json`, gateway chỉ đọc hai file này (và ghi `pair-requests.json`, cửa sổ chỉ đọc), nên có thể sửa thiết bị khi gateway đang chạy (kể cả gateway chạy bằng lệnh riêng).
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
@@ -57,10 +57,12 @@ Cửa sổ chỉ ghi `devices.json`, gateway chỉ đọc file này, nên có th
 
 ## API
 
-Mọi endpoint cần `Authorization: Bearer <token của thiết bị>`. Lỗi trả về `{"code", "message"}`: 401 `unauthorized`, 403 `device_disabled` / `ip_not_allowed`, 429 `rate_limited` (kèm `Retry-After`).
+Mọi endpoint, trừ hai endpoint ghép nối, cần `Authorization: Bearer <token của thiết bị>`. Lỗi trả về `{"code", "message"}`: 401 `unauthorized`, 403 `device_disabled` / `ip_not_allowed`, 429 `rate_limited` (kèm `Retry-After`).
 
 | Endpoint | Việc |
 |---|---|
+| `POST /pair` | Không cần token. `{"name"}` (≤ 40 ký tự) → `{"pair_id", "code", "expires_in"}`. Chỉ nhận khi cửa sổ quản lý đang mở ghép nối: không thì 403 `pairing_closed`; đã có 3 yêu cầu chờ thì 429 `pairing_busy`; quá 5 lần mỗi IP mỗi phút thì 429 `rate_limited` |
+| `GET /pair/{pair_id}?wait=0..25` | Không cần token. Chờ tối đa `wait` giây tới khi có trả lời: `{"status": "pending"}`, `{"status": "approved", "token"}` (chỉ một lần), `{"status": "denied"}`; hết hạn (2 phút) hoặc không có thì 404 `pair_not_found` |
 | `GET /health` | Gateway và VieNeu đều chạy thì trả 200; VieNeu tắt thì trả 503 `vieneu_offline` |
 | `POST /voices/from-youtube` | `{"url", "name", "start_seconds"?, "consent": true, "denoise"?}` → `{"voice", "sample_url", "sample_start", "sample_end"}` |
 | `GET /voices/{id}/sample` | WAV của đoạn mẫu đã cắt, để nghe thử |

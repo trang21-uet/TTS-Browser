@@ -1,4 +1,4 @@
-"""FastAPI app: bearer auth, voice cloning from YouTube, and a proxy to VieNeu."""
+"""FastAPI app: bearer auth, device pairing, voice cloning from YouTube, and a proxy to VieNeu."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from .device_auth import RateLimiter, make_device_guard
 from .device_store import DeviceStore
 from .errors import GatewayError, error_response, gateway_error_handler
 from .hidden_voices import HiddenVoices
+from .pairing import PairingBook, register_pairing_routes
 from .speech_proxy import proxy_speech
 from .vieneu_client import VieneuClient
 from .voice_demos import DemoStore
@@ -79,6 +80,8 @@ def create_app(settings: Settings | None = None, client: VieneuClient | None = N
         fields = sorted({".".join(str(p) for p in err.get("loc", [])[1:]) for err in exc.errors()})
         return error_response(400, "invalid_request", f"Dữ liệu không hợp lệ: {', '.join(fields)}")
 
+    register_pairing_routes(app, PairingBook(settings.pairing_path, settings.pair_requests_path, devices),
+                            activity)
     auth = [Depends(make_device_guard(devices, activity, RateLimiter(settings.rate_limit_per_minute)))]
 
     @app.get("/health", dependencies=auth)

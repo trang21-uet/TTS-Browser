@@ -45,7 +45,8 @@ class MainWindow:
         self._build_controls()
         self.tabs = tabs = ttk.Notebook(root)
         tabs.pack(fill="both", expand=True, padx=8, pady=(0, 8))
-        self.devices = DevicesPanel(tabs, self.store, settings.data_dir)
+        self.devices = DevicesPanel(tabs, self.store, settings.data_dir,
+                                    settings.pairing_path, settings.pair_requests_path)
         self.denied = DeniedPanel(tabs, settings.data_dir)
         self.voices = VoicesPanel(tabs, VoiceManager(settings))
         self.log = LogPanel(tabs)
@@ -170,7 +171,7 @@ class MainWindow:
         self.vieneu.refresh()
         self.vieneu_label.config(text=self.vieneu_status + self.vieneu.exit_note())
         self.warning.config(text="" if self.store.all() else
-                            "Chưa có thiết bị nào: gateway từ chối mọi request. Bấm \"Thêm thiết bị\".")
+                            "Chưa có thiết bị nào: gateway từ chối mọi request. Bấm \"Ghép nối thiết bị\".")
         for panel in (self.devices, self.voices, self.denied):
             panel.refresh()
         self._drain_log()

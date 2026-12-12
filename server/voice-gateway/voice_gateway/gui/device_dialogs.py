@@ -1,9 +1,10 @@
-"""Dialogs for adding/editing a device and for showing a new token once."""
+"""Dialogs for editing a device and for approving a pairing request."""
 
 from __future__ import annotations
 
 import re
 import tkinter as tk
+from typing import Callable
 from tkinter import messagebox, simpledialog, ttk
 
 from ..device_store import MAX_NAME_LENGTH, parse_networks
@@ -52,32 +53,40 @@ class DeviceDialog(simpledialog.Dialog):
         return True
 
 
-class TokenDialog(simpledialog.Dialog):
-    """Shows a token once, with a button to copy it."""
+class PairApprovalDialog(tk.Toplevel):
+    """Asks whether to let a device in. Not modal, so the window keeps ticking while it is open
+    (and can close it when the request expires). `on_answer(True/False)` runs once."""
 
-    def __init__(self, parent: tk.Misc, device_name: str, token: str):
-        self._device_name = device_name
-        self._token = token
-        super().__init__(parent, "Token mới")
+    def __init__(self, parent: tk.Misc, request: dict, on_answer: Callable[[bool], None]):
+        super().__init__(parent)
+        self.request = request
+        self._on_answer = on_answer
+        self.title("Yêu cầu ghép nối")
+        self.resizable(False, False)
+        self.transient(parent.winfo_toplevel())
+        box = ttk.Frame(self, padding=16)
+        box.pack(fill="both", expand=True)
+        ttk.Label(box, text="Một thiết bị muốn dùng gateway này").pack(anchor="w")
+        info = ttk.Frame(box)
+        info.pack(anchor="w", pady=(8, 8))
+        for row, (label, value) in enumerate([("Thiết bị", request.get("name", "")), ("IP", request.get("ip", ""))]):
+            ttk.Label(info, text=label, foreground="gray").grid(row=row, column=0, sticky="w", padx=(0, 12))
+            ttk.Label(info, text=value).grid(row=row, column=1, sticky="w")
+        code = request.get("code", "")
+        ttk.Label(box, text=f"{code[:3]} {code[3:]}", font=("Segoe UI", 28, "bold")).pack(pady=(4, 4))
+        ttk.Label(box, foreground="#b00", wraplength=320, justify="left",
+                  text="Chỉ đồng ý khi mã này giống mã trên điện thoại.").pack(anchor="w")
+        bar = ttk.Frame(box)
+        bar.pack(pady=(12, 0))
+        ttk.Button(bar, text="Đồng ý", command=lambda: self._answer(True)).pack(side="left", padx=4)
+        ttk.Button(bar, text="Từ chối", command=lambda: self._answer(False)).pack(side="left", padx=4)
+        self.protocol("WM_DELETE_WINDOW", lambda: self._answer(False))
+        self.bind("<Escape>", lambda _e: self._answer(False))
+        self.lift()
+        self.attributes("-topmost", True)
+        self.after(800, lambda: self.winfo_exists() and self.attributes("-topmost", False))
+        self.focus_force()
 
-    def body(self, master: tk.Frame):
-        ttk.Label(master, text=f"Token của \"{self._device_name}\"").grid(row=0, column=0, sticky="w")
-        var = tk.StringVar(value=self._token)
-        entry = ttk.Entry(master, textvariable=var, width=56, state="readonly")
-        entry.grid(row=1, column=0, sticky="we", pady=4)
-        ttk.Label(master, foreground="#b00", wraplength=420, justify="left",
-                  text="Token chỉ hiện một lần và không được lưu trên máy này. Dán vào app: "
-                       "Cài đặt → VieNeu → Token. Mất token thì bấm \"Đổi token\".").grid(row=2, column=0, sticky="w")
-        return entry
-
-    def buttonbox(self):
-        box = ttk.Frame(self)
-        ttk.Button(box, text="Sao chép", command=self._copy).pack(side="left", padx=4, pady=6)
-        ttk.Button(box, text="Đóng", command=self.ok, default="active").pack(side="left", padx=4, pady=6)
-        self.bind("<Escape>", self.cancel)
-        box.pack()
-
-    def _copy(self) -> None:
-        self.clipboard_clear()
-        self.clipboard_append(self._token)
-        self.update()  # keep the clipboard content after the dialog closes
+    def _answer(self, ok: bool) -> None:
+        self.destroy()
+        self._on_answer(ok)

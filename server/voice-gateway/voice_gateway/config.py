@@ -51,6 +51,16 @@ class Settings:
     def devices_path(self) -> Path:
         return self.data_dir / "devices.json"
 
+    @property
+    def pairing_path(self) -> Path:
+        # Written by the GUI: whether pairing is open, and the requests it refused.
+        return self.data_dir / "pairing.json"
+
+    @property
+    def pair_requests_path(self) -> Path:
+        # Written by the gateway: requests waiting for approval (no plain tokens).
+        return self.data_dir / "pair-requests.json"
+
 
 def load_settings() -> Settings:
     # Optional since devices are managed in the GUI: a set token becomes the first device.

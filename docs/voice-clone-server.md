@@ -211,12 +211,12 @@ uv run python -m voice_gateway.gui
 
 Cách nhanh hơn: double-click `server\voice-gateway\open-voice-gateway-manager.cmd`. Cửa sổ quản lý mở ra và tự bật VieNeu, gateway và cloudflared (lần đầu nhập **Thư mục VieNeu**, **Model fine-tune** và lệnh cloudflared trong cửa sổ), không cần cửa sổ 1. Log của VieNeu nằm ở tab **Log**.
 
-Quyền gọi gateway cấp theo thiết bị: mỗi thiết bị một token riêng, tạo trong cửa sổ quản lý (xem [README của gateway](../server/voice-gateway/README.md#cửa-sổ-quản-lý)). Không còn token dùng chung; `GATEWAY_TOKEN` cũ được nhập thành thiết bị "GATEWAY_TOKEN" ở lần chạy đầu.
+Quyền gọi gateway cấp theo thiết bị: mỗi thiết bị một token riêng, có được bằng cách **ghép nối** (xem [Ghép nối thiết bị](#ghép-nối-thiết-bị-v0190) và [README của gateway](../server/voice-gateway/README.md#cửa-sổ-quản-lý)). Không còn token dùng chung; `GATEWAY_TOKEN` cũ được nhập thành thiết bị "GATEWAY_TOKEN" ở lần chạy đầu.
 
 Bảo mật:
 
-- Cả hai dịch vụ chỉ bind loopback. Mọi endpoint của gateway, kể cả `/health`, đều cần token của một thiết bị đang được cho phép.
-- `data/devices.json` chỉ lưu SHA-256 của token. Thiết bị có thể bị khóa, đổi token, xóa, hoặc chỉ cho gọi từ một số IP/dải CIDR; thay đổi có hiệu lực từ request kế tiếp, không cần khởi động lại.
+- Cả hai dịch vụ chỉ bind loopback. Mọi endpoint của gateway, kể cả `/health`, đều cần token của một thiết bị đang được cho phép, trừ `POST /pair` và `GET /pair/{id}`; hai endpoint này chỉ nhận yêu cầu trong 2 phút sau khi bấm **Ghép nối thiết bị** trên PC.
+- `data/devices.json` chỉ lưu SHA-256 của token. Thiết bị có thể bị khóa, xóa, hoặc chỉ cho gọi từ một số IP/dải CIDR; thay đổi có hiệu lực từ request kế tiếp, không cần khởi động lại.
 - IP thật lấy từ `CF-Connecting-IP` hoặc `X-Forwarded-For`, và chỉ tin header này khi kết nối đến từ loopback (cloudflared).
 - Mỗi thiết bị tối đa `RATE_LIMIT_PER_MINUTE` request/phút (mặc định 600; mỗi câu là một request), quá thì 429 `rate_limited`. Request bị từ chối ghi vào `data/denied.log`.
 - Gateway không ghi log token hay văn bản truyện.
@@ -262,26 +262,43 @@ Lưu ý khi thử bằng `curl` trên Git Bash: chuỗi tiếng Việt truyền 
 
 ## Kết nối từ app (v0.9.2)
 
-Địa chỉ gateway được **cố định lúc build** (`VIENEU_GATEWAY_URL` trong `app/build.gradle.kts`, hiện là `https://tts-server.crysp.online/`); app không có ô nhập địa chỉ, chỉ nhập token. Đổi địa chỉ thì sửa dòng đó và build lại.
+Địa chỉ gateway được **cố định lúc build** (`VIENEU_GATEWAY_URL` trong `app/build.gradle.kts`, hiện là `https://tts-server.crysp.online/`); app không có ô nhập địa chỉ hay ô token. Đổi địa chỉ thì sửa dòng đó và build lại.
 
 Trong app: **Cài đặt → Nguồn giọng → VieNeu (máy chủ riêng)**.
 
-1. Trên PC, mở cửa sổ quản lý gateway, tab **Thiết bị → Thêm thiết bị**, sao chép token (chỉ hiện một lần).
-2. Đưa gateway ra điện thoại bằng một **named tunnel** của cloudflared trỏ tới đúng tên miền đã build vào app. Làm một lần (cần tài khoản Cloudflare quản lý tên miền đó):
+1. Đưa gateway ra điện thoại bằng một **named tunnel** của cloudflared trỏ tới đúng tên miền đã build vào app. Làm một lần (cần tài khoản Cloudflare quản lý tên miền đó):
    ```powershell
    cloudflared tunnel login
    cloudflared tunnel create tts-gateway
    cloudflared tunnel route dns tts-gateway tts-server.crysp.online
    ```
    rồi đặt lệnh trong ô cloudflared của cửa sổ quản lý thành `cloudflared tunnel run --protocol http2 --url http://127.0.0.1:8100 tts-gateway` và bấm **cloudflared: Bật**. `--protocol http2` cho cloudflared đi qua TCP 443 thay vì QUIC (UDP 7844), vốn hay bị nhà mạng hoặc router chặn. Quick tunnel (`trycloudflare.com`) đổi địa chỉ mỗi lần bật nên không dùng được với app.
-3. Trong app nhập token, bấm **Lưu và kiểm tra kết nối**. Thành công thì hiện backend của VieNeu và danh sách giọng.
-4. Chọn giọng, hoặc **Thêm giọng từ YouTube**: dán link, đặt tên, nhập mốc bắt đầu nếu video có nhạc nền, đánh dấu xác nhận có quyền dùng giọng. Nghe thử; chưa ưng thì **Thử mốc khác**.
+2. Ghép nối: trên PC bấm **Ghép nối thiết bị** (tab Thiết bị), trong app bấm **Kết nối với máy tính**, so mã 6 số ở hai bên rồi bấm **Đồng ý** trên PC. Thành công thì app hiện backend của VieNeu và danh sách giọng.
+3. Chọn giọng, hoặc **Thêm giọng từ YouTube**: dán link, đặt tên, nhập mốc bắt đầu nếu video có nhạc nền, đánh dấu xác nhận có quyền dùng giọng. Nghe thử; chưa ưng thì **Thử mốc khác**.
+
+### Ghép nối thiết bị (v0.19.0)
+
+```
+App                         Gateway                           Trình quản lý (GUI)
+ │ POST /pair {name}  ───►  đang mở ghép nối?                 ghi pairing.json
+ │                          sinh pair_id, mã, token (RAM)     {open_until, denied[]}
+ │ ◄── {pair_id, code,      ghi pair-requests.json  ───────►  thấy yêu cầu (mỗi 1 s)
+ │      expires_in}         (chỉ hash token)                  hộp thoại: tên, IP, mã
+ │ GET /pair/{id}?wait=25                                     Đồng ý → devices.json
+ │ ◄── pending / approved+token / denied / 404  ◄───────────  Từ chối → pairing.json.denied
+```
+
+- Mỗi file một bên ghi: gateway ghi `data/pair-requests.json`; trình quản lý ghi `data/pairing.json` và `data/devices.json`.
+- Token thô chỉ nằm trong bộ nhớ của gateway tới khi trả cho người giữ `pair_id` (128 bit), một lần, rồi xóa. Trình quản lý duyệt bằng cách thêm thiết bị với `token_sha256` của yêu cầu. Gateway khởi động lại thì yêu cầu đang chờ mất, app báo hết hạn.
+- Giới hạn: cửa sổ ghép nối và mỗi yêu cầu sống 2 phút; tối đa 3 yêu cầu chờ; tối đa 5 lần `POST /pair` mỗi IP mỗi phút. Long-poll giữ tối đa 25 s (Cloudflare cắt ở ~100 s); 502/504/524 từ tunnel được coi là "đang chờ".
+- Mã lỗi `POST /pair`: 403 `pairing_closed` (chưa bấm Ghép nối thiết bị), 429 `pairing_busy` (đã có 3 yêu cầu chờ), 429 `rate_limited` (kèm `Retry-After`). Cả ba ghi vào `data/denied.log`. `GET /pair/{id}`: 404 `pair_not_found` khi hết hạn hoặc không có.
+- Gateway cũ không có `/pair` (404) → app báo "Gateway trên máy tính cần cập nhật để ghép nối".
 
 Cách app dùng gateway:
 
 - Mỗi câu gọi `POST /v1/audio/speech` với `response_format=pcm`, `sample_rate=24000`, rồi tự bọc header WAV. Tiền tải 6 câu song song, cache 16 MiB trong RAM.
 - Tốc độ và cao độ do ExoPlayer áp lúc phát (VieNeu bỏ qua `speed`), nên đổi tốc độ không phải sinh lại audio.
-- Token lưu trong DataStore riêng của app (`vieneu_credentials`), không nằm trong bản sao lưu Android.
+- Token nhận được khi ghép nối lưu trong DataStore riêng của app (`vieneu_credentials`), không nằm trong bản sao lưu Android. Token của bản trước 0.19.0 vẫn dùng tiếp.
 - Tunnel mở gateway ra Internet: ai biết địa chỉ cũng gọi tới được, chỉ token theo thiết bị và giới hạn request chặn lại. Cloudflare giải mã TLS ở biên, nên văn bản câu đang đọc và token đi qua hạ tầng của Cloudflare.
 - App chỉ kết nối HTTPS (không có cấu hình cleartext, kể cả bản debug).
 - Gateway không trả lời (PC tắt/ngủ, gateway hoặc cloudflared chưa chạy) → app chuyển sang **giọng hệ thống** và thông báo một lần. Không bao giờ chuyển sang Edge.
@@ -294,7 +311,9 @@ Cách app dùng gateway:
 | App báo "Máy chủ phản hồi quá lâu", log cloudflared lặp `failed to dial to edge with quic: timeout` | Mạng chặn hoặc làm rớt UDP nên kết nối QUIC tới Cloudflare liên tục đứt | Thêm `--protocol http2` vào lệnh cloudflared, tắt rồi bật lại; log phải có `Registered tunnel connection … protocol=http2` |
 | 502 / 530 từ Cloudflare | Tunnel chạy nhưng gateway tắt, hoặc cloudflared đã tắt | Bật gateway; xem tab Log của cloudflared |
 | 524 khi clone giọng | Cloudflare cắt request không trả lời sau khoảng 100 s | Nhập mốc bắt đầu để gateway chỉ tải đoạn ngắn |
-| 401 / app báo lỗi token | Token sai hoặc đã đổi/xóa trong cửa sổ quản lý | Tạo token mới cho thiết bị và nhập lại trong app |
+| App báo "Máy tính không còn nhận điện thoại này" (401) | Thiết bị đã bị xóa trong cửa sổ quản lý | Bấm **Ghép nối thiết bị** trên PC, rồi **Ghép nối lại** trong app |
+| App báo "Máy tính chưa mở ghép nối" | Chưa bấm **Ghép nối thiết bị**, hoặc đã quá 2 phút | Bấm nút đó trên PC rồi thử lại trong app |
+| App báo "Gateway trên máy tính cần cập nhật" | Gateway trên PC là bản trước khi có ghép nối | Cập nhật repo trên PC (`git pull`), tắt rồi bật gateway |
 | 403 `device_disabled` / `ip_not_allowed` | Thiết bị bị khóa, hoặc IP điện thoại ngoài danh sách cho phép | Mở khóa, hoặc để trống ô IP được phép (IP đổi theo wifi/4G) |
 | 429 `rate_limited` | Quá `RATE_LIMIT_PER_MINUTE` request/phút | Tăng biến này (tiền tải 6 câu tốn nhiều request khi tua liên tục) |
 | 503 `vieneu_offline` | Gateway chạy nhưng VieNeu chưa sẵn sàng (nạp model mất khoảng 20 s) | Chờ VieNeu in dòng sẵn sàng, xem `/health` của VieNeu |

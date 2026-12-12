@@ -1,4 +1,4 @@
-"""Device list with add / edit / lock / new token / delete, plus the refused-requests list."""
+"""Device list with pairing / edit / lock / delete, plus the refused-requests list."""
 
 from __future__ import annotations
 
@@ -9,10 +9,12 @@ from tkinter import messagebox, ttk
 
 from ..device_activity import read_denied, read_seen
 from ..device_store import DeviceStore
-from .device_dialogs import DeviceDialog, TokenDialog
+from .device_dialogs import DeviceDialog
+from .pairing_panel import PairingPanel
 
 REASONS = {"unauthorized": "Sai token", "device_disabled": "Thiết bị bị khóa",
-           "ip_not_allowed": "IP chưa cho phép", "rate_limited": "Gọi quá nhiều"}
+           "ip_not_allowed": "IP chưa cho phép", "rate_limited": "Gọi quá nhiều",
+           "pairing_closed": "Ghép nối chưa mở", "pairing_busy": "Quá nhiều yêu cầu ghép nối"}
 
 
 def local_time(iso: str | None) -> str:
@@ -33,9 +35,12 @@ def _tree(parent: tk.Misc, columns: list[tuple[str, str, int]]) -> ttk.Treeview:
 
 
 class DevicesPanel(ttk.Frame):
-    def __init__(self, parent: tk.Misc, store: DeviceStore, data_dir: Path):
+    def __init__(self, parent: tk.Misc, store: DeviceStore, data_dir: Path,
+                 pairing_path: Path, requests_path: Path):
         super().__init__(parent, padding=6)
         self.store = store
+        self.pairing = PairingPanel(self, store, pairing_path, requests_path, on_change=self.refresh)
+        self.pairing.pack(fill="x", pady=(0, 6))
         self.seen_path = data_dir / "device-activity.json"
         self._rows: list | None = None
         self.tree = _tree(self, [("name", "Thiết bị", 150), ("status", "Trạng thái", 80),
@@ -45,11 +50,14 @@ class DevicesPanel(ttk.Frame):
         self.tree.bind("<Double-1>", lambda _e: self.edit())
         bar = ttk.Frame(self)
         bar.pack(fill="x", pady=(6, 0))
-        for text, cmd in [("Thêm thiết bị", self.add), ("Sửa", self.edit), ("Khóa / Mở khóa", self.toggle),
-                          ("Đổi token", self.regenerate), ("Xóa", self.delete)]:
+        for text, cmd in [("Sửa", self.edit), ("Khóa / Mở khóa", self.toggle), ("Xóa", self.delete)]:
             ttk.Button(bar, text=text, command=cmd).pack(side="left", padx=(0, 6))
 
     def refresh(self) -> None:
+        self.pairing.refresh()
+        self._refresh_list()
+
+    def _refresh_list(self) -> None:
         seen = read_seen(self.seen_path)
         rows = []
         for d in self.store.all():
@@ -80,15 +88,7 @@ class DevicesPanel(ttk.Frame):
             action()
         except (OSError, ValueError, KeyError) as e:
             messagebox.showerror("Không lưu được", str(e), parent=self)
-        self.refresh()
-
-    def add(self) -> None:
-        dlg = DeviceDialog(self, "Thêm thiết bị")
-        if dlg.result:
-            def do():
-                device, token = self.store.add(*dlg.result)
-                TokenDialog(self, device.name, token)
-            self._run(do)
+        self._refresh_list()
 
     def edit(self) -> None:
         did = self._selected()
@@ -105,13 +105,6 @@ class DevicesPanel(ttk.Frame):
         device = did and self.store.get(did)
         if device:
             self._run(lambda: self.store.update(did, enabled=not device.enabled))
-
-    def regenerate(self) -> None:
-        did = self._selected()
-        device = did and self.store.get(did)
-        if device and messagebox.askyesno(
-                "Đổi token", f"Token cũ của \"{device.name}\" sẽ ngừng hoạt động ngay. Tiếp tục?", parent=self):
-            self._run(lambda: TokenDialog(self, device.name, self.store.regenerate_token(did)))
 
     def delete(self) -> None:
         did = self._selected()

@@ -61,9 +61,9 @@ def test_gui_changes_apply_without_restart(fake, settings, store):
         r = c.get("/health", headers=_auth(token))
         assert r.status_code == 403 and r.json()["code"] == "device_disabled"
         store.update(device.id, enabled=True)
-        new = store.regenerate_token(device.id)
+        assert c.get("/health", headers=_auth(token)).status_code == 200
+        store.delete(device.id)
         assert c.get("/health", headers=_auth(token)).status_code == 401
-        assert c.get("/health", headers=_auth(new)).status_code == 200
 
 
 def test_ip_allowlist_uses_tunnel_header_from_loopback(fake, settings, store):

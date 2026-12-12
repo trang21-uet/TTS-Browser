@@ -116,6 +116,10 @@ class DeviceStore:
         self.reload_if_changed()
         return self._by_hash.get(hash_token(token))
 
+    def by_hash(self, token_sha256: str) -> Device | None:
+        self.reload_if_changed()
+        return self._by_hash.get(token_sha256)
+
     def get(self, device_id: str) -> Device | None:
         return next((d for d in self.all() if d.id == device_id), None)
 
@@ -128,14 +132,20 @@ class DeviceStore:
 
     def add(self, name: str, allowed_ips: list[str], token: str | None = None) -> tuple[Device, str]:
         """Create a device; returns it with its plain token, which is never stored."""
-        name = _check_name(name)
-        parse_networks(allowed_ips)
         token = token or new_token()
-        device = Device(id=secrets.token_hex(4), name=name, token_sha256=hash_token(token),
+        return self.add_with_hash(name, hash_token(token), allowed_ips), token
+
+    def add_with_hash(self, name: str, token_sha256: str, allowed_ips: list[str] | None = None) -> Device:
+        """Create a device from a token hash only: approving a pairing request, whose plain
+        token stays in the gateway's memory."""
+        name = _check_name(name)
+        allowed_ips = allowed_ips or []
+        parse_networks(allowed_ips)
+        device = Device(id=secrets.token_hex(4), name=name, token_sha256=token_sha256,
                         allowed_ips=[e.strip() for e in allowed_ips if e.strip()],
                         created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
         self._save(self.all() + [device])
-        return device, token
+        return device
 
     def update(self, device_id: str, *, name: str | None = None, enabled: bool | None = None,
                allowed_ips: list[str] | None = None) -> Device:
@@ -151,13 +161,6 @@ class DeviceStore:
         updated = replace(current, **changes)
         self._save([updated if d.id == device_id else d for d in self.all()])
         return updated
-
-    def regenerate_token(self, device_id: str) -> str:
-        current = self._require(device_id)
-        token = new_token()
-        updated = replace(current, token_sha256=hash_token(token))
-        self._save([updated if d.id == device_id else d for d in self.all()])
-        return token
 
     def delete(self, device_id: str) -> None:
         self._require(device_id)
