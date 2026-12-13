@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.FormatSize
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +38,8 @@ import com.trangnx.ttsbrowser.ui.theme.TopBarHeight
 
 /**
  * Reader's top bar, on the reader's paper: back, the chapter name over "<story> · 476/1200" (the site
- * for a story not saved), the sleep timer (a pill with the time left while it runs), display and [menu].
+ * for a story not saved), the sleep timer (a pill with the time left while it runs), display and the
+ * menu button ([onMenu] opens the "Tùy chọn" sheet).
  */
 @Composable
 internal fun ReaderTopBar(
@@ -47,8 +49,8 @@ internal fun ReaderTopBar(
     onBack: () -> Unit,
     onSleepTimer: () -> Unit,
     onDisplay: () -> Unit,
+    onMenu: () -> Unit,
     modifier: Modifier = Modifier,
-    menu: @Composable () -> Unit,
 ) {
     Row(
         modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(horizontal = Spacing.xs),
@@ -66,7 +68,7 @@ internal fun ReaderTopBar(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                subtitle(chapter, book),
+                readerSubtitle(chapter, book),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -77,13 +79,15 @@ internal fun ReaderTopBar(
         IconButton(onClick = onDisplay) {
             Icon(Icons.Outlined.FormatSize, stringResource(R.string.reader_display))
         }
-        menu()
+        IconButton(onClick = onMenu) {
+            Icon(Icons.Outlined.MoreVert, stringResource(R.string.browser_menu))
+        }
     }
 }
 
 /** "Tên truyện · 476/1200", "Tên truyện · Ch. 476" or just the name; the site for a story not saved. */
 @Composable
-private fun subtitle(chapter: Chapter, book: BookEntity?): String {
+internal fun readerSubtitle(chapter: Chapter, book: BookEntity?): String {
     if (book == null) {
         return remember(chapter.url) { Uri.parse(chapter.url).host.orEmpty().removePrefix("www.") }
     }

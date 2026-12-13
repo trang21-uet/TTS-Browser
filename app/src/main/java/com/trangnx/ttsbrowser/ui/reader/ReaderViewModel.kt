@@ -15,6 +15,7 @@ import com.trangnx.ttsbrowser.data.settings.ReaderTextColor
 import com.trangnx.ttsbrowser.data.settings.ReaderTheme
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
 import com.trangnx.ttsbrowser.data.settings.SpeechEngine
+import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
 import com.trangnx.ttsbrowser.extraction.ChapterLoader
 import com.trangnx.ttsbrowser.playback.LoadedChapter
@@ -131,6 +132,10 @@ class ReaderViewModel(
 
     /** Null until read, so the reader does not flash the default font size. */
     val settings: StateFlow<ReaderSettings?> = settingsRepository.readerSettings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Voice source and voice chosen in Settings, for the menu's "Giọng đọc"; null until read. */
+    val speechSettings: StateFlow<SpeechSettings?> = settingsRepository.speechSettings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The voice source chosen in Settings, for the TTS bar; null until read. */

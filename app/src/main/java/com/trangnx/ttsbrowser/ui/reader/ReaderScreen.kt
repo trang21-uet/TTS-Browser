@@ -34,21 +34,15 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.R
+import com.trangnx.ttsbrowser.data.settings.SpeechEngine
 import com.trangnx.ttsbrowser.extraction.ContentSource
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
 import com.trangnx.ttsbrowser.playback.PlaybackUiState
 import com.trangnx.ttsbrowser.ui.browser.message
 import com.trangnx.ttsbrowser.ui.common.rememberBarsVisibility
+import com.trangnx.ttsbrowser.ui.library.DownloadStart
 import com.trangnx.ttsbrowser.ui.player.SleepTimerSheet
-
-/** Browser-side actions the reader offers; the host navigates back to the browser for them. */
-class ReaderActions(
-    val onBack: () -> Unit,
-    /** Show the chapter's page in the browser. */
-    val onOpenPage: (String) -> Unit,
-    val onPickOther: () -> Unit,
-    val onClearRule: () -> Unit,
-)
+import com.trangnx.ttsbrowser.ui.settings.rememberSystemVoiceSettingsOpener
 
 /**
  * Reader for [ReaderViewModel.shown]; player state (highlight, position, errors) only when the player
@@ -81,6 +75,9 @@ fun ReaderScreen(
     var showDisplay by rememberSaveable { mutableStateOf(false) }
     var showSleepTimer by rememberSaveable { mutableStateOf(false) }
     var showSave by rememberSaveable { mutableStateOf(false) }
+    var showMenu by rememberSaveable { mutableStateOf(false) }
+    val speech by viewModel.speechSettings.collectAsStateWithLifecycle()
+    val openSystemVoice = rememberSystemVoiceSettingsOpener(actions.onSystemVoiceSettingsClosed)
 
     val current = shown
     if (current == null) {
@@ -119,16 +116,9 @@ fun ReaderScreen(
                             onBack = actions.onBack,
                             onSleepTimer = { showSleepTimer = true },
                             onDisplay = { showDisplay = true },
+                            onMenu = { showMenu = true },
                             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                        ) {
-                            ReaderMenu(
-                                onOpenPage = { actions.onOpenPage(chapter.url) },
-                                saved = savedBook != null,
-                                onSave = { showSave = true },
-                                onPickOther = actions.onPickOther.takeIf { samePage != null },
-                                onClearRule = actions.onClearRule.takeIf { samePage?.chapter?.source == ContentSource.Selector },
-                            )
-                        }
+                        )
                     }
                 }
             },
@@ -154,6 +144,32 @@ fun ReaderScreen(
                 onRate = { showDisplay = true },
             )
         }
+    }
+    if (showMenu) {
+        val book = savedBook
+        ReaderMenuSheet(
+            ReaderMenuContent(
+                subtitle = readerSubtitle(chapter, book),
+                pageUrl = chapter.url,
+                saved = book != null,
+                onSave = { showSave = true },
+                onDownload = book?.let { { actions.onDownload(DownloadStart(it.id, it.title, chapter.url, chapter.title)) } },
+                onOpenPage = { actions.onOpenPage(chapter.url) },
+                onPickOther = actions.onPickOther.takeIf { samePage != null },
+                usesPickedRegion = chapter.source == ContentSource.Selector,
+                onClearRule = actions.onClearRule.takeIf { samePage?.chapter?.source == ContentSource.Selector },
+                speech = speech,
+                onVoice = {
+                    when (val engine = speech?.engine) {
+                        null -> Unit
+                        SpeechEngine.System -> openSystemVoice()
+                        else -> actions.onOpenVoice(engine)
+                    }
+                },
+                onBackgroundGuide = actions.onBackgroundGuide,
+            ),
+            onDismiss = { showMenu = false },
+        )
     }
     if (showSave) {
         SaveBookDialog(

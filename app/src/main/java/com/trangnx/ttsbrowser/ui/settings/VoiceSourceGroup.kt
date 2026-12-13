@@ -37,12 +37,12 @@ internal fun VoiceSourceGroup(
             SpeechEngine.System -> SystemVoiceSettingsRow(
                 label, stringResource(R.string.settings_system_voice_hint), Icons.Outlined.Mic, onSystemVoiceSettingsClosed,
             )
-            SpeechEngine.Edge -> SubScreenRow(label, edgeVoiceSummary(settings.edgeVoice), Icons.Outlined.Mic, onOpenEdge)
+            SpeechEngine.Edge -> SubScreenRow(label, edgeVoiceSummary(settings.edgeVoice), Icons.Outlined.Mic, onClick = onOpenEdge)
             SpeechEngine.VieNeu -> SubScreenRow(
                 label,
                 settings.vieneuVoice.ifBlank { stringResource(R.string.settings_vieneu_no_voice) },
                 Icons.Outlined.Mic,
-                onOpenVieneu,
+                onClick = onOpenVieneu,
             )
         }
     }

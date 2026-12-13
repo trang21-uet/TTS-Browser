@@ -4,7 +4,6 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.trangnx.ttsbrowser.R
@@ -15,8 +14,7 @@ val BeVietnamPro = FontFamily(
     Font(R.font.be_vietnam_pro_bold, FontWeight.Bold),
 )
 
-private fun variable(res: Int, weight: Int) =
-    Font(res, FontWeight(weight), variationSettings = FontVariation.Settings(FontVariation.weight(weight)))
+private fun variable(res: Int, weight: Int) = VariableResourceFont(res, FontWeight(weight))
 
 /** Reading serif: story text and the large page/book titles. One variable file covers every weight. */
 val Literata = FontFamily(
@@ -34,12 +32,13 @@ val Lora = FontFamily(
 
 private val base = Typography()
 
-private fun TextStyle.serif(weight: FontWeight = FontWeight.Medium) = copy(fontFamily = Literata, fontWeight = weight)
+private fun TextStyle.serif(weight: FontWeight = FontWeight.SemiBold) = copy(fontFamily = Literata, fontWeight = weight)
 private fun TextStyle.sans() = copy(fontFamily = BeVietnamPro)
 
 /**
- * Display, headline and titleLarge are Literata (screen titles such as "Thư viện", book titles);
- * everything a finger touches or scans (titleMedium down) is Be Vietnam Pro. Sizes follow M3.
+ * Display, headline and titleLarge are Literata (screen titles such as "Thư viện", book titles),
+ * headline and title SemiBold; everything a finger touches or scans (titleMedium down) is Be Vietnam
+ * Pro. labelLarge (buttons, field labels, group headings) is Bold. Sizes follow M3.
  */
 internal val ZenPaperTypography = Typography(
     displayLarge = base.displayLarge.serif(FontWeight.Normal),
@@ -54,7 +53,7 @@ internal val ZenPaperTypography = Typography(
     bodyLarge = base.bodyLarge.sans(),
     bodyMedium = base.bodyMedium.sans(),
     bodySmall = base.bodySmall.sans(),
-    labelLarge = base.labelLarge.sans(),
+    labelLarge = base.labelLarge.sans().copy(fontWeight = FontWeight.Bold),
     labelMedium = base.labelMedium.sans(),
     labelSmall = base.labelSmall.sans().copy(letterSpacing = 0.2.sp),
 )

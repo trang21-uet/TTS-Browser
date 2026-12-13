@@ -40,9 +40,15 @@ private val EDGE_VOICE_OPTIONS = listOf(
 /** "Hoài My · giọng nữ" for the Settings "Giọng đọc" row. */
 @Composable
 internal fun edgeVoiceSummary(voice: String): String {
-    val option = EDGE_VOICE_OPTIONS.firstOrNull { it.id == voice } ?: EDGE_VOICE_OPTIONS.first()
+    val option = edgeVoiceOption(voice)
     return stringResource(R.string.settings_voice_summary, stringResource(option.name), stringResource(option.gender).lowercase())
 }
+
+/** "Hoài My": the voice's name alone, for "Edge TTS · Hoài My" in the reader's menu. */
+@Composable
+internal fun edgeVoiceName(voice: String): String = stringResource(edgeVoiceOption(voice).name)
+
+private fun edgeVoiceOption(voice: String) = EDGE_VOICE_OPTIONS.firstOrNull { it.id == voice } ?: EDGE_VOICE_OPTIONS.first()
 
 /**
  * Sub-screen of Settings for the Edge voice: where the text goes, then the Vietnamese voices.

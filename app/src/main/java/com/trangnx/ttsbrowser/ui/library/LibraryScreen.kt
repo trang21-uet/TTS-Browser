@@ -41,7 +41,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
     val opening by viewModel.opening.collectAsStateWithLifecycle()
     val downloadCounts by viewModel.downloadCounts.collectAsStateWithLifecycle()
     val download by viewModel.download.collectAsStateWithLifecycle()
-    var downloadFor by remember { mutableStateOf<BookWithProgress?>(null) }
+    var downloadFor by remember { mutableStateOf<DownloadStart?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var toDelete by remember { mutableStateOf<BookWithProgress?>(null) }
@@ -94,7 +94,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
                             },
                             onClearCover = { viewModel.clearCover(item) },
                             onDelete = { toDelete = item },
-                            onDownload = { downloadFor = item },
+                            onDownload = { downloadFor = item.downloadStart() },
                             onSetTotal = { totalFor = item },
                             onDeleteDownloads = { viewModel.deleteDownloads(item) }.takeIf { downloadedOf(item) > 0 },
                         )
@@ -120,23 +120,8 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 
-    val speechSettings by viewModel.speechSettings.collectAsStateWithLifecycle()
-    val vieneuVoices by viewModel.vieneuVoices.collectAsStateWithLifecycle()
-    LaunchedEffect(downloadFor != null) { if (downloadFor != null) viewModel.loadVieneuVoices() }
-    downloadFor?.let { item ->
-        DownloadChaptersSheet(
-            item = item,
-            downloaded = downloadedOf(item),
-            settings = speechSettings ?: return@let,
-            vieneuVoices = vieneuVoices,
-            onDismiss = { downloadFor = null },
-            onDownload = { count, voice ->
-                downloadFor = null
-                if (!viewModel.startDownload(item, count, voice)) {
-                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.download_busy)) }
-                }
-            },
-        )
+    ChapterDownloadSheetHost(viewModel, downloadFor, onDismiss = { downloadFor = null }) {
+        scope.launch { snackbar.showSnackbar(resources.getString(R.string.download_busy)) }
     }
 
     totalFor?.let { item ->

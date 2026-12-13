@@ -85,13 +85,11 @@ class LibraryViewModel(
     }
 
     /**
-     * Downloads [count] chapters of [item] from the chapter being read, with audio made by [voice] (null: text
-     * only); `false` if another download runs.
+     * Downloads [count] chapters from [start], with audio made by [voice] (null: text only); `false` if
+     * another download runs.
      */
-    fun startDownload(item: BookWithProgress, count: Int, voice: DownloadVoice?): Boolean {
-        val progress = item.progress ?: return false
-        return downloader.start(item.book.id, item.book.title, progress.chapterUrl, count) { voice?.let { audioMakerFor(it) } }
-    }
+    fun startDownload(start: DownloadStart, count: Int, voice: DownloadVoice?): Boolean =
+        downloader.start(start.bookId, start.bookTitle, start.chapterUrl, count) { voice?.let { audioMakerFor(it) } }
 
     fun cancelDownload() = downloader.cancel()
 

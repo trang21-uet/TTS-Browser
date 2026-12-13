@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -56,7 +57,7 @@ internal fun SettingsGroup(title: String?, hint: String? = null, content: @Compo
 internal fun SectionTitle(label: String) {
     Text(
         label,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.semantics { heading() },
     )
@@ -95,15 +96,35 @@ internal fun SettingsDivider() {
     HorizontalDivider(Modifier.padding(vertical = Spacing.xs), thickness = Hairline, color = MaterialTheme.colorScheme.outlineVariant)
 }
 
-/** A row that opens a sub-screen or a guide, e.g. the VieNeu settings. */
+/**
+ * A row that opens a sub-screen or a guide, e.g. the VieNeu settings. Without [chevron] it is an
+ * action row that does its thing in place (the reader's "Lưu truyện").
+ */
 @Composable
-internal fun SubScreenRow(label: String, hint: String?, icon: ImageVector? = null, onClick: () -> Unit) {
-    SettingsRow(Modifier.clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick)) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun SubScreenRow(
+    label: String,
+    hint: String?,
+    icon: ImageVector? = null,
+    chevron: Boolean = true,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    SettingsRow(
+        Modifier
+            .clip(MaterialTheme.shapes.small)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         RowText(label, hint)
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        if (chevron) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
+
+/** Material's disabled content alpha. */
+private const val DISABLED_ALPHA = 0.38f
 
 /** On/off setting; the whole row toggles. */
 @Composable

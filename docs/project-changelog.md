@@ -2,6 +2,23 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.21.0] - 2026-12-13
+
+### Added
+
+- Menu **Tùy chọn** của màn đọc thành bảng trượt từ dưới lên, có tên truyện · chương và dòng mô tả cho từng mục. Thêm ba mục mới ngay trong màn đọc: **Tải chương đọc offline** (bắt đầu từ chương đang mở, cần lưu truyện trước), **Giọng đọc** (hiện nguồn · giọng đang dùng, mở màn chọn giọng của nguồn đó) và **Nghe khi tắt màn hình**.
+
+### Changed
+
+- **Thêm giọng từ YouTube** chiếm toàn màn hình: ô Tên giọng và Mốc bắt đầu nằm cạnh nhau, nút Clone ghim ở đáy; xong thì có trang kết quả với nút Nghe thử, **Dùng giọng này**, **Thử mốc khác** (giữ nguyên link và tên đã nhập).
+- **Nghe khi tắt màn hình** chiếm toàn màn hình, chia hai bước: tối ưu pin của Android (trạng thái hiện tại và nút cho phép) và các bước a/b/c riêng cho Xiaomi/HyperOS.
+- "Chọn vùng khác" trong màn đọc đổi tên thành **Chọn lại vùng nội dung**.
+- Chữ và màu theo bản thiết kế: chữ trên nút, nhãn ô nhập và tiêu đề nhóm Cài đặt in đậm; icon đầu hàng Cài đặt màu nâu; nút viền dùng chữ màu mực.
+
+### Fixed
+
+- Tiêu đề Literata ("Thư viện", "Cài đặt", tên chương, tiêu đề sheet) hiện đúng độ đậm. Trước đây mọi weight của font variable đều hiện ở mức thường (thấy trên Android 16).
+
 ## [0.20.0] - 2026-12-13
 
 ### Added

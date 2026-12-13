@@ -34,14 +34,13 @@ import com.trangnx.ttsbrowser.playback.LoadedChapter
 import com.trangnx.ttsbrowser.ui.browser.BrowserScreen
 import com.trangnx.ttsbrowser.ui.browser.BrowserViewModel
 import com.trangnx.ttsbrowser.ui.browser.ExtractionViewModel
-import com.trangnx.ttsbrowser.ui.browser.PageRequest
-import com.trangnx.ttsbrowser.ui.browser.pageOf
 import com.trangnx.ttsbrowser.ui.browser.rememberBrowserWebView
 import com.trangnx.ttsbrowser.ui.common.rememberBarsVisibility
 import com.trangnx.ttsbrowser.ui.downloads.DownloadsScreen
+import com.trangnx.ttsbrowser.ui.library.ChapterDownloadSheetHost
+import com.trangnx.ttsbrowser.ui.library.DownloadStart
 import com.trangnx.ttsbrowser.ui.library.LibraryScreen
 import com.trangnx.ttsbrowser.ui.library.LibraryViewModel
-import com.trangnx.ttsbrowser.ui.reader.ReaderActions
 import com.trangnx.ttsbrowser.ui.reader.ReaderScreen
 import com.trangnx.ttsbrowser.ui.reader.ReaderViewModel
 import com.trangnx.ttsbrowser.ui.settings.BackgroundPlaybackGuide
@@ -91,26 +90,16 @@ fun AppNavHost() {
     val hideBars = autoHide && bars.hidden && onBrowserTab
     LaunchedEffect(currentDestination?.route) { bars.show() }
 
-    val readerActions = remember(navController, browserWebView, extractionViewModel) {
-        // Over to the browser tab, loading [url] unless the page shows it already.
-        // Switching tabs like the tab bar keeps a Library/Settings tab's saved state.
-        val showPage: (String?) -> Unit = { url ->
-            navController.popBackStack(READER_ROUTE, inclusive = true)
-            navController.navigateToTab(TopLevelRoute.Browser.route)
-            if (url != null && pageOf(url) != browserWebView.url?.let(::pageOf)) browserWebView.loadUrl(url)
-        }
-        ReaderActions(
-            onBack = { navController.popBackStack(READER_ROUTE, inclusive = true) },
-            onOpenPage = showPage,
-            onPickOther = {
-                extractionViewModel.request(PageRequest.Pick)
-                showPage(null)
-            },
-            onClearRule = {
-                extractionViewModel.request(PageRequest.ClearRule)
-                showPage(null)
-            },
-        )
+    var readerDownload by remember { mutableStateOf<DownloadStart?>(null) }
+    val readerActions = rememberReaderActions(
+        navController, browserWebView, extractionViewModel,
+        onDownload = { readerDownload = it },
+        onSystemVoiceSettingsClosed = { container.ttsPlayer.refreshSpeechEngine() },
+        onBackgroundGuide = { showBackgroundGuide = true },
+    )
+    val downloadBusy = stringResource(R.string.download_busy)
+    ChapterDownloadSheetHost(libraryViewModel, readerDownload, onDismiss = { readerDownload = null }) {
+        scope.launch { snackbar.showSnackbar(downloadBusy) }
     }
 
     // Collected for the whole Activity; a result that finishes after the user left the browser is dropped.

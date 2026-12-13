@@ -51,7 +51,12 @@ fun AppButton(
     when (variant) {
         ButtonVariant.Primary -> Button(tap, modifier, enabled, contentPadding = padding) { content() }
         ButtonVariant.Tonal -> FilledTonalButton(tap, modifier, enabled, contentPadding = padding) { content() }
-        ButtonVariant.Secondary -> OutlinedButton(tap, modifier, enabled, contentPadding = padding) { content() }
+        // Ink on paper with a hairline, so the one brown Primary stays the only accent.
+        ButtonVariant.Secondary -> OutlinedButton(
+            tap, modifier, enabled,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+            contentPadding = padding,
+        ) { content() }
         ButtonVariant.Text -> TextButton(tap, modifier, enabled, contentPadding = textPadding(icon)) { content() }
         ButtonVariant.Destructive -> Button(
             tap, modifier, enabled,

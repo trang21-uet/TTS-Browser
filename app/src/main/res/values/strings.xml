@@ -33,7 +33,6 @@
     <string name="extract_selector_missed">Vùng đã chọn không còn khớp, đã dùng trích tự động</string>
     <string name="extract_prev">Chương trước</string>
     <string name="extract_next">Chương sau</string>
-    <string name="extract_pick_other">Chọn vùng khác</string>
     <string name="extract_clear_rule">Bỏ vùng đã chọn</string>
     <string name="extract_failed_title">Không trích được nội dung</string>
     <string name="extract_failed_no_content">Không tìm thấy nội dung chính trên trang này.</string>
@@ -101,6 +100,13 @@
 
     <string name="reader_save_book">Lưu truyện</string>
     <string name="reader_saved_book">Đã lưu trong thư viện</string>
+    <string name="reader_menu_save_hint">Thêm vào Thư viện để nghe tiếp</string>
+    <string name="reader_menu_saved_hint">Mở từ Thư viện là nghe tiếp đúng câu đã dừng</string>
+    <string name="reader_menu_download_hint">Bắt đầu từ chương này</string>
+    <string name="reader_menu_download_need_save">Lưu truyện trước để tải chương</string>
+    <string name="reader_menu_pick">Chọn lại vùng nội dung</string>
+    <string name="reader_menu_pick_hint">Chạm chọn khối nội dung trên trang gốc</string>
+    <string name="reader_menu_clear_rule_hint">Quay về trích nội dung tự động</string>
     <string name="reader_save_title">Lưu vào thư viện</string>
     <string name="reader_save_name">Tên truyện</string>
 
@@ -250,14 +256,21 @@
     <string name="vieneu_error_generic">Không nói chuyện được với máy chủ</string>
     <string name="vieneu_clone_open">Thêm giọng từ YouTube</string>
     <string name="vieneu_clone_title">Thêm giọng từ YouTube</string>
-    <string name="vieneu_clone_hint">Máy chủ cắt một đoạn 3–8 giây có tiếng nói rõ để clone. Nếu video có nhạc nền, hãy nhập mốc bắt đầu của một đoạn chỉ có giọng nói.</string>
+    <string name="vieneu_clone_hint">Máy chủ cắt 3–8 giây tiếng nói rõ trong video để làm giọng mẫu. Video có nhạc nền thì nhập mốc bắt đầu đoạn chỉ có lời nói.</string>
     <string name="vieneu_clone_url">Link YouTube</string>
     <string name="vieneu_clone_name">Tên giọng</string>
-    <string name="vieneu_clone_start">Mốc bắt đầu (tùy chọn, vd 1:30)</string>
+    <string name="vieneu_clone_start">Mốc bắt đầu</string>
+    <string name="vieneu_clone_start_hint">Mốc bắt đầu không bắt buộc, ví dụ 90 hoặc 1:30.</string>
+    <string name="vieneu_clone_url_placeholder">https://youtu.be/…</string>
+    <string name="vieneu_clone_name_placeholder">Giọng đọc đêm</string>
+    <string name="vieneu_clone_start_placeholder">1:30</string>
     <string name="vieneu_clone_start_invalid">Nhập giây (90) hoặc phút:giây (1:30)</string>
     <string name="vieneu_clone_consent">Đây là giọng của tôi, hoặc tôi được người nói cho phép dùng. Tôi chỉ dùng để nghe riêng.</string>
     <string name="vieneu_clone_working">Đang tải và clone, có thể mất 1–2 phút…</string>
-    <string name="vieneu_clone_done">Đã tạo giọng \"%1$s\" từ đoạn %2$.1f–%3$.1f giây.</string>
+    <string name="vieneu_clone_done_title">Đã tạo giọng “%1$s”</string>
+    <string name="vieneu_clone_done_range">Lấy từ đoạn %1$.1f–%2$.1f giây của video.</string>
+    <string name="vieneu_clone_listen_hint">Một câu mẫu bằng giọng mới</string>
+    <string name="vieneu_clone_retry_hint">Giọng chưa giống? Thử một mốc khác có tiếng nói rõ hơn.</string>
     <string name="vieneu_clone_listen">Nghe thử</string>
     <string name="vieneu_clone_retry">Thử mốc khác</string>
     <string name="vieneu_clone_use">Dùng giọng này</string>
@@ -278,18 +291,23 @@
     <string name="settings_save_error">Không lưu được cài đặt. Hãy thử lại.</string>
     <string name="settings_open_failed">Không mở được cài đặt. Hãy mở Cài đặt của điện thoại thủ công.</string>
     <string name="background_guide_title">Nghe khi tắt màn hình</string>
-    <string name="background_guide_row_hint">Cho phép app chạy nền để vẫn đọc khi khóa máy.</string>
+    <string name="background_guide_row_hint">Tối ưu pin và các bước cho HyperOS</string>
     <string name="settings_appearance_title">Giao diện</string>
     <string name="settings_theme_system">Theo cài đặt của máy</string>
     <string name="settings_theme_light">Sáng</string>
     <string name="settings_theme_dark">Tối</string>
-    <string name="background_guide_intro">Nếu truyện bị ngắt khi tắt màn hình, hãy kiểm tra các mục dưới đây. Bạn có thể xem lại hướng dẫn trong Cài đặt.</string>
-    <string name="background_battery_exempt">Android: đã cho phép bỏ qua tối ưu pin. Hãy kiểm tra thêm các mục HyperOS nếu dùng Xiaomi.</string>
-    <string name="background_battery_restricted">Android: chưa cho phép bỏ qua tối ưu pin.</string>
+    <string name="background_guide_intro">Android có thể dừng app khi màn hình tắt. Hai bước dưới đây giữ cho giọng đọc chạy tiếp.</string>
+    <string name="background_step_android">1 · Tối ưu pin của Android</string>
+    <string name="background_step_hyperos">2 · Riêng Xiaomi / HyperOS</string>
+    <string name="background_battery_exempt">Đã cho phép bỏ qua tối ưu pin</string>
+    <string name="background_battery_restricted">Chưa cho phép bỏ qua tối ưu pin</string>
     <string name="background_battery_action">Cho phép bỏ qua tối ưu pin</string>
-    <string name="background_hyperos_steps">Trên Xiaomi / HyperOS:\n1. Thông tin ứng dụng → Tiết kiệm pin → Không hạn chế.\n2. Cài đặt → Ứng dụng → Quyền → Tự khởi chạy trong nền: bật TTS Browser.\n3. Mở đa nhiệm, nhấn giữ thẻ TTS Browser và chọn biểu tượng khóa nếu có.</string>
+    <!-- Bold parts are <b> tags, escaped so they reach AnnotatedString.fromHtml. -->
+    <string name="background_hyperos_step_a">Tiết kiệm pin → chọn &lt;b>Không hạn chế&lt;/b></string>
+    <string name="background_hyperos_step_b">Bật &lt;b>Tự khởi chạy&lt;/b></string>
+    <string name="background_hyperos_step_c">Mở đa nhiệm, kéo thẻ TTS Browser xuống để &lt;b>khóa app&lt;/b></string>
     <string name="background_app_settings">Mở thông tin ứng dụng</string>
-    <string name="background_guide_hint">Tên và vị trí menu có thể khác theo phiên bản máy. Các lựa chọn này có thể tăng tiêu thụ pin. App không tự bật quyền; bạn vẫn có thể nghe ngay và điều chỉnh sau.</string>
+    <string name="background_guide_hint">Tên menu có thể khác tùy máy. Các bước này có thể làm tốn pin hơn một chút; app không tự bật quyền nào.</string>
     <string name="background_guide_close">Đã hiểu</string>
 
     <string name="update_section_title">Cập nhật</string>

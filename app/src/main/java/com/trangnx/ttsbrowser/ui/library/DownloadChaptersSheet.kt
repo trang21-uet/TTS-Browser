@@ -32,7 +32,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import com.trangnx.ttsbrowser.R
-import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 import com.trangnx.ttsbrowser.download.ChapterDownloader
 import com.trangnx.ttsbrowser.download.DownloadVoice
@@ -51,14 +50,14 @@ private const val MAX_DIGITS = 4
 internal fun downloadCountOf(text: String): Int? = text.toIntOrNull()?.takeIf { it in 1..ChapterDownloader.MAX_CHAPTERS }
 
 /**
- * Asks how many chapters of [item] to download, starting with the chapter being read, and which voice
+ * Asks how many chapters to download from [start], and which voice
  * makes their audio (starting with the one playback uses, from [settings]); [downloaded] chapters of the
  * story are stored already and are not loaded again. A bottom sheet that stays above the keyboard.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadChaptersSheet(
-    item: BookWithProgress,
+    start: DownloadStart,
     downloaded: Int,
     settings: SpeechSettings,
     vieneuVoices: List<VieneuVoice>,
@@ -92,7 +91,7 @@ fun DownloadChaptersSheet(
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    startLine(item),
+                    startLine(start),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -138,13 +137,12 @@ fun DownloadChaptersSheet(
 
 /** "Thanh Vân kiếm khách · bắt đầu từ Ch. 476", or the chapter's title when it names no number. */
 @Composable
-private fun startLine(item: BookWithProgress): String {
-    val progress = item.progress
-    val number = progress?.let { ChapterNumbers.of(it.chapterTitle, it.chapterUrl) }
+private fun startLine(start: DownloadStart): String {
+    val number = ChapterNumbers.of(start.chapterTitle, start.chapterUrl)
     return if (number != null) {
-        stringResource(R.string.download_from, item.book.title, number)
+        stringResource(R.string.download_from, start.bookTitle, number)
     } else {
-        stringResource(R.string.download_from_title, item.book.title, progress?.chapterTitle.orEmpty())
+        stringResource(R.string.download_from_title, start.bookTitle, start.chapterTitle)
     }
 }
 

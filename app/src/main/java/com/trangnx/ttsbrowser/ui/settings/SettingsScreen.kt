@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material.icons.outlined.ScreenLockPortrait
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -115,7 +115,7 @@ private fun SpeechSettingsContent(
             SubScreenRow(
                 stringResource(R.string.background_guide_title),
                 stringResource(R.string.background_guide_row_hint),
-                icon = Icons.Outlined.Bedtime,
+                icon = Icons.Outlined.ScreenLockPortrait,
                 onClick = onBackgroundGuide,
             )
         }
