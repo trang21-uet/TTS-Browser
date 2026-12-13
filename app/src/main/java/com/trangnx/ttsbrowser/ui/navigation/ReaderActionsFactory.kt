@@ -15,7 +15,7 @@ import com.trangnx.ttsbrowser.ui.reader.ReaderActions
 
 /**
  * The reader's requests to the rest of the app: the browser page (open, pick a region, clear it), the
- * voice screens of the Settings tab and the host-level download sheet and background guide.
+ * voice screens of the Settings tab and the host-level download sheet.
  */
 @Composable
 internal fun rememberReaderActions(
@@ -24,11 +24,9 @@ internal fun rememberReaderActions(
     extractionViewModel: ExtractionViewModel,
     onDownload: (DownloadStart) -> Unit,
     onSystemVoiceSettingsClosed: () -> Unit,
-    onBackgroundGuide: () -> Unit,
 ): ReaderActions {
     val download by rememberUpdatedState(onDownload)
     val systemVoiceClosed by rememberUpdatedState(onSystemVoiceSettingsClosed)
-    val backgroundGuide by rememberUpdatedState(onBackgroundGuide)
     return remember(navController, browserWebView, extractionViewModel) {
         // Over to the browser tab, loading [url] unless the page shows it already.
         // Switching tabs like the tab bar keeps a Library/Settings tab's saved state.
@@ -55,7 +53,6 @@ internal fun rememberReaderActions(
                 navController.navigate(route) { launchSingleTop = true }
             },
             onSystemVoiceSettingsClosed = { systemVoiceClosed() },
-            onBackgroundGuide = { backgroundGuide() },
         )
     }
 }

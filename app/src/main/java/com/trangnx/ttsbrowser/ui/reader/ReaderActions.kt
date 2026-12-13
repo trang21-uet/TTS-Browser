@@ -15,5 +15,4 @@ class ReaderActions(
     /** The voice screen of an Edge or VieNeu source; the system source opens Android's TTS settings here. */
     val onOpenVoice: (SpeechEngine) -> Unit,
     val onSystemVoiceSettingsClosed: () -> Unit,
-    val onBackgroundGuide: () -> Unit,
 )

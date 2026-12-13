@@ -18,6 +18,10 @@ object Spacing {
 /** Minimum height of a full-width tappable row (settings, voice choices). */
 val MinRowHeight = 64.dp
 
+/** A row of an options sheet ([com.trangnx.ttsbrowser.ui.common.OptionsSheet]) and its leading icon. */
+val OptionRowHeight = 60.dp
+val OptionIconSize = 22.dp
+
 /** The number box beside a slider ([com.trangnx.ttsbrowser.ui.common.SliderField]). */
 val NumberFieldWidth = 64.dp
 val NumberFieldHeight = 40.dp

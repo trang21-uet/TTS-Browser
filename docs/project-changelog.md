@@ -2,6 +2,17 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.21.1] - 2026-12-14
+
+### Changed
+
+- Menu **Tùy chọn** của màn đọc làm lại theo bản thiết kế: chỉ còn tiêu đề và các mục có icon với tên một dòng (dài quá thì cắt "…"), không còn dòng mô tả và đường kẻ; mọi mục cách đều nhau. Bỏ mục **Nghe khi tắt màn hình** (vẫn mở được trong Cài đặt).
+- Menu của từng truyện trong **Thư viện** (nút ⋮ hoặc nhấn giữ) thành bảng trượt từ dưới lên giống menu màn đọc, tiêu đề là tên truyện.
+
+### Fixed
+
+- Các bảng trượt **Tùy chọn**, **Hiển thị** của màn đọc, menu truyện trong Thư viện và **Lịch sử** của Trình duyệt mở ra đủ cao để thấy hết nội dung, thay vì dừng ở nửa màn hình. Chỉ khi nội dung dài hơn màn hình mới phải cuộn.
+
 ## [0.21.0] - 2026-12-13
 
 ### Added

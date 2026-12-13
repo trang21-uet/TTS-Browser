@@ -15,16 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.FormatListNumbered
-import androidx.compose.material.icons.outlined.HideImage
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -110,7 +102,7 @@ internal fun LoadingOrMenu(item: BookWithProgress, loading: Boolean, actions: Bo
             CircularProgressIndicator(Modifier.padding(Spacing.xs).size(InlineSpinnerSize), strokeWidth = InlineSpinnerStroke)
         }
     } else {
-        BookMenu(hasCover = item.book.coverFile != null, canDownload = item.progress != null, onCover, menuOpen, actions)
+        BookMenu(item, onCover, menuOpen, actions)
     }
 }
 
@@ -123,54 +115,16 @@ private fun PaperDisc(enabled: Boolean, modifier: Modifier = Modifier, content: 
     }
 }
 
+/** The "⋮" button; it and a long press on the story open [BookMenuSheet]. */
 @Composable
-private fun BookMenu(hasCover: Boolean, canDownload: Boolean, onCover: Boolean, menuOpen: MutableState<Boolean>, actions: BookActions) {
+private fun BookMenu(item: BookWithProgress, onCover: Boolean, menuOpen: MutableState<Boolean>, actions: BookActions) {
     var open by menuOpen
-    Box {
-        IconButton(onClick = { open = true }) {
-            PaperDisc(onCover) {
-                Icon(Icons.Outlined.MoreVert, stringResource(R.string.library_more), Modifier.padding(Spacing.xs))
-            }
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (canDownload) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.download_menu)) },
-                    leadingIcon = { Icon(Icons.Outlined.Download, null) },
-                    onClick = { open = false; actions.onDownload() },
-                )
-            }
-            actions.onDeleteDownloads?.let { onDeleteDownloads ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.download_delete)) },
-                    leadingIcon = { Icon(Icons.Outlined.DeleteSweep, null) },
-                    onClick = { open = false; onDeleteDownloads() },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.library_total_set)) },
-                leadingIcon = { Icon(Icons.Outlined.FormatListNumbered, null) },
-                onClick = { open = false; actions.onSetTotal() },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.library_cover_change)) },
-                leadingIcon = { Icon(Icons.Outlined.Image, null) },
-                onClick = { open = false; actions.onChangeCover() },
-            )
-            if (hasCover) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.library_cover_clear)) },
-                    leadingIcon = { Icon(Icons.Outlined.HideImage, null) },
-                    onClick = { open = false; actions.onClearCover() },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.action_delete)) },
-                leadingIcon = { Icon(Icons.Outlined.Delete, null) },
-                onClick = { open = false; actions.onDelete() },
-            )
+    IconButton(onClick = { open = true }) {
+        PaperDisc(onCover) {
+            Icon(Icons.Outlined.MoreVert, stringResource(R.string.library_more), Modifier.padding(Spacing.xs))
         }
     }
+    if (open) BookMenuSheet(item, actions, onDismiss = { open = false })
 }
 
 /** The cover image file, decoded off the main thread; a placeholder while loading or without a cover. */

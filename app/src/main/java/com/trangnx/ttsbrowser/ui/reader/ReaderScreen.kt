@@ -149,16 +149,12 @@ fun ReaderScreen(
         val book = savedBook
         ReaderMenuSheet(
             ReaderMenuContent(
-                subtitle = readerSubtitle(chapter, book),
-                pageUrl = chapter.url,
                 saved = book != null,
                 onSave = { showSave = true },
                 onDownload = book?.let { { actions.onDownload(DownloadStart(it.id, it.title, chapter.url, chapter.title)) } },
                 onOpenPage = { actions.onOpenPage(chapter.url) },
                 onPickOther = actions.onPickOther.takeIf { samePage != null },
-                usesPickedRegion = chapter.source == ContentSource.Selector,
                 onClearRule = actions.onClearRule.takeIf { samePage?.chapter?.source == ContentSource.Selector },
-                speech = speech,
                 onVoice = {
                     when (val engine = speech?.engine) {
                         null -> Unit
@@ -166,7 +162,6 @@ fun ReaderScreen(
                         else -> actions.onOpenVoice(engine)
                     }
                 },
-                onBackgroundGuide = actions.onBackgroundGuide,
             ),
             onDismiss = { showMenu = false },
         )

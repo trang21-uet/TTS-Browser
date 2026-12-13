@@ -95,7 +95,6 @@ fun AppNavHost() {
         navController, browserWebView, extractionViewModel,
         onDownload = { readerDownload = it },
         onSystemVoiceSettingsClosed = { container.ttsPlayer.refreshSpeechEngine() },
-        onBackgroundGuide = { showBackgroundGuide = true },
     )
     val downloadBusy = stringResource(R.string.download_busy)
     ChapterDownloadSheetHost(libraryViewModel, readerDownload, onDismiss = { readerDownload = null }) {
