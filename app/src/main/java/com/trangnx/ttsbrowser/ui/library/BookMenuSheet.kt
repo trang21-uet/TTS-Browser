@@ -23,7 +23,8 @@ internal fun BookMenuSheet(item: BookWithProgress, actions: BookActions, onDismi
     val run: (() -> Unit) -> () -> Unit = { action -> { onDismiss(); action() } }
     OptionsSheet(item.book.title, onDismiss) {
         if (item.progress != null) {
-            OptionsSheetRow(stringResource(R.string.download_title), Icons.Outlined.Download, onClick = run(actions.onDownload))
+            val label = if (actions.newChapters != null) R.string.library_download_new else R.string.download_title
+            OptionsSheetRow(stringResource(label), Icons.Outlined.Download, onClick = run(actions.onDownload))
         }
         actions.onDeleteDownloads?.let {
             OptionsSheetRow(stringResource(R.string.download_delete), Icons.Outlined.DeleteSweep, onClick = run(it))

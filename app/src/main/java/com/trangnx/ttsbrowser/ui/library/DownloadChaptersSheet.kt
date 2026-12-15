@@ -64,7 +64,7 @@ fun DownloadChaptersSheet(
     onDismiss: () -> Unit,
     onDownload: (Int, DownloadVoice?) -> Unit,
 ) {
-    var text by rememberSaveable { mutableStateOf(DEFAULT_COUNT.toString()) }
+    var text by rememberSaveable { mutableStateOf((start.suggestedCount ?: DEFAULT_COUNT).toString()) }
     var voice by remember { mutableStateOf(DownloadVoice.from(settings)) }
     val count = downloadCountOf(text)
     val max = ChapterDownloader.MAX_CHAPTERS
@@ -139,7 +139,9 @@ fun DownloadChaptersSheet(
 @Composable
 private fun startLine(start: DownloadStart): String {
     val number = ChapterNumbers.of(start.chapterTitle, start.chapterUrl)
-    return if (number != null) {
+    return if (start.chapterTitle.isEmpty() && number == null) {
+        stringResource(R.string.download_from_next, start.bookTitle)
+    } else if (number != null) {
         stringResource(R.string.download_from, start.bookTitle, number)
     } else {
         stringResource(R.string.download_from_title, start.bookTitle, start.chapterTitle)

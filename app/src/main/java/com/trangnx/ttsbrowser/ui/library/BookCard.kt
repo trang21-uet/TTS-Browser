@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
+import com.trangnx.ttsbrowser.download.NewChapters
 import com.trangnx.ttsbrowser.text.ChapterNumbers
 import com.trangnx.ttsbrowser.ui.common.MaxFontScale
 import com.trangnx.ttsbrowser.ui.theme.CoverTickSize
@@ -60,6 +61,25 @@ fun BookCard(item: BookWithProgress, cover: File?, downloaded: Int, loading: Boo
                 }
             }
             Box(Modifier.align(Alignment.TopEnd)) { LoadingOrMenu(item, loading, actions, menuOpen, onCover = true) }
+            actions.newChapters?.let { new ->
+                Surface(
+                    shape = MaterialTheme.shapes.extraSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.xs),
+                ) {
+                    MaxFontScale(FixedSpaceMaxFontScale) {
+                        Text(
+                            newChaptersBadge(new),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = Spacing.xs),
+                        )
+                    }
+                }
+            }
             progressLabel(item)?.let { label ->
                 Surface(
                     shape = MaterialTheme.shapes.extraSmall,
@@ -90,6 +110,10 @@ fun BookCard(item: BookWithProgress, cover: File?, downloaded: Int, loading: Boo
         )
     }
 }
+
+/** "+3" or "+30+": short enough for the cover's corner, next to the progress label. */
+@Composable
+private fun newChaptersBadge(new: NewChapters): String = stringResource(R.string.library_new_badge, new.count) + if (new.atLeast) "+" else ""
 
 /** "476/1200" with a known chapter count, "Ch. 476" without; null when the chapter has no number. */
 @Composable

@@ -5,13 +5,35 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
+import com.trangnx.ttsbrowser.download.ChapterDownloader
+import com.trangnx.ttsbrowser.download.NewChapters
 
-/** Where a download begins: a saved story and the chapter to start with. */
-data class DownloadStart(val bookId: Long, val bookTitle: String, val chapterUrl: String, val chapterTitle: String)
+/**
+ * Where a download begins: a saved story and the chapter to start with. [suggestedCount]: the number of
+ * chapters to offer (the new ones); null: the sheet's default.
+ */
+data class DownloadStart(
+    val bookId: Long,
+    val bookTitle: String,
+    val chapterUrl: String,
+    val chapterTitle: String,
+    val suggestedCount: Int? = null,
+)
 
-/** From the chapter being read; null when the story has no saved position yet. */
-fun BookWithProgress.downloadStart(): DownloadStart? =
-    progress?.let { DownloadStart(book.id, book.title, it.chapterUrl, it.chapterTitle) }
+/**
+ * From the first of the [new] chapters, offering all of them; without new chapters found, from the chapter
+ * being read. Null when the story has no saved position yet.
+ */
+fun BookWithProgress.downloadStart(new: NewChapters? = null): DownloadStart? {
+    val read = progress ?: return null
+    val firstUrl = new?.firstUrl
+    val firstTitle = new?.firstTitle
+    return if (new != null && firstUrl != null && firstTitle != null) {
+        DownloadStart(book.id, book.title, firstUrl, firstTitle, new.count.coerceAtMost(ChapterDownloader.MAX_CHAPTERS))
+    } else {
+        DownloadStart(book.id, book.title, read.chapterUrl, read.chapterTitle)
+    }
+}
 
 /**
  * The "Tải chương đọc offline" sheet for [start] (nothing while null), from the Library's story menu or

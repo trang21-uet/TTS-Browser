@@ -151,7 +151,10 @@ fun ReaderScreen(
             ReaderMenuContent(
                 saved = book != null,
                 onSave = { showSave = true },
-                onDownload = book?.let { { actions.onDownload(DownloadStart(it.id, it.title, chapter.url, chapter.title)) } },
+                // From the chapter after this one: the open chapter is read or downloaded already.
+                onDownload = book?.let { b ->
+                    chapter.nextUrl?.let { next -> { actions.onDownload(DownloadStart(b.id, b.title, next, chapterTitle = "")) } }
+                },
                 onOpenPage = { actions.onOpenPage(chapter.url) },
                 onPickOther = actions.onPickOther.takeIf { samePage != null },
                 onClearRule = actions.onClearRule.takeIf { samePage?.chapter?.source == ContentSource.Selector },

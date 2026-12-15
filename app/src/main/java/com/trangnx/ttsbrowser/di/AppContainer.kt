@@ -18,6 +18,7 @@ import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
 import com.trangnx.ttsbrowser.download.ChapterAudioMaker
 import com.trangnx.ttsbrowser.download.OpusAudioCompressor
 import com.trangnx.ttsbrowser.download.ChapterDownloader
+import com.trangnx.ttsbrowser.download.NewChapterScanner
 import com.trangnx.ttsbrowser.download.DownloadVoice
 import com.trangnx.ttsbrowser.extraction.ChapterLoader
 import com.trangnx.ttsbrowser.extraction.OfflineFirstChapterLoader
@@ -179,6 +180,7 @@ class AppContainer(context: Context) {
     val chapterLoader: ChapterLoader by lazy { OfflineFirstChapterLoader(offlineChapterRepository, headlessPageLoader) }
 
     val chapterDownloader: ChapterDownloader by lazy { ChapterDownloader(appScope, headlessPageLoader, offlineChapterRepository) }
+    val newChapterScanner: NewChapterScanner by lazy { NewChapterScanner(appScope, headlessPageLoader, offlineChapterRepository) }
 
     /** Makes downloaded chapters' audio with [choice]; null when the VieNeu server has no usable address. */
     suspend fun chapterAudioMaker(choice: DownloadVoice): ChapterAudioMaker? {

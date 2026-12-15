@@ -146,10 +146,16 @@
     <string name="library_cover_failed">Không đọc được ảnh đã chọn.</string>
     <string name="library_reading">Đang ở: %1$s</string>
     <string name="library_delete_title">Xóa “%1$s” khỏi thư viện?</string>
+    <string name="library_new_chapters">%1$d chương mới</string>
+    <string name="library_new_chapters_more">%1$d+ chương mới</string>
+    <string name="library_new_badge">+%1$d</string>
+    <string name="library_download_new">Tải chương mới</string>
+    <string name="library_rescan">Quét chương mới</string>
     <string name="library_downloaded">Đã tải %1$d chương</string>
     <string name="download_delete">Xóa chương đã tải</string>
     <string name="download_title">Tải chương đọc offline</string>
     <string name="download_from">%1$s · bắt đầu từ Ch. %2$d</string>
+    <string name="download_from_next">%1$s · bắt đầu từ chương sau chương đang mở</string>
     <string name="download_from_title">%1$s · bắt đầu từ %2$s</string>
     <string name="download_count">Số chương</string>
     <string name="download_count_hint">chương, từ 1 đến %1$d, đi lần lượt theo link Chương sau</string>

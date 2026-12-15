@@ -2,6 +2,17 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.22.0] - 2026-12-16
+
+### Added
+
+- **Thư viện** tự quét các truyện đã lưu khi mở app và báo chương mới: dưới tên truyện ở dạng danh sách hiện "N chương mới" (quá 30 chương thì "30+"), ở dạng lưới là nhãn "+N" ở góc bìa. Nút làm mới ở đầu màn hình để quét lại.
+- Mục **Tải chương mới** trong menu truyện: mở bảng tải với số chương mới đã điền sẵn, vẫn chọn được giọng tạo audio.
+
+### Changed
+
+- Tải chương từ Thư viện bắt đầu từ chương mới đầu tiên, từ màn đọc bắt đầu từ chương sau chương đang mở, thay vì chương đang đọc (thường đã có sẵn).
+
 ## [0.21.1] - 2026-12-14
 
 ### Changed

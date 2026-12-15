@@ -41,6 +41,8 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
     val opening by viewModel.opening.collectAsStateWithLifecycle()
     val downloadCounts by viewModel.downloadCounts.collectAsStateWithLifecycle()
     val download by viewModel.download.collectAsStateWithLifecycle()
+    val newChapters by viewModel.newChapters.collectAsStateWithLifecycle()
+    val scanning by viewModel.scanning.collectAsStateWithLifecycle()
     var downloadFor by remember { mutableStateOf<DownloadStart?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -71,9 +73,19 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
     val list = books ?: return
     val currentLayout = layout ?: return
     val downloadedOf = { item: BookWithProgress -> downloadCounts[item.book.id] ?: 0 }
+    // A result is about the chapter being read when it was scanned: hide it once reading moved on.
+    val newOf = { item: BookWithProgress ->
+        newChapters[item.book.id]?.takeIf { it.count > 0 && it.fromUrl == item.progress?.chapterUrl }
+    }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            LibraryHeader(currentLayout.takeIf { list.isNotEmpty() }, viewModel::setLayout, onOpenDownloads)
+            LibraryHeader(
+                currentLayout.takeIf { list.isNotEmpty() },
+                scanning,
+                viewModel::rescan.takeIf { list.isNotEmpty() },
+                viewModel::setLayout,
+                onOpenDownloads,
+            )
             (download as? DownloadState.Running)?.let {
                 DownloadProgressCard(it, viewModel::cancelDownload, onOpenDownloads, Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm))
             }
@@ -94,9 +106,10 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
                             },
                             onClearCover = { viewModel.clearCover(item) },
                             onDelete = { toDelete = item },
-                            onDownload = { downloadFor = item.downloadStart() },
+                            onDownload = { downloadFor = item.downloadStart(newOf(item)) },
                             onSetTotal = { totalFor = item },
                             onDeleteDownloads = { viewModel.deleteDownloads(item) }.takeIf { downloadedOf(item) > 0 },
+                            newChapters = newOf(item),
                         )
                     },
                     onOpen = viewModel::open,

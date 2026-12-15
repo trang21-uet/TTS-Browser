@@ -18,6 +18,9 @@ import com.trangnx.ttsbrowser.download.DownloadVoice
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuVoice
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 import com.trangnx.ttsbrowser.download.DownloadState
+import com.trangnx.ttsbrowser.download.NewChapterScanner
+import com.trangnx.ttsbrowser.download.NewChapters
+import com.trangnx.ttsbrowser.download.ScanTarget
 import com.trangnx.ttsbrowser.data.settings.LibraryLayout
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -52,6 +56,7 @@ class LibraryViewModel(
     private val settings: SettingsRepository,
     private val offline: OfflineChapterRepository,
     private val downloader: ChapterDownloader,
+    private val scanner: NewChapterScanner,
     private val audioMakerFor: suspend (DownloadVoice) -> ChapterAudioMaker?,
     private val listVieneuVoices: suspend () -> List<VieneuVoice>,
 ) : ViewModel() {
@@ -61,6 +66,28 @@ class LibraryViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
 
     val download: StateFlow<DownloadState> = downloader.state
+
+    /** Story id → new chapters found by the latest scan. */
+    val newChapters: StateFlow<Map<Long, NewChapters>> = scanner.results
+
+    /** A scan of the saved stories is running. */
+    val scanning: StateFlow<Boolean> = scanner.scanning
+
+    init {
+        // Once the library has stories, look for new chapters of each (once per app run; see rescan).
+        viewModelScope.launch {
+            scanner.scan(library.books.first { it.isNotEmpty() }.scanTargets(), onlyUnscanned = true)
+        }
+    }
+
+    /** Looks again for new chapters of every saved story. */
+    fun rescan() {
+        books.value?.let { scanner.scan(it.scanTargets()) }
+    }
+
+    private fun List<BookWithProgress>.scanTargets() = mapNotNull { item ->
+        item.progress?.let { ScanTarget(item.book.id, it.chapterUrl) }
+    }
 
     /** The voice settings, so the download dialog starts with the voice playback uses. Null until read. */
     val speechSettings: StateFlow<SpeechSettings?> = settings.speechSettings
@@ -233,6 +260,7 @@ class LibraryViewModel(
                     container.settingsRepository,
                     container.offlineChapterRepository,
                     container.chapterDownloader,
+                    container.newChapterScanner,
                     container::chapterAudioMaker,
                     container::vieneuVoices,
                 )
