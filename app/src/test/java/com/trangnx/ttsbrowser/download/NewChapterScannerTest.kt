@@ -24,6 +24,7 @@ class NewChapterScannerTest {
         override suspend fun find(url: String): OfflineChapterEntity? = null
         override suspend fun upsert(chapter: OfflineChapterEntity) = Unit
         override fun observeCounts(): Flow<List<OfflineChapterCount>> = emptyFlow()
+        override fun observeUrls() = kotlinx.coroutines.flow.emptyFlow<List<com.trangnx.ttsbrowser.data.db.OfflineChapterUrls>>()
         override fun observeSummaries() = emptyFlow<List<com.trangnx.ttsbrowser.data.db.OfflineChapterSummary>>()
         override suspend fun deleteForBook(bookId: Long) = Unit
     }
@@ -48,28 +49,28 @@ class NewChapterScannerTest {
     @Test
     fun countsChaptersAfterTheOneBeingRead() = runBlocking {
         val found = scanner(Site(last = 8)).scanOne(ScanTarget(1, url(5)))!!
-        assertEquals(3, found.count)
-        assertEquals(url(6), found.firstUrl)
-        assertEquals("Chương 6", found.firstTitle)
+        assertEquals(3, found.chapters.size)
+        assertEquals(url(6), found.chapters.first().link)
+        assertEquals("Chương 6", found.chapters.first().title)
         assertFalse(found.atLeast)
     }
 
     @Test
     fun readingTheNewestChapterFindsNothing() = runBlocking {
-        assertEquals(0, scanner(Site(last = 5)).scanOne(ScanTarget(1, url(5)))!!.count)
+        assertEquals(0, scanner(Site(last = 5)).scanOne(ScanTarget(1, url(5)))!!.chapters.size)
     }
 
     @Test
     fun stopsAtTheScanLimit() = runBlocking {
         val found = scanner(Site(last = 100)).scanOne(ScanTarget(1, url(1)))!!
-        assertEquals(NewChapterScanner.SCAN_LIMIT, found.count)
+        assertEquals(NewChapterScanner.SCAN_LIMIT, found.chapters.size)
         assertTrue(found.atLeast)
     }
 
     @Test
     fun aFailingChapterEndsTheCountAsAtLeast() = runBlocking {
         val found = scanner(Site(last = 9, failAt = 7)).scanOne(ScanTarget(1, url(4)))!!
-        assertEquals(2, found.count)
+        assertEquals(2, found.chapters.size)
         assertTrue(found.atLeast)
     }
 
@@ -82,9 +83,23 @@ class NewChapterScannerTest {
     fun scanFillsResultsPerStory() {
         val scanner = scanner(Site(last = 6))
         scanner.scan(listOf(ScanTarget(1, url(4)), ScanTarget(2, url(6))))
-        assertEquals(2, scanner.results.value[1]?.count)
-        assertEquals(0, scanner.results.value[2]?.count)
+        assertEquals(2, scanner.results.value[1]?.chapters?.size)
+        assertEquals(0, scanner.results.value[2]?.chapters?.size)
         assertFalse(scanner.scanning.value)
+    }
+
+    @Test
+    fun reachingTheEndReportsTheNewestChapterNumberAsTotal() = runBlocking {
+        assertEquals(listOf(1L to 8), totalsOf(Site(last = 8)))
+        assertEquals(emptyList<Pair<Long, Int>>(), totalsOf(Site(last = 100)))
+    }
+
+    private suspend fun totalsOf(site: Site): List<Pair<Long, Int>> {
+        val totals = mutableListOf<Pair<Long, Int>>()
+        NewChapterScanner(CoroutineScope(Dispatchers.Unconfined), site, OfflineChapterRepository(EmptyDao()), pauseMs = 0) { id, total ->
+            totals += id to total
+        }.scanOne(ScanTarget(1, url(5)))
+        return totals
     }
 
     private companion object {

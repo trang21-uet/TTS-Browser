@@ -32,6 +32,9 @@ class OfflineChapterRepository(
     /** Book id → number of downloaded chapters (books without any are absent). */
     val counts: Flow<Map<Long, Int>> = dao.observeCounts().map { rows -> rows.associate { it.bookId to it.count } }
 
+    /** Every URL that finds a downloaded chapter. */
+    val urls: Flow<Set<String>> = dao.observeUrls().map { rows -> rows.flatMapTo(HashSet()) { listOf(it.url, it.requestedUrl) } }
+
     /**
      * Downloaded chapters by story, with the audio made for each. The audio files are read again when the
      * chapters change and on every [refresh] emission (audio is made after a chapter is stored).

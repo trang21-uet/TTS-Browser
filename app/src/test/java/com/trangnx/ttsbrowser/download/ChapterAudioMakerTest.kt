@@ -131,6 +131,7 @@ class ChapterAudioMakerTest {
             override suspend fun find(url: String) = rows[url]
             override suspend fun upsert(chapter: OfflineChapterEntity) { rows[chapter.url] = chapter }
             override fun observeCounts() = flowOf(emptyList<com.trangnx.ttsbrowser.data.db.OfflineChapterCount>())
+            override fun observeUrls() = kotlinx.coroutines.flow.emptyFlow<List<com.trangnx.ttsbrowser.data.db.OfflineChapterUrls>>()
             override fun observeSummaries() = flowOf(emptyList<com.trangnx.ttsbrowser.data.db.OfflineChapterSummary>())
             override suspend fun deleteForBook(bookId: Long) = Unit
         }

@@ -19,8 +19,8 @@ import com.trangnx.ttsbrowser.tts.vieneu.VieneuVoice
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 import com.trangnx.ttsbrowser.download.DownloadState
 import com.trangnx.ttsbrowser.download.NewChapterScanner
-import com.trangnx.ttsbrowser.download.NewChapters
 import com.trangnx.ttsbrowser.download.ScanTarget
+import com.trangnx.ttsbrowser.download.UnseenChapters
 import com.trangnx.ttsbrowser.data.settings.LibraryLayout
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
@@ -35,6 +35,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -67,8 +69,19 @@ class LibraryViewModel(
 
     val download: StateFlow<DownloadState> = downloader.state
 
-    /** Story id → new chapters found by the latest scan. */
-    val newChapters: StateFlow<Map<Long, NewChapters>> = scanner.results
+    /**
+     * Story id → chapters found by the latest scan and not read or downloaded since. A story is absent when
+     * it was not scanned, or its reading moved outside what the scan covered.
+     */
+    val unseenChapters: StateFlow<Map<Long, UnseenChapters>> =
+        combine(library.books, scanner.results, offline.urls) { books, results, downloaded ->
+            buildMap {
+                for (item in books) {
+                    val readingUrl = item.progress?.chapterUrl ?: continue
+                    results[item.book.id]?.unseen(readingUrl, downloaded)?.let { put(item.book.id, it) }
+                }
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
 
     /** A scan of the saved stories is running. */
     val scanning: StateFlow<Boolean> = scanner.scanning
@@ -77,6 +90,15 @@ class LibraryViewModel(
         // Once the library has stories, look for new chapters of each (once per app run; see rescan).
         viewModelScope.launch {
             scanner.scan(library.books.first { it.isNotEmpty() }.scanTargets(), onlyUnscanned = true)
+        }
+        // A scan that stopped early goes on from the chapters just downloaded.
+        viewModelScope.launch {
+            downloader.run.filter { it?.result != null }.collect { run ->
+                val bookId = run?.bookId ?: return@collect
+                if (scanner.results.value[bookId]?.atLeast == true) {
+                    scanner.scan(library.books.first().scanTargets().filter { it.bookId == bookId })
+                }
+            }
         }
     }
 
@@ -206,17 +228,6 @@ class LibraryViewModel(
                 library.clearCover(item.book.id)
             } catch (_: SQLException) {
                 // Storage failure: the cover stays.
-            }
-        }
-    }
-
-    /** The user's chapter count for [item]; null goes back to the one found on the story's pages. */
-    fun setTotalChapters(item: BookWithProgress, total: Int?) {
-        viewModelScope.launch {
-            try {
-                library.setUserTotalChapters(item.book.id, total)
-            } catch (_: SQLException) {
-                // Storage failure: the old count stays.
             }
         }
     }

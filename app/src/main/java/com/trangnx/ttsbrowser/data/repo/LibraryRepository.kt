@@ -51,8 +51,8 @@ class LibraryRepository(
         chapter.totalChapters?.let { dao.raiseDetectedTotal(bookId, it) }
     }
 
-    /** The user's chapter count for the story; null goes back to the detected one. */
-    suspend fun setUserTotalChapters(bookId: Long, total: Int?) = dao.setUserTotal(bookId, total?.takeIf { it > 0 })
+    /** Stores a chapter count found on the web; a smaller one than already known is ignored. */
+    suspend fun raiseTotalChapters(bookId: Long, total: Int) = dao.raiseDetectedTotal(bookId, total)
 
     /** Uses the image at [uri] as the cover; `false` if it cannot be read as an image (the old cover stays). */
     suspend fun setCoverFromUri(bookId: Long, uri: Uri): Boolean {

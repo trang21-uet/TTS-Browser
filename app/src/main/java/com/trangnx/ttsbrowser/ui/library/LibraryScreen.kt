@@ -41,14 +41,13 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
     val opening by viewModel.opening.collectAsStateWithLifecycle()
     val downloadCounts by viewModel.downloadCounts.collectAsStateWithLifecycle()
     val download by viewModel.download.collectAsStateWithLifecycle()
-    val newChapters by viewModel.newChapters.collectAsStateWithLifecycle()
+    val unseenChapters by viewModel.unseenChapters.collectAsStateWithLifecycle()
     val scanning by viewModel.scanning.collectAsStateWithLifecycle()
     var downloadFor by remember { mutableStateOf<DownloadStart?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var toDelete by remember { mutableStateOf<BookWithProgress?>(null) }
     var coverFor by remember { mutableStateOf<BookWithProgress?>(null) }
-    var totalFor by remember { mutableStateOf<BookWithProgress?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val item = coverFor
@@ -73,10 +72,6 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
     val list = books ?: return
     val currentLayout = layout ?: return
     val downloadedOf = { item: BookWithProgress -> downloadCounts[item.book.id] ?: 0 }
-    // A result is about the chapter being read when it was scanned: hide it once reading moved on.
-    val newOf = { item: BookWithProgress ->
-        newChapters[item.book.id]?.takeIf { it.count > 0 && it.fromUrl == item.progress?.chapterUrl }
-    }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             LibraryHeader(
@@ -106,10 +101,9 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
                             },
                             onClearCover = { viewModel.clearCover(item) },
                             onDelete = { toDelete = item },
-                            onDownload = { downloadFor = item.downloadStart(newOf(item)) },
-                            onSetTotal = { totalFor = item },
+                            onDownload = { downloadFor = item.downloadStart(unseenChapters[item.book.id]) },
                             onDeleteDownloads = { viewModel.deleteDownloads(item) }.takeIf { downloadedOf(item) > 0 },
-                            newChapters = newOf(item),
+                            unseen = unseenChapters[item.book.id],
                         )
                     },
                     onOpen = viewModel::open,
@@ -135,17 +129,6 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
 
     ChapterDownloadSheetHost(viewModel, downloadFor, onDismiss = { downloadFor = null }) {
         scope.launch { snackbar.showSnackbar(resources.getString(R.string.download_busy)) }
-    }
-
-    totalFor?.let { item ->
-        TotalChaptersDialog(
-            item = item,
-            onSave = { total ->
-                viewModel.setTotalChapters(item, total)
-                totalFor = null
-            },
-            onDismiss = { totalFor = null },
-        )
     }
 
     toDelete?.let { item ->

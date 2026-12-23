@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.download.ChapterDownloader
-import com.trangnx.ttsbrowser.download.NewChapters
+import com.trangnx.ttsbrowser.download.UnseenChapters
 
 /**
  * Where a download begins: a saved story and the chapter to start with. [suggestedCount]: the number of
@@ -21,15 +21,14 @@ data class DownloadStart(
 )
 
 /**
- * From the first of the [new] chapters, offering all of them; without new chapters found, from the chapter
+ * From the first of the [unseen] chapters, offering all of them; without new chapters found, from the chapter
  * being read. Null when the story has no saved position yet.
  */
-fun BookWithProgress.downloadStart(new: NewChapters? = null): DownloadStart? {
+fun BookWithProgress.downloadStart(unseen: UnseenChapters? = null): DownloadStart? {
     val read = progress ?: return null
-    val firstUrl = new?.firstUrl
-    val firstTitle = new?.firstTitle
-    return if (new != null && firstUrl != null && firstTitle != null) {
-        DownloadStart(book.id, book.title, firstUrl, firstTitle, new.count.coerceAtMost(ChapterDownloader.MAX_CHAPTERS))
+    val first = unseen?.first
+    return if (first != null) {
+        DownloadStart(book.id, book.title, first.link, first.title, unseen.span.coerceAtMost(ChapterDownloader.MAX_CHAPTERS))
     } else {
         DownloadStart(book.id, book.title, read.chapterUrl, read.chapterTitle)
     }

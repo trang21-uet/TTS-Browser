@@ -4,7 +4,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.FormatListNumbered
 import androidx.compose.material.icons.outlined.HideImage
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.runtime.Composable
@@ -23,13 +22,12 @@ internal fun BookMenuSheet(item: BookWithProgress, actions: BookActions, onDismi
     val run: (() -> Unit) -> () -> Unit = { action -> { onDismiss(); action() } }
     OptionsSheet(item.book.title, onDismiss) {
         if (item.progress != null) {
-            val label = if (actions.newChapters != null) R.string.library_download_new else R.string.download_title
+            val label = if (actions.hasNew) R.string.library_download_new else R.string.download_title
             OptionsSheetRow(stringResource(label), Icons.Outlined.Download, onClick = run(actions.onDownload))
         }
         actions.onDeleteDownloads?.let {
             OptionsSheetRow(stringResource(R.string.download_delete), Icons.Outlined.DeleteSweep, onClick = run(it))
         }
-        OptionsSheetRow(stringResource(R.string.library_total_set), Icons.Outlined.FormatListNumbered, onClick = run(actions.onSetTotal))
         OptionsSheetRow(stringResource(R.string.library_cover_change), Icons.Outlined.Image, onClick = run(actions.onChangeCover))
         if (item.book.coverFile != null) {
             OptionsSheetRow(stringResource(R.string.library_cover_clear), Icons.Outlined.HideImage, onClick = run(actions.onClearCover))

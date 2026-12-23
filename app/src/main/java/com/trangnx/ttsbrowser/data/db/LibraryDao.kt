@@ -45,9 +45,6 @@ abstract class LibraryDao {
     )
     abstract suspend fun raiseDetectedTotal(bookId: Long, total: Int)
 
-    @Query("UPDATE book SET userTotalChapters = :total WHERE id = :bookId")
-    abstract suspend fun setUserTotal(bookId: Long, total: Int?)
-
     @Query("DELETE FROM book WHERE id = :bookId")
     abstract suspend fun delete(bookId: Long)
 

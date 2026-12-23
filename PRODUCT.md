@@ -39,7 +39,7 @@ Phiên bản app tại thời điểm viết: 0.15.1 (2026-12-11).
 | **Chương** | Nội dung đã trích từ một trang: tiêu đề, danh sách đoạn văn, URL, link **chương trước** / **chương sau** (nếu tìm thấy), nguồn trích (tự động hay vùng đã chọn). |
 | **Câu** | Đơn vị đọc và tô sáng. Chương được tách thành câu; tiêu đề chương là câu đầu tiên và cũng được đọc. Vị trí hiển thị dạng "Câu 12/340". |
 | **Vùng đã chọn (site rule)** | Khối nội dung người dùng chạm chọn tay trên một trang; app nhớ theo **tên miền** và tự dùng cho mọi chương sau của trang đó. |
-| **Truyện (book)** | Một truyện đã lưu vào Thư viện; định danh theo (tên miền, tên truyện). Có ảnh bìa, tổng số chương (tự tìm hoặc người dùng nhập). |
+| **Truyện (book)** | Một truyện đã lưu vào Thư viện; định danh theo (tên miền, tên truyện). Có ảnh bìa, tổng số chương (tự lấy từ web). |
 | **Tiến độ** | Với mỗi truyện: chương đang đọc (URL + tiêu đề) và câu đang dừng. Lưu tự động khi chuyển câu, tạm dừng, dừng, đóng app. |
 | **Chương đã tải (offline)** | Chữ của chương lưu trong máy, mở không cần mạng. Có thể kèm **audio tạo sẵn** cho từng câu. |
 | **Nguồn giọng (engine)** | TTS hệ thống, Microsoft Edge TTS, hoặc VieNeu (máy chủ riêng). Tốc độ và cao độ lưu riêng cho từng nguồn. |
@@ -165,14 +165,14 @@ Mục đích: quay lại truyện đang nghe dở.
 - Khi đang tải chương: thanh tiến độ "Đang tải *truyện*: 12/50 chương" hoặc "Đang tải và tạo audio *truyện*: …", nút **Dừng**; chạm thanh để mở màn Tải xuống.
 
 **Mỗi truyện**
-- Lưới (3 cột): bìa tỉ lệ 3:4; nhãn tiến độ góc dưới trái `476/1200` (biết tổng) hoặc `Ch. 476`; dấu tick góc trên trái nếu có chương đã tải; nút menu góc trên phải; tên truyện 2 dòng bên dưới.
+- Lưới (3 cột): bìa tỉ lệ 3:4; nhãn tiến độ góc dưới trái `476/1200` (biết tổng) hoặc `Ch. 476`; góc trên trái là badge số chương mới, hoặc dấu tick khi đã đọc/tải tới chương mới nhất; nút menu góc trên phải; tên truyện 2 dòng bên dưới.
 - Danh sách: bìa nhỏ, tên, "Đang ở: *tên chương*" (hoặc tên miền), "Đã tải N chương".
 - Chạm → mở tiếp (đang mở thì có chỉ báo trên thẻ đó). Lỗi mở hiện snackbar.
 - Truyện chưa có bìa: cần ô bìa thay thế đẹp (chữ cái/tên truyện).
 
-**Menu truyện**: Tải chương để đọc offline · Xóa chương đã tải (khi có) · Đặt tổng số chương · Chọn ảnh bìa từ máy · Xóa ảnh bìa (khi có) · Xóa.
+**Menu truyện**: Tải chương để đọc offline · Xóa chương đã tải (khi có) · Chọn ảnh bìa từ máy · Xóa ảnh bìa (khi có) · Xóa.
 - **Xóa** hỏi lại: "Xóa khỏi thư viện?" + "Chỉ xóa truyện và vị trí đã lưu trong app, không ảnh hưởng trang web." Xóa truyện xóa luôn chương và audio đã tải.
-- **Tổng số chương**: ô số; để trống để dùng số app tự tìm; lỗi "Nhập một số lớn hơn 0, ví dụ 1200." App tự tìm tổng từ ô chọn/danh sách chương trên trang (chỉ tăng).
+- **Tổng số chương**: không nhập tay. App lấy từ ô chọn/danh sách chương trên trang, hoặc từ số của chương mới nhất khi quét chương mới (chỉ tăng).
 
 **Trống**: "Thư viện trống. Mở một chương truyện, bấm Đọc rồi chọn Lưu truyện ở menu."
 
@@ -258,7 +258,7 @@ Hiện ở lần mở đầu và từ Cài đặt. Nội dung:
 - **Tiếp tục đúng câu**: vị trí lưu cả số câu và vị trí ký tự để khôi phục được khi cách tách câu thay đổi.
 - **Edge và VieNeu cần mạng**; tiền tải vài câu tới trước để không có khoảng lặng. Mất kết nối → tự chuyển giọng hệ thống từ câu hiện tại.
 - **Vùng đã chọn** gắn với tên miền, áp dụng cho mọi trang của miền đó cho tới khi bỏ.
-- **Tổng số chương** = số người dùng nhập, nếu không có thì số app tự tìm.
+- **Tổng số chương** = số app tự lấy từ web.
 
 ## 7. Trạng thái cần thiết kế cho mỗi màn
 

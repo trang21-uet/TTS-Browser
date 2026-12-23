@@ -5,11 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,10 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
-import com.trangnx.ttsbrowser.download.NewChapters
 import com.trangnx.ttsbrowser.text.ChapterNumbers
 import com.trangnx.ttsbrowser.ui.common.MaxFontScale
-import com.trangnx.ttsbrowser.ui.theme.CoverTickSize
 import com.trangnx.ttsbrowser.ui.theme.FixedSpaceMaxFontScale
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 import java.io.File
@@ -37,7 +30,7 @@ internal const val COVER_BADGE_ALPHA = 0.9f
 
 /**
  * One story as a cell of the three-column grid: the cover carries the reading progress ("476/1200")
- * at the bottom, a green tick when chapters are downloaded and the menu at the top; the title below.
+ * at the bottom, [CoverStatus] (new chapters or a tick) and the menu at the top; the title below.
  * A long press opens the same menu.
  */
 @Composable
@@ -46,40 +39,8 @@ fun BookCard(item: BookWithProgress, cover: File?, downloaded: Int, loading: Boo
     Column(Modifier.bookClickable(loading, menuOpen, onClick).padding(bottom = Spacing.sm)) {
         Box {
             CoverImage(cover, Modifier.fillMaxWidth().aspectRatio(COVER_RATIO).clip(MaterialTheme.shapes.small))
-            if (downloaded > 0) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.align(Alignment.TopStart).padding(Spacing.xs),
-                ) {
-                    Icon(
-                        Icons.Filled.CheckCircle,
-                        contentDescription = stringResource(R.string.library_has_downloads),
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(CoverTickSize),
-                    )
-                }
-            }
+            CoverStatus(actions.unseen, downloaded, Modifier.align(Alignment.TopStart).padding(Spacing.xs))
             Box(Modifier.align(Alignment.TopEnd)) { LoadingOrMenu(item, loading, actions, menuOpen, onCover = true) }
-            actions.newChapters?.let { new ->
-                Surface(
-                    shape = MaterialTheme.shapes.extraSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(Spacing.xs),
-                ) {
-                    MaxFontScale(FixedSpaceMaxFontScale) {
-                        Text(
-                            newChaptersBadge(new),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = Spacing.xs),
-                        )
-                    }
-                }
-            }
             progressLabel(item)?.let { label ->
                 Surface(
                     shape = MaterialTheme.shapes.extraSmall,
@@ -110,10 +71,6 @@ fun BookCard(item: BookWithProgress, cover: File?, downloaded: Int, loading: Boo
         )
     }
 }
-
-/** "+3" or "+30+": short enough for the cover's corner, next to the progress label. */
-@Composable
-private fun newChaptersBadge(new: NewChapters): String = stringResource(R.string.library_new_badge, new.count) + if (new.atLeast) "+" else ""
 
 /** "476/1200" with a known chapter count, "Ch. 476" without; null when the chapter has no number. */
 @Composable

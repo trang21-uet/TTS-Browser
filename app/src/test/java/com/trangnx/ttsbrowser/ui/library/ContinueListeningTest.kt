@@ -39,8 +39,8 @@ class ContinueListeningTest {
     }
 
     @Test
-    fun userTotalWinsAndTotalBelowNumberIsDropped() {
-        assertEquals(1500, continueListeningOf(listOf(book(1, progress(1, "Chương 476"), detected = 1200, user = 1500)))!!.totalChapters)
+    fun typedTotalIsIgnoredAndTotalBelowNumberIsDropped() {
+        assertEquals(1200, continueListeningOf(listOf(book(1, progress(1, "Chương 476"), detected = 1200, user = 1500)))!!.totalChapters)
         assertNull(continueListeningOf(listOf(book(1, progress(1, "Chương 476"), detected = 100)))!!.totalChapters)
     }
 

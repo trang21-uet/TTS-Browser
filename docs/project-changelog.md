@@ -2,6 +2,14 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.22.1] - 2026-12-23
+
+### Changed
+
+- **Thư viện** dạng lưới: truyện có chương mới hiện badge số chương mới ở góc trên trái bìa, thay cho dấu tick; bỏ nhãn "+N" ở góc dưới. Đọc tới hoặc tải xong chương mới nhất thì badge mất và dấu tick hiện lại; đọc hay tải một phần thì số trên badge giảm theo.
+- Truyện có hơn 30 chương mới được quét tiếp sau khi tải xong, thay vì dừng ở 30 chương đầu.
+- Tổng số chương lấy hoàn toàn từ web: khi quét chương mới, app cập nhật tổng theo danh sách chương trên trang hoặc số của chương mới nhất. Bỏ mục **Đặt tổng số chương** trong menu truyện; số đã nhập tay trước đây không còn được dùng.
+
 ## [0.22.0] - 2026-12-16
 
 ### Added

@@ -134,12 +134,7 @@
     <string name="library_progress_of">%1$d/%2$d</string>
     <string name="library_progress_chapter">Ch. %1$d</string>
     <string name="library_has_downloads">Có chương đã tải</string>
-    <string name="library_total_set">Đặt tổng số chương</string>
-    <string name="library_total_title">Tổng số chương</string>
-    <string name="library_total_label">Số chương</string>
-    <string name="library_total_detected">App tự tìm được %1$d chương từ mục lục của trang. Để trống để dùng số này.</string>
-    <string name="library_total_not_detected">App chưa tìm được số chương trên trang truyện. Để trống nếu chưa biết.</string>
-    <string name="library_total_invalid">Nhập một số lớn hơn 0, ví dụ 1200.</string>
+    <string name="library_up_to_date">Đã đọc hoặc tải tới chương mới nhất</string>
     <string name="action_save">Lưu</string>
     <string name="library_cover_change">Chọn ảnh bìa từ máy</string>
     <string name="library_cover_clear">Xóa ảnh bìa</string>
@@ -148,7 +143,6 @@
     <string name="library_delete_title">Xóa “%1$s” khỏi thư viện?</string>
     <string name="library_new_chapters">%1$d chương mới</string>
     <string name="library_new_chapters_more">%1$d+ chương mới</string>
-    <string name="library_new_badge">+%1$d</string>
     <string name="library_download_new">Tải chương mới</string>
     <string name="library_rescan">Quét chương mới</string>
     <string name="library_downloaded">Đã tải %1$d chương</string>

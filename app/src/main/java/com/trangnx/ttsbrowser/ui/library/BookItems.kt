@@ -40,7 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
-import com.trangnx.ttsbrowser.download.NewChapters
+import com.trangnx.ttsbrowser.download.UnseenChapters
 import com.trangnx.ttsbrowser.ui.theme.InlineSpinnerSize
 import com.trangnx.ttsbrowser.ui.theme.InlineSpinnerStroke
 import com.trangnx.ttsbrowser.ui.theme.ListCoverWidth
@@ -55,12 +55,13 @@ class BookActions(
     val onClearCover: () -> Unit,
     val onDelete: () -> Unit,
     val onDownload: () -> Unit,
-    val onSetTotal: () -> Unit,
     /** Null: the story has no downloaded chapters. */
     val onDeleteDownloads: (() -> Unit)?,
-    /** Chapters published after the one being read; null: none found (or not scanned yet). */
-    val newChapters: NewChapters? = null,
-)
+    /** Chapters published and not read or downloaded yet; null: not known (not scanned, or the scan failed). */
+    val unseen: UnseenChapters? = null,
+) {
+    val hasNew: Boolean get() = unseen != null && unseen.count > 0
+}
 
 /** One story as a row: small cover, title, chapter being read. A long press opens its menu. */
 @Composable
@@ -69,7 +70,10 @@ fun BookRow(item: BookWithProgress, cover: File?, downloaded: Int, loading: Bool
     ListItem(
         leadingContent = { CoverImage(cover, Modifier.width(ListCoverWidth).aspectRatio(COVER_RATIO).clip(MaterialTheme.shapes.extraSmall)) },
         headlineContent = { Text(item.book.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        supportingContent = { Text(readingText(item, downloaded, actions.newChapters), maxLines = readingLines(downloaded, actions.newChapters), overflow = TextOverflow.Ellipsis) },
+        supportingContent = {
+            val new = actions.unseen.takeIf { actions.hasNew }
+            Text(readingText(item, downloaded, new), maxLines = readingLines(downloaded, new), overflow = TextOverflow.Ellipsis)
+        },
         trailingContent = { LoadingOrMenu(item, loading, actions, menuOpen) },
         modifier = Modifier.bookClickable(loading, menuOpen, onClick),
     )
@@ -86,7 +90,7 @@ internal fun Modifier.bookClickable(loading: Boolean, menuOpen: MutableState<Boo
     )
 
 @Composable
-private fun readingText(item: BookWithProgress, downloaded: Int, new: NewChapters?): String {
+private fun readingText(item: BookWithProgress, downloaded: Int, new: UnseenChapters?): String {
     val reading = item.progress?.let { stringResource(R.string.library_reading, it.chapterTitle) } ?: item.book.host
     val newLine = new?.let { newChaptersText(it) }
     return listOfNotNull(
@@ -98,11 +102,11 @@ private fun readingText(item: BookWithProgress, downloaded: Int, new: NewChapter
 
 /** "3 chương mới", or "30+ chương mới" when the scan stopped early. */
 @Composable
-internal fun newChaptersText(new: NewChapters): String =
+internal fun newChaptersText(new: UnseenChapters): String =
     stringResource(if (new.atLeast) R.string.library_new_chapters_more else R.string.library_new_chapters, new.count)
 
 /** Room for a two-line chapter title plus the new and downloaded lines. */
-private fun readingLines(downloaded: Int, new: NewChapters?) = 2 + (if (downloaded > 0) 1 else 0) + (if (new != null) 1 else 0)
+private fun readingLines(downloaded: Int, new: UnseenChapters?) = 2 + (if (downloaded > 0) 1 else 0) + (if (new != null) 1 else 0)
 
 /**
  * The story's menu button, or a spinner while it opens. [onCover]: drawn over the cover image, so it sits

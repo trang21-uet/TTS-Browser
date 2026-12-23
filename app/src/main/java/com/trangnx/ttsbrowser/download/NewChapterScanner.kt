@@ -5,6 +5,7 @@ import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
 import com.trangnx.ttsbrowser.extraction.Chapter
 import com.trangnx.ttsbrowser.extraction.ChapterLoader
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
+import com.trangnx.ttsbrowser.text.ChapterNumbers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -19,28 +20,17 @@ import kotlinx.coroutines.launch
 data class ScanTarget(val bookId: Long, val chapterUrl: String)
 
 /**
- * The chapters published after [fromUrl] (the chapter being read when the story was scanned): [count] of
- * them, the first being [firstUrl] / [firstTitle]. [atLeast]: the scan stopped early, so there may be more.
- */
-data class NewChapters(
-    val fromUrl: String,
-    val count: Int,
-    val firstUrl: String?,
-    val firstTitle: String?,
-    val atLeast: Boolean = false,
-)
-
-/**
  * Looks for new chapters of saved stories: from the chapter being read, follows the `nextUrl` links to the
  * newest chapter published (chapters downloaded before are read from the store, others from the site, one
- * page at a time with a short pause). Nothing is stored. One scan at a time; a story whose page cannot be
- * loaded has no result.
+ * page at a time with a short pause). The story's chapter count learned on the way goes to [onTotalFound].
+ * One scan at a time; a story whose page cannot be loaded has no result.
  */
 class NewChapterScanner(
     private val scope: CoroutineScope,
     private val online: ChapterLoader,
     private val store: OfflineChapterRepository,
     private val pauseMs: Long = ChapterDownloader.PAUSE_BETWEEN_PAGES_MS,
+    private val onTotalFound: suspend (bookId: Long, total: Int) -> Unit = { _, _ -> },
 ) {
     private val _results = MutableStateFlow<Map<Long, NewChapters>>(emptyMap())
 
@@ -71,50 +61,62 @@ class NewChapterScanner(
     }
 
     internal suspend fun scanOne(target: ScanTarget): NewChapters? {
-        val current = chapterAt(target.chapterUrl, pause = false) ?: return null
+        val current = chapterAt(target.chapterUrl, pause = false)?.chapter ?: return null
         val seen = hashSetOf(target.chapterUrl)
-        var url = current.nextUrl
-        var count = 0
-        var firstLink: String? = null
-        var firstTitle: String? = null
+        val found = mutableListOf<NewChapter>()
+        var last = current
+        var total = current.totalChapters ?: 0
+        var notStored = 0
         var atLeast = false
+        var url = current.nextUrl
         while (url != null && seen.add(url)) {
-            if (count >= SCAN_LIMIT) {
+            // At the limit, or the page failed: more may follow.
+            val next = if (notStored < SCAN_LIMIT) chapterAt(url, pause = true) else null
+            if (next == null) {
                 atLeast = true
                 break
             }
-            val chapter = chapterAt(url, pause = true)
-            if (chapter == null) {
-                atLeast = true // the page failed: more may follow
-                break
-            }
-            if (firstLink == null) {
-                firstLink = url
-                firstTitle = chapter.title
-            }
-            count++
-            url = chapter.nextUrl
+            last = next.chapter
+            found += NewChapter(link = url, url = last.url, title = last.title)
+            if (!next.stored) notStored++
+            total = maxOf(total, last.totalChapters ?: 0)
+            url = last.nextUrl
         }
-        return NewChapters(target.chapterUrl, count, firstLink, firstTitle, atLeast)
+        // The newest chapter's own number counts too, for sites that do not list their chapters.
+        if (!atLeast) total = maxOf(total, ChapterNumbers.of(last.title, last.url) ?: 0)
+        if (total > 0) saveTotal(target.bookId, total)
+        return NewChapters(target.chapterUrl, found, atLeast)
     }
 
+    private suspend fun saveTotal(bookId: Long, total: Int) {
+        try {
+            onTotalFound(bookId, total)
+        } catch (_: SQLException) {
+            // Storage failure: the old count stays.
+        }
+    }
+
+    /** A chapter on the way; [stored]: it is downloaded. */
+    private class Step(val chapter: Chapter, val stored: Boolean)
+
     /** The chapter at [url]: the stored one when it links onwards, else loaded from the site. Null if it fails. */
-    private suspend fun chapterAt(url: String, pause: Boolean): Chapter? {
+    private suspend fun chapterAt(url: String, pause: Boolean): Step? {
         val stored = try {
             store.find(url)
         } catch (_: SQLException) {
             null
         }
-        if (stored?.nextUrl != null) return stored
+        val storedStep = stored?.let { Step(it, stored = true) }
+        if (stored?.nextUrl != null) return storedStep
         if (pause) delay(pauseMs)
         val result = try {
             online.load(url)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            return stored
+            return storedStep
         }
-        val fresh = (result as? ExtractionResult.Success)?.chapter ?: return stored
+        val fresh = (result as? ExtractionResult.Success)?.chapter ?: return storedStep
         // A stored newest chapter may have gained a next link: keep the newer copy.
         if (stored != null && fresh.nextUrl != null) {
             try {
@@ -123,11 +125,11 @@ class NewChapterScanner(
                 // The stored copy stays.
             }
         }
-        return fresh
+        return Step(fresh, stored = stored != null)
     }
 
     companion object {
-        /** Chapters followed per story; a story further ahead shows "N+". */
+        /** Chapters not downloaded yet followed per story; a story further ahead shows "N+". */
         const val SCAN_LIMIT = 30
     }
 }

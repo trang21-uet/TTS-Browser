@@ -180,7 +180,9 @@ class AppContainer(context: Context) {
     val chapterLoader: ChapterLoader by lazy { OfflineFirstChapterLoader(offlineChapterRepository, headlessPageLoader) }
 
     val chapterDownloader: ChapterDownloader by lazy { ChapterDownloader(appScope, headlessPageLoader, offlineChapterRepository) }
-    val newChapterScanner: NewChapterScanner by lazy { NewChapterScanner(appScope, headlessPageLoader, offlineChapterRepository) }
+    val newChapterScanner: NewChapterScanner by lazy { 
+        NewChapterScanner(appScope, headlessPageLoader, offlineChapterRepository, onTotalFound = libraryRepository::raiseTotalChapters)
+    }
 
     /** Makes downloaded chapters' audio with [choice]; null when the VieNeu server has no usable address. */
     suspend fun chapterAudioMaker(choice: DownloadVoice): ChapterAudioMaker? {
