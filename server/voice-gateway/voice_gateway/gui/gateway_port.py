@@ -6,9 +6,12 @@ import re
 import socket
 import tkinter as tk
 from collections.abc import Callable
-from tkinter import ttk
 
 import httpx
+
+from . import scaling, theme
+from .rounded_button import RoundedButton
+from .rounded_entry import RoundedEntry
 
 MIN_PORT, MAX_PORT = 1024, 65535
 # The local address in "cloudflared tunnel [run] --url http://127.0.0.1:8100 ...".
@@ -57,20 +60,23 @@ def retarget_tunnel(command: str, port: int) -> str:
 
 
 class GatewayPortField:
-    """"Cổng [8100] [Kiểm tra cổng] result", placed in one grid cell of the controls box."""
+    """"Cổng [8100] [Kiểm tra cổng] result", placed in the gateway card."""
 
-    def __init__(self, parent: ttk.Frame, host: str, port: int, on_port: Callable[[int], None]):
+    def __init__(self, parent: tk.Misc, host: str, port: int, on_port: Callable[[int], None]):
         self.host = host
         self.port = port
         self.on_port = on_port
-        self.frame = ttk.Frame(parent)
-        ttk.Label(self.frame, text="Cổng").pack(side="left")
+        self.frame = tk.Frame(parent, bg=theme.SURFACE)
+        tk.Label(self.frame, text="Cổng", bg=theme.SURFACE, fg=theme.MUTED, font=theme.font(12)).grid(
+            row=0, column=0, sticky="w")
         self.text = tk.StringVar(value=str(port))
-        self.entry = ttk.Entry(self.frame, textvariable=self.text, width=7)
-        self.entry.pack(side="left", padx=4)
-        ttk.Button(self.frame, text="Kiểm tra cổng", command=self.check).pack(side="left")
-        self.result = ttk.Label(self.frame)
-        self.result.pack(side="left", padx=8)
+        self.entry = RoundedEntry(self.frame, self.text, width=7, background=theme.SURFACE, field=theme.BG, mono=True)
+        scaling.grid(self.entry, row=0, column=1, padx=8)
+        RoundedButton(self.frame, "Kiểm tra cổng", self.check, "ghost", theme.SURFACE, padx=12).grid(row=0, column=2)
+        self.result = tk.Label(self.frame, bg=theme.SURFACE, fg=theme.MUTED, font=theme.font(12), anchor="w",
+                               justify="left")
+        scaling.configure(self.result, wraplength=240)
+        self.result.grid(row=1, column=0, columnspan=3, sticky="w")
 
     @property
     def address(self) -> str:
@@ -80,7 +86,7 @@ class GatewayPortField:
         """Takes the typed port; shows an error and returns None when it is not valid."""
         port = parse_port(self.text.get())
         if port is None:
-            self.result.config(text=f"cổng phải là số từ {MIN_PORT} đến {MAX_PORT}", foreground="#b00")
+            self.result.config(text=f"cổng phải là số từ {MIN_PORT} đến {MAX_PORT}", foreground=theme.ERROR)
             return None
         if port != self.port:
             self.port = port
@@ -95,14 +101,14 @@ class GatewayPortField:
         if port_free(self.host, port):
             self.result.config(text="")
             return port
-        self.result.config(text=f"{port_report(self.host, port)}, hãy chọn cổng khác", foreground="#b00")
+        self.result.config(text=f"{port_report(self.host, port)}, hãy chọn cổng khác", foreground=theme.ERROR)
         return None
 
     def check(self) -> None:
         port = self.apply()
         if port is not None:
             report = port_report(self.host, port)
-            self.result.config(text=report, foreground="#070" if report.endswith("rảnh") else "#b00")
+            self.result.config(text=report, foreground=theme.ACCENT if report.endswith("rảnh") else theme.ERROR)
 
     def set_editable(self, editable: bool) -> None:
-        self.entry.config(state="normal" if editable else "disabled")
+        self.entry.set_state("normal" if editable else "disabled")

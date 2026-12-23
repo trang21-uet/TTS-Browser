@@ -8,10 +8,12 @@ import re
 import tkinter as tk
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 from urllib.parse import urlsplit
 
+from . import scaling, theme
 from .process_runner import ManagedProcess
+from .rounded_entry import RoundedEntry
 
 # Access-log lines of the window's own 5-second polls (status and voice list) that succeeded.
 _POLL_LINE = re.compile(r'"GET /(health|v1/voices) HTTP/[\d.]+" 200\b')
@@ -50,9 +52,9 @@ def vieneu_launch(vieneu_dir: str, backbone: str, vieneu_url: str,
 
 
 class VieneuControls:
-    """Start/stop button plus the two folder fields; remembered in gui-settings.json."""
+    """The two folder fields of the VieNeu card and the process behind its button; remembered in gui-settings.json."""
 
-    def __init__(self, box: ttk.Frame, row: int, lines: "queue.Queue[str]", saved: dict,
+    def __init__(self, box: tk.Misc, lines: "queue.Queue[str]", saved: dict,
                  save: Callable[[dict], None], vieneu_url: str):
         self.box = box
         self.lines = lines
@@ -62,12 +64,12 @@ class VieneuControls:
         self.folder = tk.StringVar(value=saved.get("vieneu_dir", ""))
         self.backbone = tk.StringVar(value=saved.get("vieneu_backbone", ""))
 
-        self.button = ttk.Button(box, width=8, command=self.toggle)
-        self.button.grid(row=row, column=1, padx=6, pady=2)
-        for offset, (label, var) in enumerate(
-                (("Thư mục VieNeu", self.folder), ("Model fine-tune", self.backbone)), start=1):
-            ttk.Label(box, text=label).grid(row=row + offset, column=0, sticky="w")
-            ttk.Entry(box, textvariable=var).grid(row=row + offset, column=1, columnspan=2, sticky="we", pady=2)
+        box.columnconfigure(1, weight=1)
+        for row, (label, var) in enumerate((("Thư mục VieNeu", self.folder), ("Model fine-tune", self.backbone))):
+            scaling.grid(tk.Label(box, text=label, bg=theme.SURFACE, fg=theme.MUTED, font=theme.font(12)),
+                         row=row, column=0, sticky="w", padx=(0, 8), pady=2)
+            scaling.grid(RoundedEntry(box, var, width=10, background=theme.SURFACE, field=theme.BG, mono=True),
+                         row=row, column=1, sticky="we", pady=2)
 
     def toggle(self) -> None:
         if self.proc.running:
@@ -93,9 +95,6 @@ class VieneuControls:
             self.lines.put(f"[vieneu] không bật được: {e}")
             if show_errors:
                 messagebox.showerror("VieNeu", str(e), parent=self.box)
-
-    def refresh(self) -> None:
-        self.button.config(text="Tắt" if self.proc.running else "Bật")
 
     def exit_note(self) -> str:
         code = self.proc.exit_code

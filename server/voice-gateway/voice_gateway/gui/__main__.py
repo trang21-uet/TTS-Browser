@@ -7,10 +7,12 @@ import tkinter as tk
 from tkinter import messagebox
 
 from ..config import load_settings
+from . import scaling
 from .main_window import MainWindow
 
 
 def main() -> None:
+    scaling.enable_dpi_awareness()  # before the first Tk window, or Windows stretches (blurs) it
     root = tk.Tk()
     try:
         settings = load_settings()

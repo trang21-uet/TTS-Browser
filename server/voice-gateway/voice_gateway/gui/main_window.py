@@ -5,24 +5,26 @@ from __future__ import annotations
 import os
 import queue
 import sys
-import threading
-import time
 import tkinter as tk
 from pathlib import Path
-from tkinter import messagebox, ttk
-
-import httpx
+from tkinter import messagebox
 
 from ..config import Settings
 from ..device_store import DeviceStore
 from ..voice_manager import VoiceManager
+from . import scaling, theme
 from .autostart import start_everything
 from .devices_panel import DeniedPanel, DevicesPanel
 from .gui_settings import GuiSettings
+from .header_bar import HeaderBar
 from .gateway_port import GatewayPortField, parse_port, retarget_tunnel
 from .log_panel import LogPanel
 from .process_runner import ManagedProcess, split_command
+from .rounded_entry import RoundedEntry
+from .service_card import ServiceCard
+from .tab_view import TabView
 from .vieneu_controls import VieneuControls
+from .vieneu_health import VieneuHealth
 from .voices_panel import VoicesPanel
 
 PROJECT_DIR = Path(__file__).resolve().parents[2]
@@ -37,14 +39,23 @@ class MainWindow:
         self.lines: "queue.Queue[str]" = queue.Queue()
         self.gateway = ManagedProcess("gateway", self.lines)
         self.tunnel = ManagedProcess("cloudflared", self.lines)
-        self.vieneu_status = "đang kiểm tra…"
+        self.health = VieneuHealth(settings, lambda: self.vieneu.proc.running)
 
         root.title("TTS Browser · Voice gateway")
-        root.geometry("860x560")
+        scaling.init(root)
+        root.geometry(f"{scaling.px(1040)}x{scaling.px(720)}")
+        root.minsize(scaling.px(900), scaling.px(640))
+        theme.apply_theme(root)
+        self.responsive = scaling.ResponsiveScale(root)
         root.protocol("WM_DELETE_WINDOW", self.on_close)
-        self._build_controls()
-        self.tabs = tabs = ttk.Notebook(root)
-        tabs.pack(fill="both", expand=True, padx=8, pady=(0, 8))
+        page = tk.Frame(root, bg=theme.BG)
+        scaling.pack(page, fill="both", expand=True, padx=32, pady=24)
+        self.header = HeaderBar(page)
+        scaling.pack(self.header, fill="x", pady=(0, 20))
+        self._build_controls(page)
+        self.tabs = tabs = TabView(page)
+        tabs.pack(fill="both", expand=True)
+        self.warning = tk.Label(page, bg=theme.BG, fg=theme.WARN, font=theme.font(13), anchor="w")
         self.devices = DevicesPanel(tabs, self.store, settings.data_dir,
                                     settings.pairing_path, settings.pair_requests_path)
         self.denied = DeniedPanel(tabs, settings.data_dir)
@@ -52,48 +63,47 @@ class MainWindow:
         self.log = LogPanel(tabs)
         for panel, text in [(self.devices, "Thiết bị"), (self.voices, "Giọng"),
                             (self.denied, "Bị từ chối"), (self.log, "Log")]:
-            tabs.add(panel, text=text)
+            tabs.add(panel, text)
         for key in ("<Control-f>", "<Control-F>"):
             root.bind_all(key, self._open_log_search)
 
         if autostart:
             start_everything(self)
-        threading.Thread(target=self._poll_vieneu, daemon=True).start()
+        self.health.start_polling()
         self._tick()
 
     @property
     def address(self) -> str:
         return self.port_field.address
 
-    def _build_controls(self) -> None:
-        box = ttk.Frame(self.root, padding=8)
-        box.pack(fill="x")
-        box.columnconfigure(2, weight=1)
-
-        ttk.Label(box, text="Gateway").grid(row=0, column=0, sticky="w")
-        self.gateway_btn = ttk.Button(box, width=8, command=self.toggle_gateway)
-        self.gateway_btn.grid(row=0, column=1, padx=6, pady=2)
+    def _build_controls(self, page: tk.Frame) -> None:
+        row = tk.Frame(page, bg=theme.BG)
+        scaling.pack(row, fill="x", pady=(0, 20))
         saved = self.gui_settings.load()
+        self.gateway_card = card = ServiceCard(row, "Gateway", self.toggle_gateway)
         port = parse_port(str(saved.get("gateway_port", ""))) or parse_port(os.environ.get("PORT", "")) or 8100
-        self.port_field = GatewayPortField(box, os.environ.get("HOST", "127.0.0.1"), port, self._port_changed)
-        self.port_field.frame.grid(row=0, column=2, sticky="w")
-        self.gateway_label = ttk.Label(self.port_field.frame)
-        self.gateway_label.pack(side="left")
+        self.port_field = GatewayPortField(card.config_frame, os.environ.get("HOST", "127.0.0.1"), port,
+                                           self._port_changed)
+        self.port_field.frame.pack(fill="x")
+        self.gateway_detail = card.mono_line()
 
-        ttk.Label(box, text="cloudflared").grid(row=1, column=0, sticky="w")
-        self.tunnel_btn = ttk.Button(box, width=8, command=self.toggle_tunnel)
-        self.tunnel_btn.grid(row=1, column=1, padx=6, pady=2)
+        self.tunnel_card = card2 = ServiceCard(row, "cloudflared", self.toggle_tunnel)
         self.tunnel_cmd = tk.StringVar(value=saved.get(
             "cloudflared_command", f"cloudflared tunnel --protocol http2 --url {self.address}"))
-        ttk.Entry(box, textvariable=self.tunnel_cmd).grid(row=1, column=2, sticky="we")
+        RoundedEntry(card2.detail, self.tunnel_cmd, width=10, background=theme.SURFACE, field=theme.BG,
+                     mono=True).pack(fill="x")
 
-        ttk.Label(box, text="VieNeu").grid(row=2, column=0, sticky="w")
-        self.vieneu = VieneuControls(box, 2, self.lines, saved, self.gui_settings.save,
+        self.vieneu_card = card3 = ServiceCard(row, "VieNeu", self.toggle_vieneu)
+        card3.mono_line(self.settings.vieneu_url)
+        self.vieneu = VieneuControls(card3.config_frame, self.lines, saved, self.gui_settings.save,
                                      self.settings.vieneu_url)
-        self.vieneu_label = ttk.Label(box)
-        self.vieneu_label.grid(row=2, column=2, sticky="w")
-        self.warning = ttk.Label(box, foreground="#b00")
-        self.warning.grid(row=5, column=0, columnspan=3, sticky="w")
+        for column, widget in enumerate((card, card2, card3)):
+            row.columnconfigure(column, weight=1, uniform="cards")
+            scaling.grid(widget, row=0, column=column, sticky="nsew",
+                         padx=(0 if column == 0 else 6, 0 if column == 2 else 6))
+
+    def toggle_vieneu(self) -> None:
+        self.vieneu.toggle()
 
     def toggle_gateway(self) -> None:
         if self.gateway.running:
@@ -141,49 +151,37 @@ class MainWindow:
         self.root.destroy()
 
     def vieneu_health(self, timeout: float = 1.0) -> int | None:
-        """Status code of VieNeu's /health, or None when nothing answers."""
-        try:
-            return self._get_vieneu_health(timeout).status_code
-        except httpx.HTTPError:
-            return None
-
-    def _get_vieneu_health(self, timeout: float) -> httpx.Response:
-        key = self.settings.vieneu_api_key
-        headers = {"Authorization": f"Bearer {key}"} if key else {}
-        return httpx.get(f"{self.settings.vieneu_url}/health", headers=headers, timeout=timeout)
-
-    def _poll_vieneu(self) -> None:
-        while True:
-            try:
-                r = self._get_vieneu_health(3.0)
-                body = r.json() if r.status_code == 200 else {}
-                self.vieneu_status = (f"đang chạy ({body.get('backend', '?')}) · {self.settings.vieneu_url}"
-                                      if r.status_code == 200 else f"lỗi {r.status_code}")
-            except (httpx.HTTPError, ValueError):
-                starting = " (đang khởi động…)" if self.vieneu.proc.running else ""
-                self.vieneu_status = f"không phản hồi{starting} · {self.settings.vieneu_url}"
-            time.sleep(5)
+        return self.health.status_code(timeout)
 
     def _tick(self) -> None:
-        self._show_state(self.gateway, self.gateway_btn, self.gateway_label, "· đang chạy")
+        self._show_process(self.gateway_card, self.gateway, "Đang chạy")
+        self.gateway_detail.config(text=self.address.removeprefix("http://"))
         self.port_field.set_editable(not self.gateway.running)
-        self._show_state(self.tunnel, self.tunnel_btn, None, "")
-        self.vieneu.refresh()
-        self.vieneu_label.config(text=self.vieneu_status + self.vieneu.exit_note())
-        self.warning.config(text="" if self.store.all() else
-                            "Chưa có thiết bị nào: gateway từ chối mọi request. Bấm \"Ghép nối thiết bị\".")
+        self._show_process(self.tunnel_card, self.tunnel, "Đang chạy")
+        up = self.health.up
+        self.vieneu_card.show(self.vieneu.proc.running, theme.ACCENT if up else
+                              theme.WARN if self.vieneu.proc.running else theme.OFF_DOT,
+                              self.health.status + self.vieneu.exit_note())
+        self.header.show(sum([self.gateway.running, self.tunnel.running, up]))
+        self._show_warning("" if self.store.all() else
+                           "Chưa có thiết bị nào: gateway từ chối mọi request. Bấm \"Ghép nối thiết bị\".")
         for panel in (self.devices, self.voices, self.denied):
             panel.refresh()
         self._drain_log()
         self.root.after(1000, self._tick)
 
     @staticmethod
-    def _show_state(proc: ManagedProcess, button: ttk.Button, label: ttk.Label | None, running: str) -> None:
-        button.config(text="Tắt" if proc.running else "Bật")
-        if label is not None:
-            code = proc.exit_code
-            label.config(text=running if proc.running else
-                         ("· đã tắt" if code is None else f"· đã dừng (mã {code}), xem tab Log"))
+    def _show_process(card: ServiceCard, proc: ManagedProcess, running: str) -> None:
+        code = proc.exit_code
+        card.show(proc.running, theme.ACCENT if proc.running else theme.OFF_DOT,
+                  running if proc.running else ("Đã tắt" if code is None else f"Đã dừng (mã {code}), xem tab Log"))
+
+    def _show_warning(self, text: str) -> None:
+        if text and not self.warning.winfo_ismapped():
+            scaling.pack(self.warning, fill="x", pady=(0, 12), before=self.tabs)
+        elif not text:
+            self.warning.pack_forget()
+        self.warning.config(text=text)
 
     def _open_log_search(self, _event: tk.Event) -> str:
         self.tabs.select(self.log)

@@ -8,18 +8,21 @@ from __future__ import annotations
 
 import tkinter as tk
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 from typing import Callable
 
 from ..device_store import DeviceStore
 from ..pairing_files import (close_pairing, deny, new_requests, open_pairing, pairing_open_until,
                              read_pairing, read_requests, unique_name, utc_now)
+from . import scaling, theme
 from .device_dialogs import PairApprovalDialog
+from .rounded_button import RoundedButton
+from .rounded_frame import RoundedFrame
 
 IDLE_TEXT = "Bấm Ghép nối thiết bị, rồi trên điện thoại bấm Kết nối với máy tính."
 
 
-class PairingPanel(ttk.Frame):
+class PairingPanel(RoundedFrame):
     def __init__(self, parent: tk.Misc, store: DeviceStore, pairing_path: Path, requests_path: Path,
                  on_change: Callable[[], None]):
         super().__init__(parent)
@@ -30,10 +33,10 @@ class PairingPanel(ttk.Frame):
         self._shown: set[str] = set()        # ids already asked about in this window
         self._queue: list[dict] = []
         self._dialog: PairApprovalDialog | None = None
-        self.button = ttk.Button(self, width=20, command=self.toggle)
-        self.button.pack(side="left")
-        self.label = ttk.Label(self)
-        self.label.pack(side="left", padx=8)
+        self.button = RoundedButton(self.body, "Ghép nối thiết bị", self.toggle, "primary", theme.SURFACE, min_width=150)
+        scaling.pack(self.button, side="left", padx=(12, 16), pady=10)
+        self.label = tk.Label(self.body, bg=theme.SURFACE, fg=theme.TEXT_SOFT, font=theme.font(13))
+        self.label.pack(side="left")
 
     def toggle(self) -> None:
         try:
@@ -50,10 +53,10 @@ class PairingPanel(ttk.Frame):
         until = pairing_open_until(self.pairing_path, now)
         if until:
             left = max(0, int((until - now).total_seconds()))
-            self.button.config(text="Dừng")
+            self.button.set("Dừng")
             self.label.config(text=f"Đang chờ thiết bị… {left // 60}:{left % 60:02d}")
         else:
-            self.button.config(text="Ghép nối thiết bị")
+            self.button.set("Ghép nối thiết bị")
             self.label.config(text=IDLE_TEXT)
         self._watch_requests()
 

@@ -2,31 +2,54 @@
 
 from __future__ import annotations
 
+import re
 import tkinter as tk
-from tkinter import scrolledtext, ttk
+from tkinter import ttk
+
+from . import scaling, theme
+from .rounded_button import RoundedButton
+from .rounded_entry import RoundedEntry
+from .rounded_frame import RoundedFrame
 
 MAX_LOG_LINES = 1000
+SOURCE_COLORS = {"gateway": theme.ACCENT, "cloudflared": theme.WARN, "vieneu": theme.BLUE}
+_SOURCE = re.compile(r"^\[(\w+)\]")
 
 
-class LogPanel(ttk.Frame):
+class LogPanel(tk.Frame):
     def __init__(self, master: tk.Misc, max_lines: int = MAX_LOG_LINES):
-        super().__init__(master)
+        super().__init__(master, bg=theme.BG)
+        scaling.configure(self, pady=20)
         self.max_lines = max_lines
-        bar = ttk.Frame(self)
-        bar.pack(fill="x", pady=(4, 4))
-        ttk.Label(bar, text="Tìm").pack(side="left")
+        bar = tk.Frame(self, bg=theme.BG)
+        scaling.pack(bar, fill="x", pady=(0, 16))
+        scaling.pack(tk.Label(bar, text="Tìm", bg=theme.BG, fg=theme.MUTED, font=theme.font(13)),
+                     side="left", padx=(0, 8))
         self.query = tk.StringVar()
-        self.entry = ttk.Entry(bar, textvariable=self.query, width=40)
-        self.entry.pack(side="left", padx=6)
-        ttk.Button(bar, text="Trước", command=lambda: self.find(forward=False)).pack(side="left")
-        ttk.Button(bar, text="Sau", command=lambda: self.find(forward=True)).pack(side="left", padx=(6, 0))
-        self.count = ttk.Label(bar, foreground="#555")
-        self.count.pack(side="left", padx=8)
+        box = RoundedEntry(bar, self.query, width=40)
+        scaling.pack(box, side="left", padx=(0, 8))
+        self.entry = box.field
+        RoundedButton(bar, "Trước", lambda: self.find(forward=False)).pack(side="left")
+        scaling.pack(RoundedButton(bar, "Sau", lambda: self.find(forward=True)), side="left", padx=(8, 0))
+        self.count = tk.Label(bar, bg=theme.BG, fg=theme.MUTED, font=theme.font(12))
+        scaling.pack(self.count, side="left", padx=12)
 
-        self.text = scrolledtext.ScrolledText(self, height=10, state="disabled", font=("Consolas", 9))
-        self.text.pack(fill="both", expand=True)
-        self.text.tag_configure("match", background="#fff2a8")
-        self.text.tag_configure("current", background="#ffb347")
+        frame = RoundedFrame(self, fill=theme.LOG_BG)
+        frame.pack(fill="both", expand=True)
+        body = frame.body
+        body.columnconfigure(0, weight=1)
+        body.rowconfigure(0, weight=1)
+        self.text = tk.Text(body, state="disabled", font=theme.font(12, mono=True), bg=theme.LOG_BG, fg=theme.MONO_TEXT,
+                            highlightthickness=0, bd=0, wrap="none")
+        scaling.configure(self.text, padx=14, pady=10, spacing1=2, spacing3=2)
+        self.text.grid(row=0, column=0, sticky="nsew")
+        scroll = ttk.Scrollbar(body, orient="vertical", command=self.text.yview)
+        scroll.grid(row=0, column=1, sticky="ns")
+        self.text.configure(yscrollcommand=scroll.set)
+        for source, color in SOURCE_COLORS.items():
+            self.text.tag_configure(f"src_{source}", foreground=color)
+        self.text.tag_configure("match", background=theme.MATCH_BG)
+        self.text.tag_configure("current", background=theme.WARN, foreground=theme.ACCENT_TEXT)
         self.text.tag_raise("current", "match")
 
         self.entry.bind("<Return>", lambda _e: self.find(forward=True))
@@ -49,7 +72,8 @@ class LogPanel(ttk.Frame):
         follow = self.at_end()
         self.text.mark_set("view_top", "@0,0")  # keeps the view on the same lines when the top is trimmed
         self.text.config(state="normal")
-        self.text.insert("end", "\n".join(lines) + "\n")
+        for line in lines:
+            self._insert_line(line)
         # The text always ends with "\n", so the last line index is one past the real lines.
         extra = int(self.text.index("end-1c").split(".")[0]) - 1 - self.max_lines
         if extra > 0:
@@ -60,6 +84,14 @@ class LogPanel(ttk.Frame):
         else:
             self.text.yview("view_top")
         self._highlight()
+
+    def _insert_line(self, line: str) -> None:
+        """The line, with its [source] prefix in the source's colour."""
+        found = _SOURCE.match(line)
+        if found and found.group(1) in SOURCE_COLORS:
+            self.text.insert("end", found.group(0), f"src_{found.group(1)}")
+            line = line[found.end():]
+        self.text.insert("end", line + "\n")
 
     # -- search ----------------------------------------------------------------------------
 

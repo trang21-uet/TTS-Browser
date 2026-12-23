@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import filedialog, messagebox, simpledialog, ttk
+from tkinter import filedialog, messagebox, ttk
 
 from ..errors import GatewayError
 from ..validation import validate_voice_name
 from ..voice_manager import VoiceForm
+from . import scaling, theme
+from .dialog_base import ThemedDialog, label
+from .rounded_button import RoundedButton
+from .rounded_entry import RoundedEntry
 
 AUDIO_TYPES = [("Audio", "*.wav *.mp3 *.m4a *.flac *.ogg *.opus *.webm *.mp4"), ("Mọi file", "*.*")]
 
@@ -31,7 +35,7 @@ def format_start(seconds: float | None) -> str:
     return f"{seconds:.2f}".rstrip("0").rstrip(".")  # round-trips through parse_start
 
 
-class VoiceDialog(simpledialog.Dialog):
+class VoiceDialog(ThemedDialog):
     """Asks for a voice; result is a VoiceForm or None. Adding also asks for consent."""
 
     def __init__(self, parent: tk.Misc, title: str, form: VoiceForm | None = None):
@@ -42,34 +46,34 @@ class VoiceDialog(simpledialog.Dialog):
 
     def body(self, master: tk.Frame):
         f = self._form
-        ttk.Label(master, text="Tên giọng").grid(row=0, column=0, columnspan=2, sticky="w")
+        master.config(bg=theme.BG, padx=scaling.spacing(16), pady=scaling.spacing(8))
+        label(master, "Tên giọng").grid(row=0, column=0, columnspan=2, sticky="w")
         self.name_var = tk.StringVar(value=f.name)
-        name_entry = ttk.Entry(master, textvariable=self.name_var, width=56)
-        name_entry.grid(row=1, column=0, columnspan=2, sticky="we", pady=(0, 8))
+        name_entry = RoundedEntry(master, self.name_var, width=56)
+        name_entry.grid(row=1, column=0, columnspan=2, sticky="we", pady=scaling.spacing((4, 10)))
 
-        ttk.Label(master, text="Nguồn: link YouTube hoặc file audio trên máy").grid(
+        label(master, "Nguồn: link YouTube hoặc file audio trên máy").grid(
             row=2, column=0, columnspan=2, sticky="w")
         self.source_var = tk.StringVar(value=f.source)
-        ttk.Entry(master, textvariable=self.source_var, width=48).grid(row=3, column=0, sticky="we")
-        ttk.Button(master, text="Chọn file…", command=self._browse).grid(row=3, column=1, padx=(4, 0))
+        RoundedEntry(master, self.source_var, width=48).grid(row=3, column=0, sticky="we", pady=scaling.spacing((4, 0)))
+        RoundedButton(master, "Chọn file…", self._browse).grid(row=3, column=1, padx=scaling.spacing((8, 0)), pady=scaling.spacing((4, 0)))
 
-        ttk.Label(master, text="Mốc bắt đầu (giây hoặc phút:giây; để trống = tự tìm đoạn nói)").grid(
-            row=4, column=0, columnspan=2, sticky="w", pady=(8, 0))
+        label(master, "Mốc bắt đầu (giây hoặc phút:giây; để trống = tự tìm đoạn nói)").grid(
+            row=4, column=0, columnspan=2, sticky="w", pady=scaling.spacing((8, 0)))
         self.start_var = tk.StringVar(value=format_start(f.start_seconds))
-        ttk.Entry(master, textvariable=self.start_var, width=14).grid(row=5, column=0, sticky="w")
+        RoundedEntry(master, self.start_var, width=14).grid(row=5, column=0, sticky="w", pady=scaling.spacing((4, 0)))
 
         self.denoise_var = tk.BooleanVar(value=f.denoise)
         ttk.Checkbutton(master, text="Khử nhiễu (bỏ nếu bản ghi đã sạch)", variable=self.denoise_var).grid(
-            row=6, column=0, columnspan=2, sticky="w", pady=(8, 0))
+            row=6, column=0, columnspan=2, sticky="w", pady=scaling.spacing((8, 0)))
         self.consent_var = tk.BooleanVar(value=not self._adding)
         if self._adding:
             ttk.Checkbutton(master, variable=self.consent_var,
                             text="Đây là giọng của tôi, hoặc tôi được phép dùng giọng này").grid(
                 row=7, column=0, columnspan=2, sticky="w")
-        ttk.Label(master, foreground="gray", wraplength=420, justify="left",
-                  text="Mẫu dài 3–8 giây, một người nói. Đổi nguồn hoặc mốc sẽ cắt và clone lại; "
-                       "VieNeu phải đang chạy.").grid(row=8, column=0, columnspan=2, sticky="w", pady=(6, 0))
-        return name_entry
+        label(master, "Mẫu dài 3–8 giây, một người nói. Đổi nguồn hoặc mốc sẽ cắt và clone lại; "
+                      "VieNeu phải đang chạy.", muted=True, wraplength=scaling.px(420)).grid(row=8, column=0, columnspan=2, sticky="w", pady=scaling.spacing((6, 0)))
+        return name_entry.field
 
     def _browse(self) -> None:
         path = filedialog.askopenfilename(parent=self, title="Chọn file audio", filetypes=AUDIO_TYPES)
