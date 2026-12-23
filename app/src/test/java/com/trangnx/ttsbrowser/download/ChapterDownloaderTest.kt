@@ -138,6 +138,47 @@ class ChapterDownloaderTest {
         assertEquals(listOf(url(3)), site.loaded)
     }
 
+    /** The page of the newest chapter now has other text (an edit, a note) than when it was downloaded. */
+    private class EditedSite(private val next: String?) : ChapterLoader {
+        override suspend fun load(url: String): ExtractionResult {
+            val n = url.substringAfterLast('-').toInt()
+            val edited = chapter(n, next).copy(paragraphs = listOf("Chương $n", "Đoạn đã sửa."), totalChapters = 9)
+            return ExtractionResult.Success(edited, emptyList(), selectorMissed = false)
+        }
+    }
+
+    @Test
+    fun newestDownloadedChapterKeepsTheTextItsAudioWasMadeFrom() = runBlocking {
+        downloader(FakeSite(last = 2)).start(1, "T", url(1), count = 2)
+
+        val opened = OfflineFirstChapterLoader(store, EditedSite(next = null)).load(url(2)) as ExtractionResult.Success
+
+        assertEquals(chapter(2, null).paragraphs, opened.chapter.paragraphs)
+        assertEquals(chapter(2, null).paragraphs, opened.sentences.map { it.text })
+        assertEquals(9, opened.chapter.totalChapters)
+    }
+
+    @Test
+    fun newestDownloadedChapterGainsOnlyTheNextLink() = runBlocking {
+        downloader(FakeSite(last = 2)).start(1, "T", url(1), count = 2)
+
+        val opened = OfflineFirstChapterLoader(store, EditedSite(next = url(3))).load(url(2)) as ExtractionResult.Success
+
+        assertEquals(url(3), opened.chapter.nextUrl)
+        assertEquals(chapter(2, null).paragraphs, opened.chapter.paragraphs)
+        assertEquals(chapter(2, url(3)), store.find(url(2)))
+    }
+
+    @Test
+    fun scanningKeepsTheTextOfDownloadedChapters() = runBlocking {
+        downloader(FakeSite(last = 2)).start(1, "T", url(1), count = 2)
+        val site = ChapterLoader { if (it == url(2)) EditedSite(next = url(3)).load(it) else FakeSite(last = 3).load(it) }
+
+        NewChapterScanner(CoroutineScope(Dispatchers.Unconfined), site, store, pauseMs = 0).scanOne(ScanTarget(1, url(1)))
+
+        assertEquals(chapter(2, url(3)), store.find(url(2)))
+    }
+
     private companion object {
         fun url(n: Int) = "https://site.vn/truyen-a/chuong-$n"
 

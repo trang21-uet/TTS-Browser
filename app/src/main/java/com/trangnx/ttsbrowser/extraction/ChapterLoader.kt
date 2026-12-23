@@ -13,7 +13,8 @@ fun interface ChapterLoader {
 /**
  * A downloaded chapter if there is one (no network needed), otherwise [online]. A storage error
  * falls back to [online] too: reading must not depend on the download store. A downloaded chapter
- * without a next link is loaded again when possible, in case newer chapters were published.
+ * without a next link is loaded again when possible, in case newer chapters were published, but keeps its
+ * downloaded text: the audio made ahead is found by that exact text.
  */
 class OfflineFirstChapterLoader(
     private val offline: OfflineChapterRepository,
@@ -37,15 +38,21 @@ class OfflineFirstChapterLoader(
         } catch (_: Exception) {
             null
         }
-        if (fresh !is ExtractionResult.Success) return stored
-        // Keep the newer copy so the next open finds its next link without loading the page.
+        if (fresh !is ExtractionResult.Success || fresh.chapter.url != chapter.url) return stored
+        // Keep the link so the next open finds it without loading the page.
         if (fresh.chapter.nextUrl != null) {
             try {
-                offline.refresh(url, fresh.chapter)
+                offline.updateNextLink(url, fresh.chapter)
             } catch (_: SQLException) {
                 // The stored copy stays; the page is checked again next time.
             }
         }
-        return fresh
+        return stored.copy(
+            chapter = chapter.copy(
+                nextUrl = fresh.chapter.nextUrl,
+                coverUrl = fresh.chapter.coverUrl,
+                totalChapters = fresh.chapter.totalChapters,
+            ),
+        )
     }
 }

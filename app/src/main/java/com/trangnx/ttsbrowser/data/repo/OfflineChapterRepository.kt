@@ -54,10 +54,13 @@ class OfflineChapterRepository(
     /** Stores [chapter] of story [bookId], reached by [requestedUrl]; replaces an earlier download. */
     suspend fun save(bookId: Long, requestedUrl: String, chapter: Chapter) = dao.upsert(toEntity(bookId, requestedUrl, chapter))
 
-    /** Replaces the downloaded chapter reached by [url] with a newer copy of it; no-op if none is stored. */
-    suspend fun refresh(url: String, chapter: Chapter) {
+    /**
+     * Gives the downloaded chapter reached by [url] the next link its page, loaded again as [fresh], has by now;
+     * no-op if none is stored. Its text stays: the audio is found by the exact text it was made from.
+     */
+    suspend fun updateNextLink(url: String, fresh: Chapter) {
         val old = dao.find(url) ?: return
-        if (old.url == chapter.url) dao.upsert(toEntity(old.bookId, old.requestedUrl, chapter))
+        if (old.url == fresh.url && fresh.nextUrl != null) dao.upsert(old.copy(nextUrl = fresh.nextUrl))
     }
 
     /** Bytes of audio made for story [bookId]'s downloaded chapters; reads the files off the main thread. */

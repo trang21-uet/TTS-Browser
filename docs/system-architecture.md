@@ -126,7 +126,7 @@ Không có pause/resume trong interface: player pause = `stop()` + nhớ index, 
 ### HeadlessPageLoader — Phase 6
 - WebView không gắn vào UI (tạo bằng application context, hủy sau khi xong): tải URL, chờ `onPageFinished` rồi 500ms không có lần tải nào nữa (redirect, trang chờ Cloudflare), rồi chạy `ReadabilityExtractor` như tab trình duyệt (cùng site_rule, cùng cookie). Timeout tải 15s; lỗi tải / timeout → `Reason.LoadFailed`.
 - Dùng bởi `AdjacentChapterLoader` (chương trước/sau từ media player → `load` + `playFrom(0)`, một lần một lúc) và `LibraryViewModel` (mở truyện đã lưu).
-- Các nơi mở chương không qua tab trình duyệt (`AdjacentChapterLoader`, `LibraryViewModel`, `ReaderViewModel.openChapter`) dùng `ChapterLoader` = `OfflineFirstChapterLoader`: có bản tải offline (`offline_chapter`, tìm theo `url` hoặc `requestedUrl`) thì tách câu từ đó, không thì `HeadlessPageLoader`.
+- Các nơi mở chương không qua tab trình duyệt (`AdjacentChapterLoader`, `LibraryViewModel`, `ReaderViewModel.openChapter`) dùng `ChapterLoader` = `OfflineFirstChapterLoader`: có bản tải offline (`offline_chapter`, tìm theo `url` hoặc `requestedUrl`) thì tách câu từ đó, không thì `HeadlessPageLoader`. Chương đã tải chưa có link chương sau được tải lại trang để tìm link, nhưng chữ giữ nguyên bản đã tải vì audio được tìm theo đúng nguyên văn từng câu.
 - Cấu hình WebView chung (`PageWebViewSettings`): JS + DOM storage bật, tắt truy cập file/content; chặn scheme khác http/https.
 
 ### Thư viện & tiến độ — Phase 6

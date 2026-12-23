@@ -117,10 +117,10 @@ class NewChapterScanner(
             return storedStep
         }
         val fresh = (result as? ExtractionResult.Success)?.chapter ?: return storedStep
-        // A stored newest chapter may have gained a next link: keep the newer copy.
+        // A stored newest chapter may have gained a next link: keep the link.
         if (stored != null && fresh.nextUrl != null) {
             try {
-                store.refresh(url, fresh)
+                store.updateNextLink(url, fresh)
             } catch (_: SQLException) {
                 // The stored copy stays.
             }

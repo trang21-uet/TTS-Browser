@@ -2,6 +2,12 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.22.2] - 2026-12-24
+
+### Fixed
+
+- Chương mới nhất đã tải kèm audio không còn bị đổi sang giọng hệ thống giữa chừng khi tắt máy chủ VieNeu. Trước đây app lấy lại chữ của chương này từ web mỗi lần mở, nên chỉ cần trang đổi một câu là câu đó không còn khớp audio đã tải. Nay chương đã tải giữ nguyên chữ lúc tải; app chỉ lấy thêm link chương sau.
+
 ## [0.22.1] - 2026-12-23
 
 ### Changed
