@@ -11,7 +11,6 @@ import com.trangnx.ttsbrowser.data.repo.BookDownloads
 import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
 import com.trangnx.ttsbrowser.download.ChapterDownloader
 import com.trangnx.ttsbrowser.download.DownloadRun
-import com.trangnx.ttsbrowser.download.DownloadState
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -25,18 +24,27 @@ class DownloadsViewModel(
     private val offline: OfflineChapterRepository,
 ) : ViewModel() {
     val run: StateFlow<DownloadRun?> = downloader.run
+    val queue: StateFlow<List<DownloadRun>> = downloader.queue
+    val failed: StateFlow<List<DownloadRun>> = downloader.failed
 
     /** Null until read. Audio files are read again whenever a chapter of the download is done. */
     val downloaded: StateFlow<List<BookDownloads>?> = offline
-        .downloads(downloader.run.map { run -> run?.let { it.chapters.size to it.result } }.distinctUntilChanged())
+        .downloads(downloader.run.map { run -> run?.let { Triple(it.bookId, it.chapters.size, it.result) } }.distinctUntilChanged())
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     fun cancel() = downloader.cancel()
 
-    fun retry() = downloader.retry()
+    /** Continues [run] from its failed chapter, now or after the running download. */
+    fun retry(run: DownloadRun) {
+        downloader.retry(run)
+    }
+
+    fun removeFromQueue(bookId: Long) = downloader.removeFromQueue(bookId)
+
+    fun clearQueue() = downloader.clearQueue()
 
     fun deleteBook(bookId: Long) {
-        if ((downloader.state.value as? DownloadState.Running)?.bookId == bookId) downloader.cancel()
+        downloader.forget(bookId)
         viewModelScope.launch {
             try {
                 offline.deleteForBook(bookId)

@@ -7,47 +7,25 @@ import com.trangnx.ttsbrowser.extraction.ChapterLoader
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
-
-sealed interface DownloadState {
-    data object Idle : DownloadState
-
-    /** [done] of [total] chapters are downloaded (or were already); [withAudio]: with their audio. */
-    data class Running(
-        val bookId: Long,
-        val bookTitle: String,
-        val done: Int,
-        val total: Int,
-        val withAudio: Boolean = false,
-    ) : DownloadState
-
-    /**
-     * Ended with [done] chapters. [failure] null: all asked for, or the story had no more chapters
-     * ([reachedEnd]); [cancelled]: stopped by the user; [audioFailed]: a chapter's audio could not be made
-     * (its text is stored).
-     */
-    data class Finished(
-        val bookId: Long,
-        val bookTitle: String,
-        val done: Int,
-        val reachedEnd: Boolean,
-        val cancelled: Boolean = false,
-        val failure: ExtractionResult.Reason? = null,
-        val audioFailed: Boolean = false,
-    ) : DownloadState
-}
 
 /**
  * Downloads chapters of a saved story ahead: from a chapter, follows the `nextUrl` links one page at a
  * time and stores each chapter for offline reading. Chapters already downloaded are not loaded again,
  * but their links are followed. When the download is given an audio maker, each chapter's audio is made
  * right after its text, and a chapter counts as done once both are stored.
- * One download at a time; it runs as long as the app process does.
+ * One download at a time: more stories wait in [queue] and start one after another, also after one that
+ * failed or was stopped. Downloads and queue last as long as the app process does.
  */
 class ChapterDownloader(
     private val scope: CoroutineScope,
@@ -65,12 +43,24 @@ class ChapterDownloader(
 
     private var job: Job? = null
 
-    /** The audio of the latest download, so a retry makes it with the same voice. */
-    private var lastAudio: suspend () -> ChapterAudioMaker? = { null }
+    private val _queue = MutableStateFlow<List<DownloadRun>>(emptyList())
+
+    /** Downloads waiting for the running one, next first; at most one per story. */
+    val queue: StateFlow<List<DownloadRun>> = _queue.asStateFlow()
+
+    private val _failed = MutableStateFlow<List<DownloadRun>>(emptyList())
+
+    /** Downloads that failed before the latest one; they can be retried. */
+    val failed: StateFlow<List<DownloadRun>> = _failed.asStateFlow()
+
+    private val _results = Channel<DownloadState.Finished>(Channel.UNLIMITED)
+
+    /** Every ended download once, also when the next one starts right away. For a single collector. */
+    val results: Flow<DownloadState.Finished> = _results.receiveAsFlow()
 
     /**
      * Downloads [count] chapters starting with [fromUrl], with the audio of the maker [audio] gives (none: text
-     * only); `false` if a download is already running.
+     * only). While another download runs it waits in [queue], replacing a waiting one of the same story.
      */
     fun start(
         bookId: Long,
@@ -78,65 +68,100 @@ class ChapterDownloader(
         fromUrl: String,
         count: Int,
         audio: suspend () -> ChapterAudioMaker? = { null },
-    ): Boolean {
-        if (job?.isActive == true || count < 1) return false
-        lastAudio = audio
-        launchRun(DownloadRun(bookId, bookTitle, count, voice = null), fromUrl)
-        return true
+    ): DownloadStartResult {
+        if (count < 1) return DownloadStartResult.Rejected
+        return enqueue(DownloadRun(bookId, bookTitle, count, voice = null, fromUrl = fromUrl, audio = audio))
     }
 
     /**
-     * Continues the latest download from its failed chapter, keeping the chapters already done and the
-     * same voice; `false` if a download is running or the latest one has no failed chapter.
+     * Continues [run] (the latest download, or one of [failed]) from its failed chapter, keeping the chapters
+     * already done and the same voice; waits its turn like [start].
      */
-    fun retry(): Boolean {
-        val run = _run.value ?: return false
-        val failed = run.chapters.lastOrNull()?.takeIf { it.step == ChapterStep.Failed } ?: return false
-        if (job?.isActive == true) return false
-        launchRun(run.copy(chapters = run.chapters.dropLast(1), result = null), failed.url)
-        return true
+    fun retry(run: DownloadRun? = _run.value): DownloadStartResult {
+        val stopped = run?.chapters?.lastOrNull()?.takeIf { !run.running && it.step == ChapterStep.Failed }
+            ?: return DownloadStartResult.Rejected
+        return enqueue(run.copy(chapters = run.chapters.dropLast(1), result = null, fromUrl = stopped.url))
     }
 
-    /** Runs [run] onwards from [fromUrl]: the chapters it lists are done and their links are not followed again. */
-    private fun launchRun(run: DownloadRun, fromUrl: String) {
+    private fun enqueue(run: DownloadRun): DownloadStartResult {
+        _failed.value = _failed.value.without(run.bookId)
+        if (_state.value !is DownloadState.Running) {
+            launchRun(run)
+            return DownloadStartResult.Started
+        }
+        val waiting = _queue.value
+        val same = waiting.indexOfFirst { it.bookId == run.bookId }
+        _queue.value = if (same < 0) waiting + run else waiting.toMutableList().also { it[same] = run }
+        return DownloadStartResult.Queued
+    }
+
+    /** Runs [run] onwards from its `fromUrl`: the chapters it lists are done and their links are not followed again. */
+    private fun launchRun(run: DownloadRun) {
+        val previous = _run.value?.takeIf { it.failed }
+        _failed.value = (_failed.value + listOfNotNull(previous)).without(run.bookId)
         val done = run.chapters.size
         _state.value = DownloadState.Running(run.bookId, run.bookTitle, done, run.total)
         _run.value = run
-        val audio = lastAudio
-        job = scope.launch {
+        // Lazy, so that [job] is set before the download can end and start the next one.
+        val launched = scope.launch(start = CoroutineStart.LAZY) {
             val maker = try {
-                audio()
+                run.audio()
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 null
             }
             val visited = run.chapters.mapTo(HashSet()) { it.url }
-            finish(download(run.bookId, run.bookTitle, fromUrl, done, run.total, visited, maker))
+            val result = download(run.bookId, run.bookTitle, run.fromUrl, done, run.total, visited, maker)
+            // A cancelled download has been finished already; the next one may be running by now.
+            ensureActive()
+            finish(result)
         }
+        job = launched
+        launched.start()
     }
 
+    /** Stops the running download; the next one in [queue] starts. */
     fun cancel() {
         val running = _state.value as? DownloadState.Running ?: return
         job?.cancel()
         finish(with(running) { DownloadState.Finished(bookId, bookTitle, done, reachedEnd = false, cancelled = true) })
     }
 
+    /** Takes the waiting download of [bookId] out of [queue]. */
+    fun removeFromQueue(bookId: Long) {
+        _queue.value = _queue.value.without(bookId)
+    }
+
+    fun clearQueue() {
+        _queue.value = emptyList()
+    }
+
+    /** Drops every download of [bookId], running, waiting or ended: its chapters are being deleted. */
+    fun forget(bookId: Long) {
+        removeFromQueue(bookId)
+        _failed.value = _failed.value.without(bookId)
+        if ((_state.value as? DownloadState.Running)?.bookId == bookId) cancel()
+        if (_run.value?.bookId == bookId) _run.value = null
+    }
+
+    /** Ends the running download with [result] and starts the next one waiting. */
     private fun finish(result: DownloadState.Finished) {
         _state.value = result
         _run.value = _run.value?.let { run ->
             val unfinished = run.chapters.lastOrNull()?.takeIf { it.step != ChapterStep.Done }
             (if (unfinished != null) run.updateLast { it.copy(step = ChapterStep.Failed) } else run).copy(result = result)
         }
+        _results.trySend(result)
+        val next = _queue.value.firstOrNull() ?: return
+        _queue.value = _queue.value.drop(1)
+        launchRun(next)
     }
+
+    private fun List<DownloadRun>.without(bookId: Long) = filter { it.bookId != bookId }
 
     private fun updateRun(change: (DownloadRun) -> DownloadRun) {
         _run.value = _run.value?.let(change)
-    }
-
-    /** Forgets a finished download's result once it has been shown. */
-    fun clearFinished() {
-        if (_state.value is DownloadState.Finished) _state.value = DownloadState.Idle
     }
 
     private suspend fun download(

@@ -96,9 +96,9 @@ fun AppNavHost() {
         onDownload = { readerDownload = it },
         onSystemVoiceSettingsClosed = { container.ttsPlayer.refreshSpeechEngine() },
     )
-    val downloadBusy = stringResource(R.string.download_busy)
+    val downloadQueued = stringResource(R.string.download_queued)
     ChapterDownloadSheetHost(libraryViewModel, readerDownload, onDismiss = { readerDownload = null }) {
-        scope.launch { snackbar.showSnackbar(downloadBusy) }
+        scope.launch { snackbar.showSnackbar(downloadQueued) }
     }
 
     // Collected for the whole Activity; a result that finishes after the user left the browser is dropped.

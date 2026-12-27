@@ -34,13 +34,16 @@ import com.trangnx.ttsbrowser.ui.common.LoadingState
 private const val TAB_DOWNLOADING = 0
 private const val TAB_DOWNLOADED = 1
 
-/** Downloads in detail: "Đang tải" follows the latest download chapter by chapter, "Đã tải" lists what is stored. */
+/** Downloads in detail: "Đang tải" follows the latest download chapter by chapter
+ * and lists the stories waiting, "Đã tải" lists what is stored. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DownloadsScreen(onBack: () -> Unit, viewModel: DownloadsViewModel = viewModel(factory = DownloadsViewModel.Factory)) {
     val run by viewModel.run.collectAsStateWithLifecycle()
     val downloaded by viewModel.downloaded.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(if (run?.running == true) TAB_DOWNLOADING else TAB_DOWNLOADED) }
+    val queue by viewModel.queue.collectAsStateWithLifecycle()
+    val failed by viewModel.failed.collectAsStateWithLifecycle()
+    var tab by rememberSaveable { mutableIntStateOf(if (run?.running == true || run?.failed == true || failed.isNotEmpty()) TAB_DOWNLOADING else TAB_DOWNLOADED) }
     Scaffold(
         // The parent tab's padding already covers the system bars.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -62,7 +65,13 @@ fun DownloadsScreen(onBack: () -> Unit, viewModel: DownloadsViewModel = viewMode
                 Tab(tab == TAB_DOWNLOADED, { tab = TAB_DOWNLOADED }, text = { Text(stringResource(R.string.downloads_tab_done)) })
             }
             when (tab) {
-                TAB_DOWNLOADING -> DownloadingTab(run, viewModel::cancel, { viewModel.retry() })
+                TAB_DOWNLOADING -> DownloadingTab(
+                    run, queue, failed,
+                    onCancel = viewModel::cancel,
+                    onRetry = viewModel::retry,
+                    onRemove = viewModel::removeFromQueue,
+                    onClearQueue = viewModel::clearQueue,
+                )
                 else -> downloaded?.let { DownloadedTab(it, viewModel::deleteBook) } ?: LoadingState()
             }
         }

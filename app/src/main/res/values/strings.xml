@@ -156,10 +156,18 @@
     <string name="download_count_invalid">Nhập một số từ 1 đến %1$d</string>
     <string name="download_existing">Đã tải %1$d chương của truyện này; chương đã có sẽ không tải lại.</string>
     <string name="download_start">Tải %1$d chương</string>
+    <string name="download_enqueue">Thêm %1$d chương vào hàng đợi</string>
     <string name="download_start_empty">Tải chương</string>
     <string name="download_stop">Dừng</string>
     <string name="download_progress">Đang tải %1$s: %2$d/%3$d chương</string>
     <string name="download_progress_audio">Đang tải và tạo audio %1$s: %2$d/%3$d chương</string>
+    <string name="download_progress_queued">%1$d truyện đang chờ</string>
+    <string name="downloads_queue_heading">Đang chờ · %1$d</string>
+    <string name="downloads_queue_chapters">%1$d chương</string>
+    <string name="downloads_queue_remove">Bỏ %1$s khỏi hàng đợi</string>
+    <string name="downloads_queue_clear">Bỏ hết</string>
+    <string name="downloads_failed_heading">Chưa tải xong · %1$d</string>
+    <string name="downloads_chapters_heading">Các chương của lượt tải này</string>
     <string name="downloads_title">Tải xuống</string>
     <string name="downloads_open">Mở màn Tải xuống</string>
     <string name="downloads_tab_running">Đang tải</string>
@@ -196,7 +204,7 @@
     <string name="download_voice_hint">Audio được lưu vào máy; nghe chương đã tải không cần mạng.</string>
     <string name="download_voice_mismatch">Khác giọng đang dùng: audio này chỉ được phát khi Cài đặt chọn đúng giọng, tốc độ và cao độ này.</string>
     <string name="download_audio_failed">Dừng sau %1$d chương: không tạo được audio. Hãy kiểm tra kết nối hoặc máy chủ giọng đọc rồi tải tiếp.</string>
-    <string name="download_busy">Đang tải một truyện khác, hãy đợi hoặc dừng trước.</string>
+    <string name="download_queued">Đã thêm vào hàng đợi. Truyện này được tải khi các truyện trước xong.</string>
     <string name="download_done">Đã tải %1$d chương của %2$s.</string>
     <string name="download_done_end">Đã tải %1$d chương của %2$s (hết chương).</string>
     <string name="download_cancelled">Đã dừng sau %1$d chương.</string>

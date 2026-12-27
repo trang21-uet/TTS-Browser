@@ -17,8 +17,8 @@ data class ChapterProgress(
 )
 
 /**
- * The latest download in detail, chapter by chapter; kept after it ends until the next one starts.
- * [voice] null: text only. [result] null while it runs.
+ * One download in detail, chapter by chapter: waiting, running or ended. [voice] null: text only (or not
+ * started yet). [result] null until it ends. It goes on from [fromUrl] with the audio of the maker [audio] gives.
  */
 data class DownloadRun(
     val bookId: Long,
@@ -27,8 +27,13 @@ data class DownloadRun(
     val voice: DownloadVoice?,
     val chapters: List<ChapterProgress> = emptyList(),
     val result: DownloadState.Finished? = null,
+    internal val fromUrl: String = "",
+    internal val audio: suspend () -> ChapterAudioMaker? = { null },
 ) {
     val running: Boolean get() = result == null
+
+    /** It ended on its own before all chapters were done (not stopped by the user). */
+    val failed: Boolean get() = result != null && (result.failure != null || result.audioFailed)
 
     /** Replaces the last chapter (the one in progress) with [change] applied. */
     internal fun updateLast(change: (ChapterProgress) -> ChapterProgress) =

@@ -52,7 +52,7 @@ internal fun downloadCountOf(text: String): Int? = text.toIntOrNull()?.takeIf { 
 /**
  * Asks how many chapters to download from [start], and which voice
  * makes their audio (starting with the one playback uses, from [settings]); [downloaded] chapters of the
- * story are stored already and are not loaded again. A bottom sheet that stays above the keyboard.
+ * story are stored already and are not loaded again. [queues]: another download runs, this one will wait. A bottom sheet that stays above the keyboard.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +61,7 @@ fun DownloadChaptersSheet(
     downloaded: Int,
     settings: SpeechSettings,
     vieneuVoices: List<VieneuVoice>,
+    queues: Boolean,
     onDismiss: () -> Unit,
     onDownload: (Int, DownloadVoice?) -> Unit,
 ) {
@@ -126,7 +127,7 @@ fun DownloadChaptersSheet(
             }
             DownloadVoiceSection(voice, settings, vieneuVoices) { voice = it }
             AppButton(
-                text = count?.let { stringResource(R.string.download_start, it) } ?: stringResource(R.string.download_start_empty),
+                text = count?.let { stringResource(if (queues) R.string.download_enqueue else R.string.download_start, it) } ?: stringResource(R.string.download_start_empty),
                 onClick = { count?.let { onDownload(it, voice) } },
                 enabled = count != null,
                 modifier = Modifier.fillMaxWidth(),

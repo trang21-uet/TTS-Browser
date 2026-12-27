@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.download.ChapterDownloader
+import com.trangnx.ttsbrowser.download.DownloadStartResult
+import com.trangnx.ttsbrowser.download.DownloadState
 import com.trangnx.ttsbrowser.download.UnseenChapters
 
 /**
@@ -36,13 +38,15 @@ fun BookWithProgress.downloadStart(unseen: UnseenChapters? = null): DownloadStar
 
 /**
  * The "Tải chương đọc offline" sheet for [start] (nothing while null), from the Library's story menu or
- * the reader's menu. Asks the VieNeu server for its voices on open; [onBusy] when another download runs.
+ * the reader's menu. Asks the VieNeu server for its voices on open; [onQueued] when the
+ * download waits for a running one.
  */
 @Composable
-fun ChapterDownloadSheetHost(viewModel: LibraryViewModel, start: DownloadStart?, onDismiss: () -> Unit, onBusy: () -> Unit) {
+fun ChapterDownloadSheetHost(viewModel: LibraryViewModel, start: DownloadStart?, onDismiss: () -> Unit, onQueued: () -> Unit) {
     val speechSettings by viewModel.speechSettings.collectAsStateWithLifecycle()
     val vieneuVoices by viewModel.vieneuVoices.collectAsStateWithLifecycle()
     val downloadCounts by viewModel.downloadCounts.collectAsStateWithLifecycle()
+    val download by viewModel.download.collectAsStateWithLifecycle()
     LaunchedEffect(start != null) { if (start != null) viewModel.loadVieneuVoices() }
     if (start == null) return
     DownloadChaptersSheet(
@@ -50,10 +54,11 @@ fun ChapterDownloadSheetHost(viewModel: LibraryViewModel, start: DownloadStart?,
         downloaded = downloadCounts[start.bookId] ?: 0,
         settings = speechSettings ?: return,
         vieneuVoices = vieneuVoices,
+        queues = download is DownloadState.Running,
         onDismiss = onDismiss,
         onDownload = { count, voice ->
             onDismiss()
-            if (!viewModel.startDownload(start, count, voice)) onBusy()
+            if (viewModel.startDownload(start, count, voice) == DownloadStartResult.Queued) onQueued()
         },
     )
 }

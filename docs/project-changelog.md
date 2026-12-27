@@ -2,6 +2,17 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.23.0] - 2026-12-28
+
+### Added
+
+- Hàng đợi tải: đang tải một truyện vẫn chọn tải tiếp truyện khác được. Nút trong bảng tải đổi thành **Thêm N chương vào hàng đợi**, các truyện được tải lần lượt theo thứ tự thêm, mỗi truyện giữ số chương và giọng đã chọn. Thêm lại một truyện đang chờ thì lựa chọn mới thay lựa chọn cũ.
+- Màn **Tải xuống**, tab Đang tải: danh sách truyện đang chờ, bỏ từng truyện hoặc bỏ hết. Truyện tải lỗi không chặn các truyện sau mà nằm ở mục **Chưa tải xong**, có nút Thử lại để tải tiếp từ chương lỗi.
+
+### Changed
+
+- **Dừng** chỉ dừng truyện đang tải; truyện kế tiếp trong hàng đợi bắt đầu ngay.
+
 ## [0.22.2] - 2026-12-24
 
 ### Fixed

@@ -26,7 +26,6 @@ import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.download.DownloadState
 import com.trangnx.ttsbrowser.ui.browser.message
 import com.trangnx.ttsbrowser.ui.theme.Spacing
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
 
 /**
@@ -41,6 +40,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
     val opening by viewModel.opening.collectAsStateWithLifecycle()
     val downloadCounts by viewModel.downloadCounts.collectAsStateWithLifecycle()
     val download by viewModel.download.collectAsStateWithLifecycle()
+    val queuedDownloads by viewModel.queuedDownloads.collectAsStateWithLifecycle()
     val unseenChapters by viewModel.unseenChapters.collectAsStateWithLifecycle()
     val scanning by viewModel.scanning.collectAsStateWithLifecycle()
     var downloadFor by remember { mutableStateOf<DownloadStart?>(null) }
@@ -63,10 +63,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
         viewModel.coverFailed.collect { snackbar.showSnackbar(resources.getString(R.string.library_cover_failed)) }
     }
     LaunchedEffect(viewModel) {
-        viewModel.download.filterIsInstance<DownloadState.Finished>().collect { finished ->
-            viewModel.clearFinishedDownload()
-            snackbar.showSnackbar(downloadResultText(resources, finished))
-        }
+        viewModel.downloadResults.collect { snackbar.showSnackbar(downloadResultText(resources, it)) }
     }
 
     val list = books ?: return
@@ -82,7 +79,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
                 onOpenDownloads,
             )
             (download as? DownloadState.Running)?.let {
-                DownloadProgressCard(it, viewModel::cancelDownload, onOpenDownloads, Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm))
+                DownloadProgressCard(it, queuedDownloads, viewModel::cancelDownload, onOpenDownloads, Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm))
             }
             if (list.isEmpty()) {
                 LibraryEmptyState(onOpenBrowser, Modifier.weight(1f))
@@ -128,7 +125,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
     }
 
     ChapterDownloadSheetHost(viewModel, downloadFor, onDismiss = { downloadFor = null }) {
-        scope.launch { snackbar.showSnackbar(resources.getString(R.string.download_busy)) }
+        scope.launch { snackbar.showSnackbar(resources.getString(R.string.download_queued)) }
     }
 
     toDelete?.let { item ->

@@ -17,6 +17,7 @@ import com.trangnx.ttsbrowser.download.ChapterDownloader
 import com.trangnx.ttsbrowser.download.DownloadVoice
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuVoice
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
+import com.trangnx.ttsbrowser.download.DownloadStartResult
 import com.trangnx.ttsbrowser.download.DownloadState
 import com.trangnx.ttsbrowser.download.NewChapterScanner
 import com.trangnx.ttsbrowser.download.ScanTarget
@@ -36,8 +37,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -69,6 +70,15 @@ class LibraryViewModel(
 
     val download: StateFlow<DownloadState> = downloader.state
 
+    /** Number of stories waiting for the running download. */
+    val queuedDownloads: StateFlow<Int> = downloader.queue.map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), 0)
+
+    private val downloadResultEvents = Channel<DownloadState.Finished>(Channel.UNLIMITED)
+
+    /** Each ended download, once. */
+    val downloadResults: Flow<DownloadState.Finished> = downloadResultEvents.receiveAsFlow()
+
     /**
      * Story id → chapters found by the latest scan and not read or downloaded since. A story is absent when
      * it was not scanned, or its reading moved outside what the scan covered.
@@ -93,8 +103,9 @@ class LibraryViewModel(
         }
         // A scan that stopped early goes on from the chapters just downloaded.
         viewModelScope.launch {
-            downloader.run.filter { it?.result != null }.collect { run ->
-                val bookId = run?.bookId ?: return@collect
+            downloader.results.collect { finished ->
+                downloadResultEvents.trySend(finished)
+                val bookId = finished.bookId
                 if (scanner.results.value[bookId]?.atLeast == true) {
                     scanner.scan(library.books.first().scanTargets().filter { it.bookId == bookId })
                 }
@@ -134,19 +145,17 @@ class LibraryViewModel(
     }
 
     /**
-     * Downloads [count] chapters from [start], with audio made by [voice] (null: text only); `false` if
-     * another download runs.
+     * Downloads [count] chapters from [start], with audio made by [voice] (null: text only); it waits
+     * in the queue while another download runs.
      */
-    fun startDownload(start: DownloadStart, count: Int, voice: DownloadVoice?): Boolean =
+    fun startDownload(start: DownloadStart, count: Int, voice: DownloadVoice?): DownloadStartResult =
         downloader.start(start.bookId, start.bookTitle, start.chapterUrl, count) { voice?.let { audioMakerFor(it) } }
 
     fun cancelDownload() = downloader.cancel()
 
-    fun clearFinishedDownload() = downloader.clearFinished()
-
     fun deleteDownloads(item: BookWithProgress) {
-        // A running download of this story would store chapters again right after.
-        if ((download.value as? DownloadState.Running)?.bookId == item.book.id) downloader.cancel()
+        // A running or waiting download of this story would store chapters again right after.
+        downloader.forget(item.book.id)
         viewModelScope.launch {
             try {
                 offline.deleteForBook(item.book.id)
@@ -246,7 +255,7 @@ class LibraryViewModel(
     suspend fun audioBytesOf(item: BookWithProgress): Long = offline.audioBytes(item.book.id)
 
     fun delete(item: BookWithProgress) {
-        if ((download.value as? DownloadState.Running)?.bookId == item.book.id) downloader.cancel()
+        downloader.forget(item.book.id)
         viewModelScope.launch {
             try {
                 // Removes the made audio too, which the database cascade does not reach.

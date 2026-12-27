@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,7 +57,7 @@ class ChapterDownloaderTest {
     fun downloadsTheChosenNumberOfChaptersFollowingNextLinks() {
         val site = FakeSite(last = 10)
         val downloader = downloader(site)
-        assertTrue(downloader.start(1, "Truyện", url(3), count = 4))
+        assertEquals(DownloadStartResult.Started, downloader.start(1, "Truyện", url(3), count = 4))
         assertEquals(listOf(url(3), url(4), url(5), url(6)), site.loaded)
         assertEquals(setOf(url(3), url(4), url(5), url(6)), dao.rows.value.keys)
         assertEquals(DownloadState.Finished(1, "Truyện", done = 4, reachedEnd = false), downloader.state.value)
@@ -91,11 +90,11 @@ class ChapterDownloaderTest {
 
         site.failAt = null
 
-        assertTrue(downloader.retry())
+        assertEquals(DownloadStartResult.Started, downloader.retry())
         assertEquals(DownloadState.Finished(1, "T", done = 5, reachedEnd = false), downloader.state.value)
         assertEquals((1..5).map(::url), downloader.run.value!!.chapters.map { it.url })
         assertTrue(downloader.run.value!!.chapters.all { it.step == ChapterStep.Done })
-        assertFalse(downloader.retry())
+        assertEquals(DownloadStartResult.Rejected, downloader.retry())
     }
 
     @Test
@@ -120,7 +119,7 @@ class ChapterDownloaderTest {
 
     @Test
     fun rejectsInvalidCount() {
-        assertFalse(downloader(FakeSite(last = 3)).start(1, "T", url(1), count = 0))
+        assertEquals(DownloadStartResult.Rejected, downloader(FakeSite(last = 3)).start(1, "T", url(1), count = 0))
     }
 
     @Test

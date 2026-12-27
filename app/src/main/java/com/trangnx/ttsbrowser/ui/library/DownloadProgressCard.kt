@@ -33,10 +33,17 @@ import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /**
  * The running download under the library's title: spinner, "Đang tải và tạo audio <story>: 12/50" on one
- * line over a thin progress line, and "Dừng". A tap anywhere else opens the downloads screen.
+ * line over a thin progress line, and "Dừng"; under it, how many
+ * stories are [queued] behind it. A tap anywhere else opens the downloads screen.
  */
 @Composable
-internal fun DownloadProgressCard(state: DownloadState.Running, onStop: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun DownloadProgressCard(
+    state: DownloadState.Running,
+    queued: Int,
+    onStop: () -> Unit,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     AppCard(
         modifier = modifier.fillMaxWidth(),
@@ -60,6 +67,13 @@ internal fun DownloadProgressCard(state: DownloadState.Running, onStop: () -> Un
                 val progress = if (state.total > 0) (state.done.toFloat() / state.total).coerceIn(0f, 1f) else 0f
                 Box(Modifier.fillMaxWidth().height(ProgressLineMedium).clip(MaterialTheme.shapes.extraSmall).background(colors.outlineVariant)) {
                     Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(colors.primary))
+                }
+                if (queued > 0) {
+                    Text(
+                        stringResource(R.string.download_progress_queued, queued),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
                 }
             }
             AppButton(stringResource(R.string.download_stop), onClick = onStop, variant = ButtonVariant.Secondary)

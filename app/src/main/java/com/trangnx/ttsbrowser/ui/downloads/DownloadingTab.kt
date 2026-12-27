@@ -47,21 +47,36 @@ import com.trangnx.ttsbrowser.ui.theme.SmallSpinnerSize
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /**
- * The latest download: a summary card, then its chapters with the newest (the one in progress) first.
- * A failed chapter of a finished download has a retry button that continues the download from it.
+ * The latest download: a summary card, the stories waiting in [queue] and those that [failed] before, then
+ * its chapters with the newest (the one in progress) first. A failed chapter of a finished download has a
+ * retry button that continues the download from it.
  */
 @Composable
-fun DownloadingTab(run: DownloadRun?, onCancel: () -> Unit, onRetry: () -> Unit) {
-    if (run == null) {
+fun DownloadingTab(
+    run: DownloadRun?,
+    queue: List<DownloadRun>,
+    failed: List<DownloadRun>,
+    onCancel: () -> Unit,
+    onRetry: (DownloadRun) -> Unit,
+    onRemove: (Long) -> Unit,
+    onClearQueue: () -> Unit,
+) {
+    if (run == null && queue.isEmpty() && failed.isEmpty()) {
         EmptyState(stringResource(R.string.downloads_running_empty), icon = Icons.Outlined.Download)
         return
     }
-    val chapters = run.chapters.withIndex().reversed()
+    val chapters = run?.chapters.orEmpty().withIndex().reversed()
     LazyColumn(Modifier.fillMaxSize()) {
-        item { RunSummary(run, onCancel) }
+        if (run != null) item(key = "summary") { RunSummary(run, onCancel) }
+        queueSection(queue, onRemove, onClearQueue)
+        failedSection(failed, onRetry)
+        if (chapters.isNotEmpty() && (queue.isNotEmpty() || failed.isNotEmpty())) {
+            item(key = "chapters") { SectionHeading(stringResource(R.string.downloads_chapters_heading)) }
+        }
         itemsIndexed(chapters, key = { _, it -> it.index }) { position, (index, chapter) ->
             if (position > 0) HorizontalDivider(thickness = Hairline, color = MaterialTheme.colorScheme.outlineVariant)
-            ChapterRow(index + 1, chapter, onRetry.takeIf { !run.running && chapter.step == ChapterStep.Failed })
+            val retry = run?.takeIf { !it.running && chapter.step == ChapterStep.Failed }?.let { { onRetry(it) } }
+            ChapterRow(index + 1, chapter, retry)
         }
     }
 }
