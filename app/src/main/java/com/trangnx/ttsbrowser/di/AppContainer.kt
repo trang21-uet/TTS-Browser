@@ -177,7 +177,7 @@ class AppContainer(context: Context) {
     }
 
     /** Opens chapters without the browser tab: a downloaded copy if there is one, otherwise the page. */
-    val chapterLoader: ChapterLoader by lazy { OfflineFirstChapterLoader(offlineChapterRepository, headlessPageLoader) }
+    val chapterLoader: ChapterLoader by lazy { OfflineFirstChapterLoader(offlineChapterRepository, headlessPageLoader, appScope) }
 
     val chapterDownloader: ChapterDownloader by lazy { ChapterDownloader(appScope, headlessPageLoader, offlineChapterRepository) }
     val newChapterScanner: NewChapterScanner by lazy { 
@@ -200,7 +200,9 @@ class AppContainer(context: Context) {
 
     private suspend fun savedVieneuClient() = vieneuClient(settingsRepository.speechSettings.first().vieneuServer)
 
-    val adjacentChapterLoader: AdjacentChapterLoader by lazy { AdjacentChapterLoader(appScope, chapterLoader, playbackConnection) }
+    val adjacentChapterLoader: AdjacentChapterLoader by lazy {
+        AdjacentChapterLoader(appScope, chapterLoader, offlineChapterRepository, playbackConnection)
+    }
 
     val progressTracker: ProgressTracker by lazy { ProgressTracker(appScope, libraryRepository, playbackConnection) }
 

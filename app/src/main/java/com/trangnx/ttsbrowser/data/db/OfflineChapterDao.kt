@@ -11,6 +11,10 @@ interface OfflineChapterDao {
     @Query("SELECT * FROM offline_chapter WHERE url = :url OR requestedUrl = :url LIMIT 1")
     suspend fun find(url: String): OfflineChapterEntity?
 
+    /** The next link of the downloaded chapter whose own URL is [url]; null while it has none or is not stored. */
+    @Query("SELECT nextUrl FROM offline_chapter WHERE url = :url")
+    fun observeNextUrl(url: String): Flow<String?>
+
     @Upsert
     suspend fun upsert(chapter: OfflineChapterEntity)
 

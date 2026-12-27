@@ -28,6 +28,7 @@ class DownloadQueueTest {
         override suspend fun find(url: String) = saved[url]
         override suspend fun upsert(chapter: OfflineChapterEntity) { saved[chapter.url] = chapter }
         override fun observeCounts() = emptyFlow<List<OfflineChapterCount>>()
+        override fun observeNextUrl(url: String): kotlinx.coroutines.flow.Flow<String?> = kotlinx.coroutines.flow.emptyFlow<String?>()
         override fun observeUrls() = emptyFlow<List<OfflineChapterUrls>>()
         override fun observeSummaries() = emptyFlow<List<OfflineChapterSummary>>()
         override suspend fun deleteForBook(bookId: Long) = Unit

@@ -2,6 +2,12 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.23.1] - 2026-12-28
+
+### Fixed
+
+- Mở hoặc chuyển sang chương đã tải luôn hiện ngay, kể cả chương mới nhất. Trước đây chương đã tải mà chưa có link chương sau vẫn phải chờ tải trang web. Nay app tìm link chương sau ở chế độ nền; tìm được thì nút **Chương sau** tự bật.
+
 ## [0.23.0] - 2026-12-28
 
 ### Added

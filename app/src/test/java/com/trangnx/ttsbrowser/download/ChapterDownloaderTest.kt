@@ -9,12 +9,15 @@ import com.trangnx.ttsbrowser.extraction.ChapterLoader
 import com.trangnx.ttsbrowser.extraction.ContentSource
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
 import com.trangnx.ttsbrowser.extraction.OfflineFirstChapterLoader
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,6 +32,7 @@ class ChapterDownloaderTest {
         }
         override fun observeCounts(): Flow<List<OfflineChapterCount>> =
             rows.map { all -> all.values.groupBy { it.bookId }.map { (id, list) -> OfflineChapterCount(id, list.size) } }
+        override fun observeNextUrl(url: String): kotlinx.coroutines.flow.Flow<String?> = rows.map { it[url]?.nextUrl }
         override fun observeUrls() = kotlinx.coroutines.flow.emptyFlow<List<com.trangnx.ttsbrowser.data.db.OfflineChapterUrls>>()
         override fun observeSummaries() = kotlinx.coroutines.flow.flowOf(emptyList<com.trangnx.ttsbrowser.data.db.OfflineChapterSummary>())
         override suspend fun deleteForBook(bookId: Long) {
@@ -126,7 +130,7 @@ class ChapterDownloaderTest {
     fun offlineFirstLoaderReadsDownloadedChapterWithoutTheSite() = runBlocking {
         downloader(FakeSite(last = 5)).start(1, "T", url(1), count = 2)
         val site = FakeSite(last = 5)
-        val loader = OfflineFirstChapterLoader(store, site)
+        val loader = OfflineFirstChapterLoader(store, site, CoroutineScope(Dispatchers.Unconfined))
 
         val offline = loader.load(url(2)) as ExtractionResult.Success
         assertEquals(chapter(2, url(3)), offline.chapter)
@@ -150,22 +154,50 @@ class ChapterDownloaderTest {
     fun newestDownloadedChapterKeepsTheTextItsAudioWasMadeFrom() = runBlocking {
         downloader(FakeSite(last = 2)).start(1, "T", url(1), count = 2)
 
-        val opened = OfflineFirstChapterLoader(store, EditedSite(next = null)).load(url(2)) as ExtractionResult.Success
+        val opened = OfflineFirstChapterLoader(store, EditedSite(next = null), CoroutineScope(Dispatchers.Unconfined)).load(url(2)) as ExtractionResult.Success
 
         assertEquals(chapter(2, null).paragraphs, opened.chapter.paragraphs)
         assertEquals(chapter(2, null).paragraphs, opened.sentences.map { it.text })
-        assertEquals(9, opened.chapter.totalChapters)
     }
 
     @Test
     fun newestDownloadedChapterGainsOnlyTheNextLink() = runBlocking {
         downloader(FakeSite(last = 2)).start(1, "T", url(1), count = 2)
 
-        val opened = OfflineFirstChapterLoader(store, EditedSite(next = url(3))).load(url(2)) as ExtractionResult.Success
+        OfflineFirstChapterLoader(store, EditedSite(next = url(3)), CoroutineScope(Dispatchers.Unconfined)).load(url(2))
 
-        assertEquals(url(3), opened.chapter.nextUrl)
-        assertEquals(chapter(2, null).paragraphs, opened.chapter.paragraphs)
         assertEquals(chapter(2, url(3)), store.find(url(2)))
+        assertEquals(url(3), store.nextUrl(url(2)).first())
+    }
+
+    @Test
+    fun newestDownloadedChapterOpensWithoutWaitingForItsPage() = runBlocking {
+        downloader(FakeSite(last = 2)).start(1, "T", url(1), count = 2)
+        val page = CompletableDeferred<ExtractionResult>()
+        var checks = 0
+        val slowSite = ChapterLoader {
+            checks++
+            page.await()
+        }
+        val loader = OfflineFirstChapterLoader(store, slowSite, CoroutineScope(Dispatchers.Unconfined))
+
+        val opened = withTimeout(5_000) {
+            loader.load(url(2))
+            loader.load(url(2)) as ExtractionResult.Success
+        }
+        assertEquals(chapter(2, null), opened.chapter)
+        assertEquals(1, checks)
+
+        page.complete(EditedSite(next = url(3)).load(url(2)))
+        assertEquals(url(3), store.nextUrl(url(2)).first())
+    }
+
+    @Test
+    fun newestDownloadedChapterOpensWhenItsPageFails() = runBlocking {
+        downloader(FakeSite(last = 2)).start(1, "T", url(1), count = 2)
+        val loader = OfflineFirstChapterLoader(store, { error("no network") }, CoroutineScope(Dispatchers.Unconfined))
+
+        assertEquals(chapter(2, null), (loader.load(url(2)) as ExtractionResult.Success).chapter)
     }
 
     @Test

@@ -51,6 +51,9 @@ class OfflineChapterRepository(
     /** The downloaded chapter reached by [url], or null. */
     suspend fun find(url: String): Chapter? = dao.find(url)?.let(::toChapter)
 
+    /** The next link stored for the downloaded chapter [url], also when it is found later; null: none. */
+    fun nextUrl(url: String): Flow<String?> = dao.observeNextUrl(url)
+
     /** Stores [chapter] of story [bookId], reached by [requestedUrl]; replaces an earlier download. */
     suspend fun save(bookId: Long, requestedUrl: String, chapter: Chapter) = dao.upsert(toEntity(bookId, requestedUrl, chapter))
 

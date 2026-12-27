@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.trangnx.ttsbrowser.TtsBrowserApp
 import com.trangnx.ttsbrowser.data.db.BookEntity
 import com.trangnx.ttsbrowser.data.repo.LibraryRepository
+import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
 import com.trangnx.ttsbrowser.data.settings.ReaderSettings
 import com.trangnx.ttsbrowser.data.settings.ReaderFont
 import com.trangnx.ttsbrowser.data.settings.ReaderTextColor
@@ -31,7 +32,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -50,6 +55,7 @@ class ReaderViewModel(
     private val library: LibraryRepository,
     private val sleepTimer: SleepTimer,
     private val chapterLoader: ChapterLoader,
+    private val offline: OfflineChapterRepository,
 ) : ViewModel() {
 
     private val _shown = MutableStateFlow<LoadedChapter?>(null)
@@ -74,7 +80,7 @@ class ReaderViewModel(
             try {
                 val result = chapterLoader.load(url)
                 // The reader or player may have moved on while the page was loading.
-                if (request != chapterRequest || _shown.value !== from) return@launch
+                if (request != chapterRequest || !isShowing(from)) return@launch
                 when (result) {
                     is ExtractionResult.Success -> show(LoadedChapter(result.chapter, result.sentences), continuing = true)
                     is ExtractionResult.Failure -> _chapterError.value = result.reason
@@ -82,7 +88,7 @@ class ReaderViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                if (request == chapterRequest && _shown.value === from) {
+                if (request == chapterRequest && isShowing(from)) {
                     _chapterError.value = ExtractionResult.Reason.LoadFailed
                 }
             } finally {
@@ -90,6 +96,9 @@ class ReaderViewModel(
             }
         }
     }
+
+    /** By page: the shown chapter may have gained its next link meanwhile. */
+    private fun isShowing(chapter: LoadedChapter) = _shown.value?.chapter?.url == chapter.chapter.url
 
     /** Leaving the reader cancels its pending navigation and destroys the temporary WebView. */
     fun cancelChapterNavigation() {
@@ -128,6 +137,22 @@ class ReaderViewModel(
                 previousUrl = url
             }
         }
+        viewModelScope.launch { followLateNextLinks() }
+    }
+
+    /** A downloaded newest chapter opens without a next link; shows the link once its page has been checked. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun followLateNextLinks() {
+        _shown.map { it?.chapter?.takeIf { chapter -> chapter.nextUrl == null }?.url }
+            .distinctUntilChanged()
+            .flatMapLatest { url ->
+                if (url == null) emptyFlow()
+                else offline.nextUrl(url).filterNotNull().map { url to it }.catch { if (it !is SQLException) throw it }
+            }
+            .collect { (url, nextUrl) ->
+                val shown = _shown.value?.takeIf { it.chapter.url == url && it.chapter.nextUrl == null } ?: return@collect
+                show(shown.copy(chapter = shown.chapter.copy(nextUrl = nextUrl)), continuing = false)
+            }
     }
 
     /** Null until read, so the reader does not flash the default font size. */
@@ -253,6 +278,7 @@ class ReaderViewModel(
                     container.libraryRepository,
                     container.sleepTimer,
                     container.chapterLoader,
+                    container.offlineChapterRepository,
                 )
             }
         }
