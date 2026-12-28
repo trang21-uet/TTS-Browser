@@ -33,6 +33,7 @@ import com.trangnx.ttsbrowser.TtsBrowserApp
 import com.trangnx.ttsbrowser.playback.LoadedChapter
 import com.trangnx.ttsbrowser.ui.browser.BrowserScreen
 import com.trangnx.ttsbrowser.ui.browser.BrowserViewModel
+import com.trangnx.ttsbrowser.ui.browser.ExtractionUiState
 import com.trangnx.ttsbrowser.ui.browser.ExtractionViewModel
 import com.trangnx.ttsbrowser.ui.browser.rememberBrowserWebView
 import com.trangnx.ttsbrowser.ui.common.rememberBarsVisibility
@@ -86,11 +87,13 @@ fun AppNavHost() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
 
-    // Browser tab only: scrolling the page down tucks away the address bar and the bottom bars.
+    // Browser tab only: scrolling the page down tucks away the address bar and the bottom bars, and so does
+    // picking blocks on the page, which has a bar of its own.
     val autoHide by container.settingsRepository.autoHideBars.collectAsStateWithLifecycle(initialValue = true)
     val bars = rememberBarsVisibility()
     val onBrowserTab = currentDestination?.route == TopLevelRoute.Browser.route
-    val hideBars = autoHide && bars.hidden && onBrowserTab
+    val extraction by extractionViewModel.state.collectAsStateWithLifecycle()
+    val hideBars = onBrowserTab && (extraction is ExtractionUiState.Picking || (autoHide && bars.hidden))
     LaunchedEffect(currentDestination?.route) { bars.show() }
 
     var readerDownload by remember { mutableStateOf<DownloadStart?>(null) }

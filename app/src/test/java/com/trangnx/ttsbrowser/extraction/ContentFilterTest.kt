@@ -50,6 +50,22 @@ class ContentFilterTest {
     }
 
     @Test
+    fun hidesTheAuthorsWordsToTheReadersAtTheEnd() {
+        val words = listOf(
+            "Chúc cả nhà ngủ ngon.",
+            "Đa tạ các đạo hữu lì xì em ạ, chúc cả nhà một năm mới thật nhiều sức khoẻ, vạn sự như ý.",
+            "Đạo hữu có lòng lì xì e thì thông tin đây ạ:",
+            "AgriBank: 0000 - TechcomBank: 0000",
+            "Momo: 0000 - Paypal: ten@example. com",
+            "Mời mọi người đăng ký kênh youtube để kênh đạt móc quan trọng là 10k sub ạ.",
+            "https://www.youtube.com/@Kenh",
+        )
+        val story = listOf(long, "“Chúc mọi người ngủ ngon.”", "Hắn chúc mọi người ngủ ngon.")
+        assertEquals(words, hiddenTexts(chapter("Chương 12", *(story + words).toTypedArray())))
+        assertEquals(emptyList<String>(), hiddenTexts(chapter("Chương 12", words[0], long, long)))
+    }
+
+    @Test
     fun leavesTheMiddleOfTheChapterAlone() {
         assertEquals(emptyList<String>(), hiddenTexts(chapter("Chương 12", long, "Tác giả: Mộng Nhập", long)))
     }

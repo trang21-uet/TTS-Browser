@@ -2,6 +2,7 @@ package com.trangnx.ttsbrowser.ui.rules
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,25 +53,28 @@ internal fun RuleEditorDialog(viewModel: ContentRulesViewModel, chapter: Chapter
         closeLabel = stringResource(R.string.action_close),
         onClose = onClose,
         actions = {
-            if (kind.onPage) {
+            // One row: with the keyboard open in landscape, two would leave no room for the field.
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                if (kind.onPage) {
+                    AppButton(
+                        stringResource(R.string.rules_try),
+                        { viewModel.tryPageRule(chapter.url, kind, value.trim(), rule) },
+                        Modifier.weight(1f),
+                        variant = ButtonVariant.Secondary,
+                        enabled = usable,
+                        loading = preview == PagePreview.Loading,
+                    )
+                }
                 AppButton(
-                    stringResource(R.string.rules_try),
-                    { viewModel.tryPageRule(chapter.url, kind, value.trim(), rule) },
-                    Modifier.fillMaxWidth(),
-                    variant = ButtonVariant.Secondary,
+                    stringResource(R.string.rules_save),
+                    {
+                        viewModel.save(chapter.url, scope, kind, value, replaces = rule)
+                        onClose()
+                    },
+                    Modifier.weight(1f),
                     enabled = usable,
-                    loading = preview == PagePreview.Loading,
                 )
             }
-            AppButton(
-                stringResource(R.string.rules_save),
-                {
-                    viewModel.save(chapter.url, scope, kind, value, replaces = rule)
-                    onClose()
-                },
-                Modifier.fillMaxWidth(),
-                enabled = usable,
-            )
         },
     ) {
         MenuField(
