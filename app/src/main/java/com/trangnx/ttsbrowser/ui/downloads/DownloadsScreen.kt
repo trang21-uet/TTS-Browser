@@ -19,6 +19,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,7 +31,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.settings.SpeechEngine
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
+import com.trangnx.ttsbrowser.download.DownloadRun
 import com.trangnx.ttsbrowser.download.DownloadVoice
+import com.trangnx.ttsbrowser.tts.vieneu.VieneuVoice
 import com.trangnx.ttsbrowser.ui.common.LoadingState
 
 private const val TAB_DOWNLOADING = 0
@@ -43,6 +48,8 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenPage: (String) -> Unit, viewModel:
     val downloaded by viewModel.downloaded.collectAsStateWithLifecycle()
     val queue by viewModel.queue.collectAsStateWithLifecycle()
     val failed by viewModel.failed.collectAsStateWithLifecycle()
+    val speechSettings by viewModel.speechSettings.collectAsStateWithLifecycle()
+    var changeVoiceOf by remember { mutableStateOf<DownloadRun?>(null) }
     var tab by rememberSaveable { mutableIntStateOf(if (run?.running == true || run?.failed == true || failed.isNotEmpty()) TAB_DOWNLOADING else TAB_DOWNLOADED) }
     Scaffold(
         // The parent tab's padding already covers the system bars.
@@ -69,12 +76,22 @@ fun DownloadsScreen(onBack: () -> Unit, onOpenPage: (String) -> Unit, viewModel:
                     run, queue, failed,
                     onCancel = viewModel::cancel,
                     onRetry = viewModel::retry,
+                    onChangeVoice = { changeVoiceOf = it },
                     onOpenPage = onOpenPage,
                     onRemove = viewModel::removeFromQueue,
                     onClearQueue = viewModel::clearQueue,
                 )
                 else -> downloaded?.let { DownloadedTab(it, viewModel::deleteBook) } ?: LoadingState()
             }
+        }
+    }
+    val stopped = changeVoiceOf
+    val settings = speechSettings
+    if (stopped != null && settings != null) {
+        val vieneuVoices by produceState(emptyList<VieneuVoice>()) { value = viewModel.vieneuVoices() }
+        ChangeVoiceSheet(stopped, settings, vieneuVoices, onDismiss = { changeVoiceOf = null }) { voice ->
+            changeVoiceOf = null
+            viewModel.retryWithVoice(stopped, voice)
         }
     }
 }

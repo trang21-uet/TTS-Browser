@@ -18,15 +18,20 @@ interface OfflineChapterDao {
     @Upsert
     suspend fun upsert(chapter: OfflineChapterEntity)
 
-    @Query("SELECT bookId, COUNT(*) AS count FROM offline_chapter GROUP BY bookId")
+    /** The chapter whose own URL is [url] has all it was to be downloaded with. */
+    @Query("UPDATE offline_chapter SET audioPending = 0 WHERE url = :url")
+    suspend fun clearAudioPending(url: String)
+
+    /** Chapters still waiting for their audio are left out, here and in [observeUrls]. */
+    @Query("SELECT bookId, COUNT(*) AS count FROM offline_chapter WHERE audioPending = 0 GROUP BY bookId")
     fun observeCounts(): Flow<List<OfflineChapterCount>>
 
-    @Query("SELECT url, requestedUrl FROM offline_chapter")
+    @Query("SELECT url, requestedUrl FROM offline_chapter WHERE audioPending = 0")
     fun observeUrls(): Flow<List<OfflineChapterUrls>>
 
     /** Every downloaded chapter without its text, by story and then in download order. */
     @Query(
-        "SELECT o.url, o.bookId, b.title AS bookTitle, o.title, o.savedAt FROM offline_chapter o " +
+        "SELECT o.url, o.bookId, b.title AS bookTitle, o.title, o.savedAt, o.audioPending FROM offline_chapter o " +
             "JOIN book b ON b.id = o.bookId ORDER BY b.title, o.bookId, o.savedAt",
     )
     fun observeSummaries(): Flow<List<OfflineChapterSummary>>

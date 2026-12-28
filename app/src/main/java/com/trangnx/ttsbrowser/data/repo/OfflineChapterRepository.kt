@@ -22,7 +22,7 @@ data class DownloadedChapter(val chapter: OfflineChapterSummary, val audio: Chap
 /** A story's downloaded chapters, in download order. */
 data class BookDownloads(val bookId: Long, val bookTitle: String, val chapters: List<DownloadedChapter>) {
     val audioBytes: Long get() = chapters.sumOf { it.audio?.bytes ?: 0L }
-    val chaptersWithAudio: Int get() = chapters.count { (it.audio?.sentences ?: 0) > 0 }
+    val chaptersWithAudio: Int get() = chapters.count { !it.chapter.audioPending && (it.audio?.sentences ?: 0) > 0 }
 }
 
 /** Chapters of saved stories downloaded ahead for reading without loading the page, and their [audio]. */
@@ -31,10 +31,10 @@ class OfflineChapterRepository(
     private val audio: AudioDiskStore? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    /** Book id → number of downloaded chapters (books without any are absent). */
+    /** Book id → number of downloaded chapters, without those whose audio is not done (books without any are absent). */
     val counts: Flow<Map<Long, Int>> = dao.observeCounts().map { rows -> rows.associate { it.bookId to it.count } }
 
-    /** Every URL that finds a downloaded chapter. */
+    /** Every URL that finds a downloaded chapter, without those whose audio is not done. */
     val urls: Flow<Set<String>> = dao.observeUrls().map { rows -> rows.flatMapTo(HashSet()) { listOf(it.url, it.requestedUrl) } }
 
     /**
@@ -56,8 +56,20 @@ class OfflineChapterRepository(
     /** The next link stored for the downloaded chapter [url], also when it is found later; null: none. */
     fun nextUrl(url: String): Flow<String?> = dao.observeNextUrl(url)
 
-    /** Stores [chapter] of story [bookId], reached by [requestedUrl]; replaces an earlier download. */
-    suspend fun save(bookId: Long, requestedUrl: String, chapter: Chapter) = dao.upsert(toEntity(bookId, requestedUrl, chapter))
+    /**
+     * Stores [chapter] of story [bookId], reached by [requestedUrl]; replaces an earlier download. [withAudio]: it
+     * counts as downloaded only after [markComplete], unless the same text was complete before.
+     */
+    suspend fun save(bookId: Long, requestedUrl: String, chapter: Chapter, withAudio: Boolean = false) {
+        val entity = toEntity(bookId, requestedUrl, chapter)
+        dao.upsert(entity.copy(audioPending = withAudio && !isComplete(entity)))
+    }
+
+    private suspend fun isComplete(entity: OfflineChapterEntity): Boolean =
+        dao.find(entity.url)?.let { it.url == entity.url && it.text == entity.text && !it.audioPending } == true
+
+    /** The downloaded chapter whose own URL is [url] has its audio, or is wanted without. */
+    suspend fun markComplete(url: String) = dao.clearAudioPending(url)
 
     /**
      * Gives the downloaded chapter reached by [url] the next link its page, loaded again as [fresh], has by now;
@@ -68,11 +80,13 @@ class OfflineChapterRepository(
         if (old.url == fresh.url && fresh.nextUrl != null) dao.upsert(old.copy(nextUrl = fresh.nextUrl))
     }
 
-    /** Gives the downloaded chapter [fresh] was read again from its new text; null if it is not stored any more. */
-    suspend fun replaceText(fresh: Chapter): Chapter? {
+    /** Gives the downloaded chapter [fresh] was read again from its new text; null if it is not stored any more. [withAudio]: as in [save]. */
+    suspend fun replaceText(fresh: Chapter, withAudio: Boolean = false): Chapter? {
         val old = dao.find(fresh.url)?.takeIf { it.url == fresh.url } ?: return null
         val chapter = fresh.copy(nextUrl = fresh.nextUrl ?: old.nextUrl, prevUrl = fresh.prevUrl ?: old.prevUrl)
-        dao.upsert(toEntity(old.bookId, old.requestedUrl, chapter).copy(savedAt = old.savedAt))
+        val entity = toEntity(old.bookId, old.requestedUrl, chapter)
+        val pending = old.audioPending || (withAudio && !isComplete(entity))
+        dao.upsert(entity.copy(savedAt = old.savedAt, audioPending = pending))
         return chapter
     }
 

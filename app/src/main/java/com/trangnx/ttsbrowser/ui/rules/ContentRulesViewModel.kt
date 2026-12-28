@@ -11,7 +11,6 @@ import com.trangnx.ttsbrowser.data.repo.BookDownloads
 import com.trangnx.ttsbrowser.data.repo.ContentRuleRepository
 import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
-import com.trangnx.ttsbrowser.download.ChapterAudioMaker
 import com.trangnx.ttsbrowser.download.ChapterDownloader
 import com.trangnx.ttsbrowser.download.DownloadVoice
 import com.trangnx.ttsbrowser.extraction.Chapter
@@ -46,7 +45,6 @@ class ContentRulesViewModel(
     private val downloader: ChapterDownloader,
     private val settings: SettingsRepository,
     private val pages: HeadlessPageLoader,
-    private val audioMakerFor: suspend (DownloadVoice) -> ChapterAudioMaker?,
 ) : ViewModel() {
     fun rulesFor(url: String): Flow<ContentRules> = rules.observe(url).catch { if (it !is SQLException) throw it }
 
@@ -124,10 +122,10 @@ class ContentRulesViewModel(
 
     /** Queues the offered chapters; new sentences get audio in the voice playback uses now. */
     fun acceptReload() {
-        for (book in _reloadOffer.value) {
-            downloader.reload(book.bookId, book.bookTitle, book.chapters.map { it.chapter.url }) {
-                DownloadVoice.from(settings.speechSettings.first())?.let { audioMakerFor(it) }
-            }
+        val books = _reloadOffer.value
+        viewModelScope.launch {
+            val voice = DownloadVoice.from(settings.speechSettings.first())
+            for (book in books) downloader.reload(book.bookId, book.bookTitle, book.chapters.map { it.chapter.url }, voice)
         }
         declineReload()
     }
@@ -146,7 +144,6 @@ class ContentRulesViewModel(
                     container.chapterDownloader,
                     container.settingsRepository,
                     container.headlessPageLoader,
-                    container::chapterAudioMaker,
                 )
             }
         }

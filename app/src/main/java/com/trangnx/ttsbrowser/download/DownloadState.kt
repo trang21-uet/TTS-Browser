@@ -17,7 +17,7 @@ sealed interface DownloadState {
     /**
      * Ended with [done] chapters. [failure] null: all asked for, or the story had no more chapters
      * ([reachedEnd]); [cancelled]: stopped by the user; [audioFailed]: a chapter's audio could not be made
-     * (its text is stored).
+     * (its text is stored, but it does not count as downloaded).
      */
     data class Finished(
         val bookId: Long,

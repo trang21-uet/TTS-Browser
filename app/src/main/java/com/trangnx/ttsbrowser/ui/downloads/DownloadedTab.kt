@@ -109,7 +109,8 @@ private fun BookRow(book: BookDownloads, expanded: Boolean, onToggle: () -> Unit
 
 @Composable
 private fun ChapterRow(item: DownloadedChapter) {
-    val audio = item.audio?.takeIf { it.sentences > 0 }
+    val pending = item.chapter.audioPending
+    val audio = item.audio?.takeIf { it.sentences > 0 && !pending }
     Row(
         Modifier.fillMaxWidth().padding(start = Spacing.xxl, end = Spacing.lg, top = Spacing.sm, bottom = Spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
@@ -119,9 +120,9 @@ private fun ChapterRow(item: DownloadedChapter) {
             Text(item.chapter.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 audio?.let { stringResource(R.string.downloads_chapter_audio, it.sentences, sizeLabel(LocalContext.current, it.bytes)) }
-                    ?: stringResource(R.string.downloads_chapter_no_audio),
+                    ?: stringResource(if (pending) R.string.downloads_chapter_audio_pending else R.string.downloads_chapter_no_audio),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (pending) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (audio != null) Icon(Icons.Outlined.GraphicEq, null, tint = MaterialTheme.colorScheme.tertiary)

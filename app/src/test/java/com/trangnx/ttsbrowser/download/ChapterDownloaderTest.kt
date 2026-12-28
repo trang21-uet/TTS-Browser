@@ -30,8 +30,11 @@ class ChapterDownloaderTest {
         override suspend fun upsert(chapter: OfflineChapterEntity) {
             rows.value = rows.value + (chapter.url to chapter)
         }
+        override suspend fun clearAudioPending(url: String) {
+            rows.value[url]?.let { rows.value = rows.value + (url to it.copy(audioPending = false)) }
+        }
         override fun observeCounts(): Flow<List<OfflineChapterCount>> =
-            rows.map { all -> all.values.groupBy { it.bookId }.map { (id, list) -> OfflineChapterCount(id, list.size) } }
+            rows.map { all -> all.values.filterNot { it.audioPending }.groupBy { it.bookId }.map { (id, list) -> OfflineChapterCount(id, list.size) } }
         override fun observeNextUrl(url: String): kotlinx.coroutines.flow.Flow<String?> = rows.map { it[url]?.nextUrl }
         override fun observeUrls() = kotlinx.coroutines.flow.emptyFlow<List<com.trangnx.ttsbrowser.data.db.OfflineChapterUrls>>()
         override fun observeSummaries() = kotlinx.coroutines.flow.flowOf(emptyList<com.trangnx.ttsbrowser.data.db.OfflineChapterSummary>())
@@ -165,6 +168,22 @@ class ChapterDownloaderTest {
         assertEquals(DownloadStartResult.Started, downloader.retry())
         assertEquals(listOf(url(4)), loaded)
         assertEquals(DownloadState.Finished(1, "T", done = 4, reachedEnd = false), downloader.state.value)
+    }
+
+    @Test
+    fun aChapterWithoutItsAudioDoesNotCountUntilItIsComplete() = runBlocking {
+        val downloader = downloader(FakeSite(last = 10))
+        val voice = DownloadVoice(com.trangnx.ttsbrowser.data.settings.SpeechEngine.Edge, "x")
+        downloader.start(1, "T", url(1), count = 2, voice = voice) // no maker: the voice fails
+        assertEquals(emptyMap<Long, Int>(), store.counts.first())
+        assertEquals(chapter(1, url(2)), store.find(url(1)))
+
+        downloader.retry(voice = null)
+        assertEquals(mapOf(1L to 2), store.counts.first())
+
+        // Complete chapters stay complete when another voice fails on them.
+        downloader.start(1, "T", url(1), count = 2, voice = voice)
+        assertEquals(mapOf(1L to 2), store.counts.first())
     }
 
     @Test

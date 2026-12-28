@@ -14,7 +14,6 @@ import com.trangnx.ttsbrowser.data.repo.LibraryRepository
 import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
 import com.trangnx.ttsbrowser.data.repo.StoryEditionRepository
 import com.trangnx.ttsbrowser.data.repo.StoryEditions
-import com.trangnx.ttsbrowser.download.ChapterAudioMaker
 import com.trangnx.ttsbrowser.download.ChapterDownloader
 import com.trangnx.ttsbrowser.download.DownloadVoice
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuVoice
@@ -66,7 +65,6 @@ class LibraryViewModel(
     private val downloader: ChapterDownloader,
     private val scanner: NewChapterScanner,
     private val editions: StoryEditionRepository,
-    private val audioMakerFor: suspend (DownloadVoice) -> ChapterAudioMaker?,
     private val listVieneuVoices: suspend () -> List<VieneuVoice>,
 ) : ViewModel() {
 
@@ -156,7 +154,7 @@ class LibraryViewModel(
      * in the queue while another download runs.
      */
     fun startDownload(start: DownloadStart, count: Int, voice: DownloadVoice?, edition: String?): DownloadStartResult =
-        downloader.start(start.bookId, start.bookTitle, start.chapterUrl, count, edition) { voice?.let { audioMakerFor(it) } }
+        downloader.start(start.bookId, start.bookTitle, start.chapterUrl, count, edition, voice)
 
     /** The editions known of the story of [start] and the one it is read in. */
     fun editionsOf(start: DownloadStart): Flow<StoryEditions> = editions.observe(start.readingUrl)
@@ -305,7 +303,6 @@ class LibraryViewModel(
                     container.chapterDownloader,
                     container.newChapterScanner,
                     container.storyEditionRepository,
-                    container::chapterAudioMaker,
                     container::vieneuVoices,
                 )
             }

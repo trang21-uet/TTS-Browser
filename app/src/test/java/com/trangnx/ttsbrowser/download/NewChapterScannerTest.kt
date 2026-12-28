@@ -25,6 +25,7 @@ class NewChapterScannerTest {
     private class EmptyDao : OfflineChapterDao {
         override suspend fun find(url: String): OfflineChapterEntity? = null
         override suspend fun upsert(chapter: OfflineChapterEntity) = Unit
+        override suspend fun clearAudioPending(url: String) = Unit
         override fun observeCounts(): Flow<List<OfflineChapterCount>> = emptyFlow()
         override fun observeNextUrl(url: String): kotlinx.coroutines.flow.Flow<String?> = kotlinx.coroutines.flow.emptyFlow<String?>()
         override fun observeUrls() = kotlinx.coroutines.flow.emptyFlow<List<com.trangnx.ttsbrowser.data.db.OfflineChapterUrls>>()

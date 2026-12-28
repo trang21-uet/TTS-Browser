@@ -27,6 +27,7 @@ class DownloadQueueTest {
     private val dao = object : OfflineChapterDao {
         override suspend fun find(url: String) = saved[url]
         override suspend fun upsert(chapter: OfflineChapterEntity) { saved[chapter.url] = chapter }
+        override suspend fun clearAudioPending(url: String) = Unit
         override fun observeCounts() = emptyFlow<List<OfflineChapterCount>>()
         override fun observeNextUrl(url: String): kotlinx.coroutines.flow.Flow<String?> = kotlinx.coroutines.flow.emptyFlow<String?>()
         override fun observeUrls() = emptyFlow<List<OfflineChapterUrls>>()

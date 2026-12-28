@@ -130,6 +130,7 @@ class ChapterAudioMakerTest {
             val rows = mutableMapOf<String, OfflineChapterEntity>()
             override suspend fun find(url: String) = rows[url]
             override suspend fun upsert(chapter: OfflineChapterEntity) { rows[chapter.url] = chapter }
+            override suspend fun clearAudioPending(url: String) { rows[url]?.let { rows[url] = it.copy(audioPending = false) } }
             override fun observeCounts() = flowOf(emptyList<com.trangnx.ttsbrowser.data.db.OfflineChapterCount>())
             override fun observeNextUrl(url: String): kotlinx.coroutines.flow.Flow<String?> = kotlinx.coroutines.flow.emptyFlow<String?>()
             override fun observeUrls() = kotlinx.coroutines.flow.emptyFlow<List<com.trangnx.ttsbrowser.data.db.OfflineChapterUrls>>()
@@ -142,8 +143,9 @@ class ChapterAudioMakerTest {
             site,
             OfflineChapterRepository(dao),
             pauseMs = 0,
+            audioMakerFor = { if (it.voice == "gone") null else maker() },
         )
-        downloader.start(1, "T", "https://site.vn/c-1", count = 3) { maker() }
+        downloader.start(1, "T", "https://site.vn/c-1", count = 3, voice = DownloadVoice(SpeechEngine.Edge, "voice-a"))
         assertEquals(DownloadState.Finished(1, "T", done = 0, reachedEnd = false, audioFailed = true), downloader.state.value)
         assertEquals(1, dao.rows.size) // the text stays stored
         val chapter = downloader.run.value!!.chapters.single()
@@ -151,6 +153,21 @@ class ChapterAudioMakerTest {
         assertEquals("Chương 1", chapter.title)
         assertEquals(sentences.size - 1, chapter.audioDone)
         assertEquals(sentences.size, chapter.audioTotal)
+        assertTrue(dao.rows.values.single().audioPending)
+        assertTrue(downloader.run.value!!.canChangeVoice)
+
+        // A voice that cannot be used at all fails too, instead of storing text only.
+        downloader.retry(voice = DownloadVoice(SpeechEngine.VieNeu, "gone"))
+        assertTrue((downloader.state.value as DownloadState.Finished).audioFailed)
+        assertTrue(dao.rows.values.single().audioPending)
+
+        failOn = null
+        val other = DownloadVoice(SpeechEngine.Edge, "voice-b")
+        assertEquals(DownloadStartResult.Started, downloader.retry(voice = other))
+        assertEquals(DownloadState.Finished(1, "T", done = 2, reachedEnd = true), downloader.state.value)
+        assertEquals(other, downloader.run.value!!.voice)
+        assertFalse(downloader.run.value!!.canChangeVoice)
+        assertTrue(dao.rows.values.none { it.audioPending })
     }
 
     @Test

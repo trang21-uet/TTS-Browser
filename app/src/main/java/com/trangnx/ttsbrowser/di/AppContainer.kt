@@ -214,7 +214,9 @@ class AppContainer(context: Context) {
         }
     }
 
-    val chapterDownloader: ChapterDownloader by lazy { ChapterDownloader(appScope, pageLoader, offlineChapterRepository) }
+    val chapterDownloader: ChapterDownloader by lazy {
+        ChapterDownloader(appScope, pageLoader, offlineChapterRepository, audioMakerFor = ::chapterAudioMaker)
+    }
     val newChapterScanner: NewChapterScanner by lazy {
         NewChapterScanner(
             appScope, pageLoader, offlineChapterRepository,

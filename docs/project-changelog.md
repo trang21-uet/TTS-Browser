@@ -2,6 +2,17 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.27.0] - 2026-12-29
+
+### Added
+
+- Lượt tải dừng vì giọng đã chọn bị lỗi (hoặc bạn bấm Dừng lúc đang tạo audio) có nút **Đổi giọng** trong màn **Tải xuống**: chọn giọng khác rồi **Tải tiếp** từ chương bị dừng. Chương đã xong giữ audio giọng cũ.
+
+### Fixed
+
+- Chương tải kèm audio mà chưa tạo xong audio không còn được tính là đã tải trong Thư viện, và vẫn nằm trong số chương mới để tải tiếp. Tab **Đã tải** ghi rõ "Chưa tải xong: có chữ, thiếu audio". Chữ của chương vẫn đọc được. Chương bị thiếu audio từ các bản trước không được nhận ra; muốn tạo lại thì xóa chương đã tải của truyện rồi tải lại.
+- Chọn giọng VieNeu mà app không có địa chỉ máy chủ dùng được thì lượt tải báo lỗi, không còn âm thầm chỉ tải chữ.
+
 ## [0.26.0] - 2026-12-29
 
 ### Added

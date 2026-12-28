@@ -165,7 +165,7 @@
     <string name="download_count">Số chương</string>
     <string name="download_count_hint">chương, từ 1 đến %1$d, đi lần lượt theo link Chương sau</string>
     <string name="download_count_invalid">Nhập một số từ 1 đến %1$d</string>
-    <string name="download_existing">Đã tải %1$d chương của truyện này; chương đã có sẽ không tải lại.</string>
+    <string name="download_existing">Đã tải %1$d chương của truyện này; chương đã có không tải lại chữ, chỉ tạo thêm audio nếu chưa có bằng giọng chọn dưới đây.</string>
     <string name="download_start">Tải %1$d chương</string>
     <string name="download_enqueue">Thêm %1$d chương vào hàng đợi</string>
     <string name="download_start_empty">Tải chương</string>
@@ -203,6 +203,7 @@
     <string name="downloads_book_summary">%1$d chương · %2$d có audio · %3$s</string>
     <string name="downloads_chapter_audio">Audio %1$d câu · %2$s</string>
     <string name="downloads_chapter_no_audio">Chỉ có chữ</string>
+    <string name="downloads_chapter_audio_pending">Chưa tải xong: có chữ, thiếu audio</string>
     <string name="downloads_delete_message">Xóa %1$d chương đã tải của %2$s cùng audio của chúng? Truyện vẫn ở trong Thư viện.</string>
     <string name="download_edition">Phiên bản</string>
     <string name="download_edition_linked">Theo trang web</string>
@@ -217,7 +218,10 @@
     <string name="download_voice_none_hint">Không tạo audio; khi nghe, từng câu được đọc như bình thường.</string>
     <string name="download_voice_hint">Audio được lưu vào máy; nghe chương đã tải không cần mạng.</string>
     <string name="download_voice_mismatch">Khác giọng đang dùng: audio này chỉ được phát khi Cài đặt chọn đúng giọng, tốc độ và cao độ này.</string>
-    <string name="download_audio_failed">Dừng sau %1$d chương: không tạo được audio. Hãy kiểm tra kết nối hoặc máy chủ giọng đọc rồi tải tiếp.</string>
+    <string name="download_audio_failed">Dừng sau %1$d chương: không tạo được audio. Hãy kiểm tra kết nối hoặc máy chủ giọng đọc rồi thử lại, hoặc đổi giọng trong màn Tải xuống.</string>
+    <string name="download_change_voice">Đổi giọng</string>
+    <string name="download_change_voice_kept">%1$s · %2$d chương đã xong giữ audio giọng cũ, các chương còn lại dùng giọng mới.</string>
+    <string name="download_continue">Tải tiếp</string>
     <string name="download_queued">Đã thêm vào hàng đợi. Truyện này được tải khi các truyện trước xong.</string>
     <string name="download_done">Đã tải %1$d chương của %2$s.</string>
     <string name="download_done_end">Đã tải %1$d chương của %2$s (hết chương).</string>

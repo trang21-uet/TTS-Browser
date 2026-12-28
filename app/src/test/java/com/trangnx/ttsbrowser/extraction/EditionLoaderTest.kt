@@ -40,6 +40,7 @@ class EditionLoaderTest {
         override suspend fun find(url: String) = rows[url] ?: rows.values.firstOrNull { it.requestedUrl == url }
         override fun observeNextUrl(url: String): Flow<String?> = emptyFlow()
         override suspend fun upsert(chapter: OfflineChapterEntity) { rows[chapter.url] = chapter }
+        override suspend fun clearAudioPending(url: String) = Unit
         override fun observeCounts(): Flow<List<OfflineChapterCount>> = emptyFlow()
         override fun observeUrls() = emptyFlow<List<com.trangnx.ttsbrowser.data.db.OfflineChapterUrls>>()
         override fun observeSummaries() = emptyFlow<List<com.trangnx.ttsbrowser.data.db.OfflineChapterSummary>>()

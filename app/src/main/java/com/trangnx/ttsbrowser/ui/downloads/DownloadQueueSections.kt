@@ -52,14 +52,19 @@ internal fun LazyListScope.queueSection(queue: List<DownloadRun>, onRemove: (Dow
     }
 }
 
-/** "Chưa tải xong · N": earlier downloads that failed while others were waiting, each with "Thử lại". */
-internal fun LazyListScope.failedSection(failed: List<DownloadRun>, onRetry: (DownloadRun) -> Unit) {
+/** "Chưa tải xong · N": earlier downloads that failed while others were waiting, each with "Thử lại", and "Đổi giọng" when it stopped at its audio. */
+internal fun LazyListScope.failedSection(failed: List<DownloadRun>, onRetry: (DownloadRun) -> Unit, onChangeVoice: (DownloadRun) -> Unit) {
     if (failed.isEmpty()) return
     item(key = "failed") { SectionHeading(stringResource(R.string.downloads_failed_heading, failed.size)) }
     itemsIndexed(failed, key = { _, it -> "failed-${it.bookId}-${it.reloads}" }) { position, item ->
         val reason = item.result?.let { downloadResultText(LocalResources.current, it) }.orEmpty()
         StoryRow(position, item.bookTitle, reason, MaterialTheme.colorScheme.error) {
-            AppButton(stringResource(R.string.state_retry), { onRetry(item) }, variant = ButtonVariant.Tonal, icon = Icons.Outlined.Refresh)
+            Column(horizontalAlignment = Alignment.End) {
+                AppButton(stringResource(R.string.state_retry), { onRetry(item) }, variant = ButtonVariant.Tonal, icon = Icons.Outlined.Refresh)
+                if (item.canChangeVoice) {
+                    AppButton(stringResource(R.string.download_change_voice), { onChangeVoice(item) }, variant = ButtonVariant.Text)
+                }
+            }
         }
     }
 }

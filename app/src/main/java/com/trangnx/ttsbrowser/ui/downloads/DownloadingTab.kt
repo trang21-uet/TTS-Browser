@@ -49,7 +49,8 @@ import com.trangnx.ttsbrowser.ui.theme.Spacing
 /**
  * The latest download: a summary card, the stories waiting in [queue] and those that [failed] before, then
  * its chapters with the newest (the one in progress) first. A failed chapter of a finished download has a
- * retry button that continues the download from it.
+ * retry button that continues the download from it; one that stopped at its audio can go on with another voice
+ * ([onChangeVoice]).
  */
 @Composable
 fun DownloadingTab(
@@ -58,6 +59,7 @@ fun DownloadingTab(
     failed: List<DownloadRun>,
     onCancel: () -> Unit,
     onRetry: (DownloadRun) -> Unit,
+    onChangeVoice: (DownloadRun) -> Unit,
     onOpenPage: (String) -> Unit,
     onRemove: (DownloadRun) -> Unit,
     onClearQueue: () -> Unit,
@@ -68,9 +70,9 @@ fun DownloadingTab(
     }
     val chapters = run?.chapters.orEmpty().withIndex().reversed()
     LazyColumn(Modifier.fillMaxSize()) {
-        if (run != null) item(key = "summary") { RunSummary(run, onCancel, onOpenPage) }
+        if (run != null) item(key = "summary") { RunSummary(run, onCancel, onChangeVoice, onOpenPage) }
         queueSection(queue, onRemove, onClearQueue)
-        failedSection(failed, onRetry)
+        failedSection(failed, onRetry, onChangeVoice)
         if (chapters.isNotEmpty() && (queue.isNotEmpty() || failed.isNotEmpty())) {
             item(key = "chapters") { SectionHeading(stringResource(R.string.downloads_chapters_heading)) }
         }
@@ -83,7 +85,7 @@ fun DownloadingTab(
 }
 
 @Composable
-private fun RunSummary(run: DownloadRun, onCancel: () -> Unit, onOpenPage: (String) -> Unit) {
+private fun RunSummary(run: DownloadRun, onCancel: () -> Unit, onChangeVoice: (DownloadRun) -> Unit, onOpenPage: (String) -> Unit) {
     val done = run.chapters.count { it.step == ChapterStep.Done }
     val status = run.result?.let { downloadResultText(LocalResources.current, it) } ?: stringResource(R.string.downloads_status_running)
     AppCard(Modifier.fillMaxWidth().padding(Spacing.lg)) {
@@ -100,6 +102,14 @@ private fun RunSummary(run: DownloadRun, onCancel: () -> Unit, onOpenPage: (Stri
             AppButton(
                 stringResource(R.string.download_stop),
                 onCancel,
+                Modifier.fillMaxWidth().padding(top = Spacing.md),
+                variant = ButtonVariant.Secondary,
+            )
+        }
+        if (run.canChangeVoice) {
+            AppButton(
+                stringResource(R.string.download_change_voice),
+                { onChangeVoice(run) },
                 Modifier.fillMaxWidth().padding(top = Spacing.md),
                 variant = ButtonVariant.Secondary,
             )
