@@ -356,9 +356,9 @@
     <string name="rule_kind_regex">Ẩn đoạn khớp regex</string>
     <string name="rules_title">Lọc nội dung</string>
     <string name="rules_clean_ends">Tự lọc đầu và cuối chương</string>
-    <string name="rules_clean_ends_hint">Ẩn tên chương lặp lại, ngày đăng, tên tác giả và lời kêu gọi donate</string>
-    <string name="rules_empty">Chưa có quy tắc. Thêm quy tắc, chạm chọn trên trang, hoặc giữ vào một đoạn trong màn đọc để ẩn.</string>
-    <string name="rules_pick">Chạm chọn trên trang</string>
+    <string name="rules_clean_ends_hint">Ẩn tên chương lặp lại, ngày đăng, tên tác giả, lời chúc và lời kêu gọi donate</string>
+    <string name="rules_empty">Chưa có quy tắc. Thêm quy tắc, chọn trên trang, hoặc giữ vào một đoạn trong màn đọc để ẩn.</string>
+    <string name="rules_pick">Chọn trên trang</string>
     <string name="rules_add">Thêm quy tắc</string>
     <string name="rules_edit">Sửa quy tắc</string>
     <string name="rules_save">Lưu quy tắc</string>
@@ -378,8 +378,8 @@
     <string name="rules_example_region">#chapter-content</string>
     <string name="rules_example_exclude">.ads, .author-note</string>
     <string name="rules_bad_regex">Regex chưa đúng cú pháp. Kiểm tra dấu ngoặc và dấu \.</string>
-    <string name="rules_try">Xem thử trên trang</string>
-    <string name="rules_try_hint">Bấm Xem thử trên trang để tải lại chương với quy tắc này trước khi lưu.</string>
+    <string name="rules_try">Xem thử</string>
+    <string name="rules_try_hint">Bấm Xem thử để tải lại chương với quy tắc này trước khi lưu.</string>
     <string name="rules_try_missed">Không tìm thấy vùng này trên trang, app đã tự tìm nội dung.</string>
     <string name="rules_try_removed">Bỏ đi %1$d đoạn</string>
     <string name="rules_try_left">Còn lại %1$d đoạn</string>

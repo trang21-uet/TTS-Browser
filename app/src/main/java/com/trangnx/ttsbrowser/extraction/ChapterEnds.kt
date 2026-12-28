@@ -2,11 +2,12 @@ package com.trangnx.ttsbrowser.extraction
 
 /**
  * Finds the lines sites put around a chapter's text: the title again, the posting date, who wrote or
- * translated it, and requests for donations. Only short lines at the very start and end are looked at, up to
+ * translated it, and at the end the author's greetings, requests for donations and links. Only short lines at the very start and end are looked at, up to
  * the first long paragraph, and never dialogue, so a sentence of the story is not taken for one.
  */
 internal object ChapterEnds {
     private const val LINES = 6
+    private const val LAST_LINES = 8
     private const val MAX_LENGTH = 120
     private const val MAX_WORDS_BESIDE_DATE = 6
 
@@ -28,16 +29,21 @@ internal object ChapterEnds {
             "ủng hộ (?:nhóm|dịch giả|tác giả|người dịch|team|converter|editor|truyện|website|web|trang)|" +
             "(?:cầu|xin|mời) .*(?:nguyệt phiếu|đề cử|kim đậu|kim phiếu|cà phê|vote)",
     )
+    /** Only looked for at the end, where the author speaks to the readers. */
+    private val farewell = Regex(
+        "^(?:https?://|www\\.)\\S+$|đăng ký (?:ủng hộ )?kênh|\\blì xì (?:em|e|mình|tác giả|dịch giả|ad|nhóm)\\b|" +
+            "^(?:chúc|cảm ơn|cám ơn|đa tạ|cảm tạ) (?:tất cả |toàn thể )?(?:cả nhà|mọi người|các bạn|bạn đọc|độc giả|quý độc giả|quý vị|các đạo hữu|chư vị đạo hữu|anh em|ae)(?:\\s|$)",
+    )
     private const val DIALOGUE = "-–—\"“”«‘'"
 
     /** Indices in [lines] (the chapter's paragraphs without its title) to hide. */
     fun find(lines: List<String>, title: String): Set<Int> {
         val head = lines.indices.take(LINES).takeWhile { isShort(lines[it]) }
-        val tail = lines.indices.reversed().take(LINES).takeWhile { isShort(lines[it]) }
+        val tail = lines.indices.reversed().take(LAST_LINES).takeWhile { isShort(lines[it]) }
         val names = normalize(title)
         return buildSet {
             head.filterTo(this) { index -> normalize(lines[index]).let { repeats(it, names) || isMeta(it) } }
-            tail.filterTo(this) { index -> isMeta(normalize(lines[index])) }
+            tail.filterTo(this) { index -> normalize(lines[index]).let { isMeta(it) || isFarewell(it) } }
         }
     }
 
@@ -47,6 +53,8 @@ internal object ChapterEnds {
         if (line.isEmpty() || line[0] in DIALOGUE) return false
         return isDate(line) || credit.matches(line) || donation.containsMatchIn(line)
     }
+
+    private fun isFarewell(line: String) = line.isNotEmpty() && line[0] !in DIALOGUE && farewell.containsMatchIn(line)
 
     /** "05:08 15/04/2020 | Lục Như Hòa Thượng", "3 ngày trước". */
     private fun isDate(line: String): Boolean {

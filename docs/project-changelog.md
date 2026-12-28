@@ -2,6 +2,14 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.25.1] - 2026-12-28
+
+### Fixed
+
+- Tự lọc cuối chương nay ẩn cả lời chúc và cảm ơn độc giả, xin lì xì, mời đăng ký kênh và dòng chỉ có link.
+- Khi chạm chọn khối trên trang, thanh địa chỉ, mini player và thanh tab ẩn đi để thấy được trang, nhất là khi xoay ngang.
+- Màn thêm quy tắc khi xoay ngang và mở bàn phím không còn bị nút che mất ô nhập.
+
 ## [0.25.0] - 2026-12-28
 
 ### Added

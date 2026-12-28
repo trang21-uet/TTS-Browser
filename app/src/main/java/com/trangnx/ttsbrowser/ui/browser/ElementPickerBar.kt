@@ -63,14 +63,18 @@ fun ElementPickerBar(
                     variant = ButtonVariant.Text,
                 )
             }
-            RuleScopeChips(state.scope, onScope)
+            // One line in landscape, where the page needs the height.
             FlowRow(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.End),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                AppButton(stringResource(R.string.picker_expand), onExpand, variant = ButtonVariant.Secondary, enabled = picked != null)
-                AppButton(stringResource(R.string.picker_exclude), onExclude, variant = ButtonVariant.Secondary, enabled = picked != null)
-                AppButton(stringResource(R.string.picker_take), onTake, enabled = picked != null)
+                RuleScopeChips(state.scope, onScope)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    AppButton(stringResource(R.string.picker_expand), onExpand, variant = ButtonVariant.Secondary, enabled = picked != null)
+                    AppButton(stringResource(R.string.picker_exclude), onExclude, variant = ButtonVariant.Secondary, enabled = picked != null)
+                    AppButton(stringResource(R.string.picker_take), onTake, enabled = picked != null)
+                }
             }
         }
     }

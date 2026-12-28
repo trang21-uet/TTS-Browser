@@ -1,6 +1,7 @@
 package com.trangnx.ttsbrowser.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -34,6 +35,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.trangnx.ttsbrowser.ui.theme.LocalDarkTheme
+import com.trangnx.ttsbrowser.ui.theme.PinnedActionsMinHeight
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 import com.trangnx.ttsbrowser.ui.theme.TopBarHeight
 
@@ -43,7 +45,8 @@ enum class CloseIcon { Close, Back }
 /**
  * A whole-screen page over everything (the reader included) for a self-contained task: adding a
  * VieNeu voice, the background playback guide. Top row with [closeIcon] and a Literata title, the
- * [content] scrolls, [actions] stay pinned at the bottom above the keyboard. Back also closes.
+ * [content] scrolls, [actions] stay pinned at the bottom above the keyboard; when that leaves too little
+ * room for the content (landscape with the keyboard open), they scroll after it. Back also closes.
  */
 @Composable
 fun FullScreenDialog(
@@ -60,31 +63,37 @@ fun FullScreenDialog(
     ) {
         SystemBarIconsForAppTheme()
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(horizontal = Spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                ) {
-                    IconButton(onClick = onClose) {
-                        val icon = if (closeIcon == CloseIcon.Close) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack
-                        Icon(icon, contentDescription = closeLabel)
+            BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+                val pinActions = maxHeight >= PinnedActionsMinHeight
+                Column(Modifier.fillMaxSize()) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(horizontal = Spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    ) {
+                        IconButton(onClick = onClose) {
+                            val icon = if (closeIcon == CloseIcon.Close) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack
+                            Icon(icon, contentDescription = closeLabel)
+                        }
+                        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                     }
-                    Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                    Column(
+                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.xl),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+                    ) {
+                        content()
+                        if (!pinActions) DialogActions(Modifier.padding(bottom = Spacing.xl), actions)
+                    }
+                    if (pinActions) DialogActions(Modifier.padding(Spacing.xl), actions)
                 }
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.xl),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-                    content = content,
-                )
-                Column(
-                    Modifier.fillMaxWidth().padding(Spacing.xl),
-                    verticalArrangement = Arrangement.spacedBy(Spacing.md),
-                    content = actions,
-                )
             }
         }
     }
+}
+
+@Composable
+private fun DialogActions(modifier: Modifier, actions: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.md), content = actions)
 }
 
 /** The dialog has its own window: give its bars the icons of the app's paper, not the window default. */

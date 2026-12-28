@@ -81,6 +81,9 @@ val FocusOutlineWidth = 2.dp
 /** Field for a count typed on the number pad (chapters to download). */
 val NumberEntryWidth = 120.dp
 
+/** Shortest [com.trangnx.ttsbrowser.ui.common.FullScreenDialog] that still pins its actions at the bottom. */
+val PinnedActionsMinHeight = 280.dp
+
 /** Hairline used for card outlines and table dividers. */
 val Hairline = 1.dp
 

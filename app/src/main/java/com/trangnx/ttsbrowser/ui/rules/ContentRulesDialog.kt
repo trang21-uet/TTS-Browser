@@ -58,8 +58,10 @@ internal fun ContentRulesDialog(viewModel: ContentRulesViewModel, chapter: Chapt
         onClose = onClose,
         closeIcon = CloseIcon.Back,
         actions = {
-            AppButton(stringResource(R.string.rules_pick), onPick, Modifier.fillMaxWidth(), variant = ButtonVariant.Secondary)
-            AppButton(stringResource(R.string.rules_add), { adding = true }, Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                AppButton(stringResource(R.string.rules_pick), onPick, Modifier.weight(1f), variant = ButtonVariant.Secondary)
+                AppButton(stringResource(R.string.rules_add), { adding = true }, Modifier.weight(1f))
+            }
         },
     ) {
         SettingsGroup(title = null) {
