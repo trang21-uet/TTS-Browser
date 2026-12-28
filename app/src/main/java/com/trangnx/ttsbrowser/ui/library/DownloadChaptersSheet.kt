@@ -32,14 +32,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import com.trangnx.ttsbrowser.R
+import com.trangnx.ttsbrowser.data.repo.StoryEditions
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 import com.trangnx.ttsbrowser.download.ChapterDownloader
 import com.trangnx.ttsbrowser.download.DownloadVoice
+import com.trangnx.ttsbrowser.extraction.Edition
 import com.trangnx.ttsbrowser.text.ChapterNumbers
 import com.trangnx.ttsbrowser.tts.vieneu.VieneuVoice
 import com.trangnx.ttsbrowser.ui.common.AppButton
 import com.trangnx.ttsbrowser.ui.common.AppTextField
 import com.trangnx.ttsbrowser.ui.common.ClearFocusWhenImeHides
+import com.trangnx.ttsbrowser.ui.common.MenuField
+import com.trangnx.ttsbrowser.ui.common.MenuGroup
+import com.trangnx.ttsbrowser.ui.common.MenuOption
 import com.trangnx.ttsbrowser.ui.theme.NumberEntryWidth
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
@@ -51,7 +56,7 @@ internal fun downloadCountOf(text: String): Int? = text.toIntOrNull()?.takeIf { 
 
 /**
  * Asks how many chapters to download from [start], and which voice
- * makes their audio (starting with the one playback uses, from [settings]); [downloaded] chapters of the
+ * makes their audio, and the edition when the story has several (starting with the one being read). The voice starts with the one playback uses, from [settings]; [downloaded] chapters of the
  * story are stored already and are not loaded again. [queues]: another download runs, this one will wait. A bottom sheet that stays above the keyboard.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,12 +66,14 @@ fun DownloadChaptersSheet(
     downloaded: Int,
     settings: SpeechSettings,
     vieneuVoices: List<VieneuVoice>,
+    editions: StoryEditions,
     queues: Boolean,
     onDismiss: () -> Unit,
-    onDownload: (Int, DownloadVoice?) -> Unit,
+    onDownload: (Int, DownloadVoice?, String?) -> Unit,
 ) {
     var text by rememberSaveable { mutableStateOf((start.suggestedCount ?: DEFAULT_COUNT).toString()) }
     var voice by remember { mutableStateOf(DownloadVoice.from(settings)) }
+    var edition by rememberSaveable { mutableStateOf(editions.current) }
     val count = downloadCountOf(text)
     val max = ChapterDownloader.MAX_CHAPTERS
     ModalBottomSheet(
@@ -125,15 +132,27 @@ fun DownloadChaptersSheet(
                     )
                 }
             }
+            if (editions.known.size > 1) EditionField(editions.known, edition) { edition = it }
             DownloadVoiceSection(voice, settings, vieneuVoices) { voice = it }
             AppButton(
                 text = count?.let { stringResource(if (queues) R.string.download_enqueue else R.string.download_start, it) } ?: stringResource(R.string.download_start_empty),
-                onClick = { count?.let { onDownload(it, voice) } },
+                onClick = { count?.let { onDownload(it, voice, edition) } },
                 enabled = count != null,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
+}
+
+@Composable
+private fun EditionField(known: List<Edition>, selected: String?, onSelect: (String) -> Unit) {
+    val options = known.map { MenuOption(it.path, it.label) }
+    MenuField(
+        label = stringResource(R.string.download_edition),
+        selected = options.firstOrNull { it.key == selected } ?: MenuOption("", stringResource(R.string.download_edition_linked)),
+        groups = listOf(MenuGroup(title = null, options = options)),
+        onSelect = { onSelect(it.key) },
+    )
 }
 
 /** "Thanh Vân kiếm khách · bắt đầu từ Ch. 476", or the chapter's title when it names no number. */

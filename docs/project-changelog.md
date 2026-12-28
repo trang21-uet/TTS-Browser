@@ -2,6 +2,23 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.24.0] - 2026-12-28
+
+### Added
+
+- Truyện có nhiều phiên bản (dịch tay, dịch AI, convert): chương trước và chương sau giữ đúng phiên bản đang đọc, kể cả khi trang web trỏ sang phiên bản mặc định. Áp dụng cho nút trên màn đọc, thông báo và khi tự sang chương.
+- Menu màn đọc có mục **Phiên bản** để đổi ngay sang bản khác của chương đang mở. App nhớ lựa chọn theo từng truyện.
+- Bảng **Tải chương** có ô chọn phiên bản, mặc định là bản đang đọc. Chương đã tải của các phiên bản được giữ song song.
+
+### Changed
+
+- Chương chưa có phiên bản đã chọn thì app dùng bản trang web đưa ra, báo một lần, rồi thử lại phiên bản đã chọn ở chương kế tiếp.
+
+### Fixed
+
+- Trang xác minh người dùng không còn bị coi là nội dung chương. Lượt tải dừng lại, có nút **Mở trang** để tự xác minh rồi **Thử lại** từ chương bị dừng; màn đọc và thư viện cũng có nút này.
+- Trang báo không tồn tại (404) không còn bị lưu thành chương.
+
 ## [0.23.1] - 2026-12-28
 
 ### Fixed

@@ -20,6 +20,10 @@ abstract class LibraryDao {
     )
     abstract fun observeByChapterUrls(urls: List<String>): Flow<BookEntity?>
 
+    @Transaction
+    @Query("SELECT * FROM book WHERE host = :host ORDER BY updatedAt DESC")
+    abstract fun observeByHost(host: String): Flow<List<BookWithProgress>>
+
     @Query("SELECT * FROM book WHERE host = :host AND title = :title COLLATE NOCASE LIMIT 1")
     abstract suspend fun find(host: String, title: String): BookEntity?
 

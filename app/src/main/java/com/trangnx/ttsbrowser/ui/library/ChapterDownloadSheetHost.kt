@@ -3,6 +3,7 @@ package com.trangnx.ttsbrowser.ui.library
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.download.ChapterDownloader
@@ -20,6 +21,8 @@ data class DownloadStart(
     val chapterUrl: String,
     val chapterTitle: String,
     val suggestedCount: Int? = null,
+    /** The chapter being read: the download keeps to its edition unless another is chosen. */
+    val readingUrl: String = chapterUrl,
 )
 
 /**
@@ -30,7 +33,7 @@ fun BookWithProgress.downloadStart(unseen: UnseenChapters? = null): DownloadStar
     val read = progress ?: return null
     val first = unseen?.first
     return if (first != null) {
-        DownloadStart(book.id, book.title, first.link, first.title, unseen.span.coerceAtMost(ChapterDownloader.MAX_CHAPTERS))
+        DownloadStart(book.id, book.title, first.link, first.title, unseen.span.coerceAtMost(ChapterDownloader.MAX_CHAPTERS), read.chapterUrl)
     } else {
         DownloadStart(book.id, book.title, read.chapterUrl, read.chapterTitle)
     }
@@ -49,16 +52,18 @@ fun ChapterDownloadSheetHost(viewModel: LibraryViewModel, start: DownloadStart?,
     val download by viewModel.download.collectAsStateWithLifecycle()
     LaunchedEffect(start != null) { if (start != null) viewModel.loadVieneuVoices() }
     if (start == null) return
+    val editions by remember(viewModel, start) { viewModel.editionsOf(start) }.collectAsStateWithLifecycle(initialValue = null)
     DownloadChaptersSheet(
         start = start,
         downloaded = downloadCounts[start.bookId] ?: 0,
         settings = speechSettings ?: return,
         vieneuVoices = vieneuVoices,
+        editions = editions ?: return,
         queues = download is DownloadState.Running,
         onDismiss = onDismiss,
-        onDownload = { count, voice ->
+        onDownload = { count, voice, edition ->
             onDismiss()
-            if (viewModel.startDownload(start, count, voice) == DownloadStartResult.Queued) onQueued()
+            if (viewModel.startDownload(start, count, voice, edition) == DownloadStartResult.Queued) onQueued()
         },
     )
 }

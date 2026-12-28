@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trangnx.ttsbrowser.R
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.download.DownloadState
+import com.trangnx.ttsbrowser.extraction.ExtractionResult
 import com.trangnx.ttsbrowser.ui.browser.message
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 import kotlinx.coroutines.launch
@@ -31,10 +34,10 @@ import kotlinx.coroutines.launch
 /**
  * Saved stories: the title row, the running download, "Nghe tiếp" for the story read last, then every
  * story (most recently read first) as a grid of covers or a list. A tap continues reading (the reader
- * opens via [LibraryViewModel.resume]). Without stories, the steps to save one and [onOpenBrowser].
+ * opens via [LibraryViewModel.resume]; [onOpenPage] shows a page that asks for a human check). Without stories, the steps to save one and [onOpenBrowser].
  */
 @Composable
-fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOpenBrowser: () -> Unit) {
+fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOpenBrowser: () -> Unit, onOpenPage: (String) -> Unit) {
     val books by viewModel.books.collectAsStateWithLifecycle()
     val layout by viewModel.layout.collectAsStateWithLifecycle()
     val opening by viewModel.opening.collectAsStateWithLifecycle()
@@ -57,7 +60,11 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
 
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
-        viewModel.failures.collect { snackbar.showSnackbar(resources.getString(it.message)) }
+        viewModel.failures.collect { failure ->
+            val open = resources.getString(R.string.verification_open).takeIf { failure.reason == ExtractionResult.Reason.NeedsVerification }
+            val shown = snackbar.showSnackbar(resources.getString(failure.reason.message), actionLabel = open, duration = SnackbarDuration.Long)
+            if (shown == SnackbarResult.ActionPerformed) onOpenPage(failure.url)
+        }
     }
     LaunchedEffect(viewModel) {
         viewModel.coverFailed.collect { snackbar.showSnackbar(resources.getString(R.string.library_cover_failed)) }

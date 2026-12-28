@@ -3,6 +3,7 @@
 package com.trangnx.ttsbrowser.di
 
 import android.content.Context
+import android.database.SQLException
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.annotation.OptIn
@@ -15,6 +16,7 @@ import com.trangnx.ttsbrowser.data.db.AppDatabase
 import com.trangnx.ttsbrowser.data.repo.BrowsingRepository
 import com.trangnx.ttsbrowser.data.repo.LibraryRepository
 import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
+import com.trangnx.ttsbrowser.data.repo.StoryEditionRepository
 import com.trangnx.ttsbrowser.download.ChapterAudioMaker
 import com.trangnx.ttsbrowser.download.OpusAudioCompressor
 import com.trangnx.ttsbrowser.download.ChapterDownloader
@@ -25,6 +27,7 @@ import com.trangnx.ttsbrowser.extraction.OfflineFirstChapterLoader
 import com.trangnx.ttsbrowser.data.repo.SiteRuleRepository
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
 import com.trangnx.ttsbrowser.extraction.AdBlocker
+import com.trangnx.ttsbrowser.extraction.EditionLoader
 import com.trangnx.ttsbrowser.extraction.ElementPicker
 import com.trangnx.ttsbrowser.extraction.ExtractionScripts
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
@@ -98,10 +101,10 @@ class AppContainer(context: Context) {
     /** Audio made ahead with downloaded chapters; not backed up (see the backup rules). */
     private val audioDiskStore by lazy { AudioDiskStore(File(appContext.filesDir, "chapter-audio")) }
 
-    /** String resource ids of "switched to system voice" messages. */
+    /** String resource ids of messages about playback standing in for what was chosen (system voice, other edition). */
     val speechFallbackNotices = fallbackNotices.asSharedFlow()
 
-    private fun notifySpeechFallback(message: Int) {
+    private fun notifyFallback(message: Int) {
         if (fallbackNotices.subscriptionCount.value > 0) fallbackNotices.tryEmit(message)
         else Toast.makeText(appContext, message, Toast.LENGTH_LONG).show()
     }
@@ -117,12 +120,12 @@ class AppContainer(context: Context) {
     /** Text goes only to the user's own server; when it fails, system speech takes over (never Edge). */
     private fun vieneuEngine(settings: SpeechSettings): TtsEngine {
         val client = vieneuClient(settings.vieneuServer) ?: return SystemTtsEngine(appContext).also {
-            notifySpeechFallback(R.string.playback_vieneu_fallback)
+            notifyFallback(R.string.playback_vieneu_fallback)
         }
         return FallbackTtsEngine(
             VieneuTtsEngine(appContext, client, settings.vieneuVoice, audioDiskStore),
             { SystemTtsEngine(appContext) },
-            { notifySpeechFallback(R.string.playback_vieneu_fallback) },
+            { notifyFallback(R.string.playback_vieneu_fallback) },
         )
     }
 
@@ -137,7 +140,7 @@ class AppContainer(context: Context) {
                 SpeechEngine.Edge -> FallbackTtsEngine(
                     EdgeTtsEngine(appContext, edgeClient, speechSettings.edgeVoice, audioDiskStore),
                     { SystemTtsEngine(appContext) },
-                    { notifySpeechFallback(R.string.playback_edge_fallback) },
+                    { notifyFallback(R.string.playback_edge_fallback) },
                 )
                 SpeechEngine.VieNeu -> vieneuEngine(speechSettings)
             }
@@ -170,18 +173,43 @@ class AppContainer(context: Context) {
         }
     }
 
-    val headlessPageLoader: HeadlessPageLoader by lazy { HeadlessPageLoader(appContext, readabilityExtractor, adBlocker) }
+    /** Loads pages without the browser tab, remembering the editions each page offers. */
+    private val pageLoader: ChapterLoader by lazy {
+        val headless = HeadlessPageLoader(appContext, readabilityExtractor, adBlocker)
+        ChapterLoader { url -> headless.load(url).also { noteEditions(it) } }
+    }
+
+    private suspend fun noteEditions(result: ExtractionResult) {
+        try {
+            if (result is ExtractionResult.Success) storyEditionRepository.note(result.chapter)
+        } catch (_: SQLException) {
+            // Storage failure: the page is still readable, its editions are noted next time.
+        }
+    }
 
     val offlineChapterRepository: OfflineChapterRepository by lazy {
         OfflineChapterRepository(database.offlineChapterDao(), audioDiskStore)
     }
 
     /** Opens chapters without the browser tab: a downloaded copy if there is one, otherwise the page. */
-    val chapterLoader: ChapterLoader by lazy { OfflineFirstChapterLoader(offlineChapterRepository, headlessPageLoader, appScope) }
+    val chapterLoader: ChapterLoader by lazy { OfflineFirstChapterLoader(offlineChapterRepository, pageLoader, appScope) }
 
-    val chapterDownloader: ChapterDownloader by lazy { ChapterDownloader(appScope, headlessPageLoader, offlineChapterRepository) }
-    val newChapterScanner: NewChapterScanner by lazy { 
-        NewChapterScanner(appScope, headlessPageLoader, offlineChapterRepository, onTotalFound = libraryRepository::raiseTotalChapters)
+    val storyEditionRepository: StoryEditionRepository by lazy { StoryEditionRepository(database.storyPreferenceDao()) }
+
+    /** Previous/next chapters, in the edition of the story being read. */
+    val editionLoader: EditionLoader by lazy {
+        EditionLoader(chapterLoader, storyEditionRepository, hasCopy = { offlineChapterRepository.find(it) != null }) {
+            notifyFallback(R.string.playback_edition_fallback)
+        }
+    }
+
+    val chapterDownloader: ChapterDownloader by lazy { ChapterDownloader(appScope, pageLoader, offlineChapterRepository) }
+    val newChapterScanner: NewChapterScanner by lazy {
+        NewChapterScanner(
+            appScope, pageLoader, offlineChapterRepository,
+            editionOf = storyEditionRepository::currentFor,
+            onTotalFound = libraryRepository::raiseTotalChapters,
+        )
     }
 
     /** Makes downloaded chapters' audio with [choice]; null when the VieNeu server has no usable address. */
@@ -201,7 +229,7 @@ class AppContainer(context: Context) {
     private suspend fun savedVieneuClient() = vieneuClient(settingsRepository.speechSettings.first().vieneuServer)
 
     val adjacentChapterLoader: AdjacentChapterLoader by lazy {
-        AdjacentChapterLoader(appScope, chapterLoader, offlineChapterRepository, playbackConnection)
+        AdjacentChapterLoader(appScope, editionLoader, offlineChapterRepository, playbackConnection)
     }
 
     val progressTracker: ProgressTracker by lazy { ProgressTracker(appScope, libraryRepository, playbackConnection) }

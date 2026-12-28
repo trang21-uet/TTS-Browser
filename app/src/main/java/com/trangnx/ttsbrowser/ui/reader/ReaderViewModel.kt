@@ -10,6 +10,8 @@ import com.trangnx.ttsbrowser.TtsBrowserApp
 import com.trangnx.ttsbrowser.data.db.BookEntity
 import com.trangnx.ttsbrowser.data.repo.LibraryRepository
 import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
+import com.trangnx.ttsbrowser.data.repo.StoryEditionRepository
+import com.trangnx.ttsbrowser.data.repo.StoryEditions
 import com.trangnx.ttsbrowser.data.settings.ReaderSettings
 import com.trangnx.ttsbrowser.data.settings.ReaderFont
 import com.trangnx.ttsbrowser.data.settings.ReaderTextColor
@@ -18,7 +20,8 @@ import com.trangnx.ttsbrowser.data.settings.SettingsRepository
 import com.trangnx.ttsbrowser.data.settings.SpeechEngine
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
-import com.trangnx.ttsbrowser.extraction.ChapterLoader
+import com.trangnx.ttsbrowser.extraction.Edition
+import com.trangnx.ttsbrowser.extraction.EditionLoader
 import com.trangnx.ttsbrowser.playback.LoadedChapter
 import com.trangnx.ttsbrowser.playback.PlaybackConnection
 import com.trangnx.ttsbrowser.playback.PlaybackUiState
@@ -54,7 +57,8 @@ class ReaderViewModel(
     private val settingsRepository: SettingsRepository,
     private val library: LibraryRepository,
     private val sleepTimer: SleepTimer,
-    private val chapterLoader: ChapterLoader,
+    private val editionLoader: EditionLoader,
+    private val editionStore: StoryEditionRepository,
     private val offline: OfflineChapterRepository,
 ) : ViewModel() {
 
@@ -63,33 +67,44 @@ class ReaderViewModel(
 
     private val _openingChapter = MutableStateFlow(false)
     val openingChapter: StateFlow<Boolean> = _openingChapter.asStateFlow()
-    private val _chapterError = MutableStateFlow<ExtractionResult.Reason?>(null)
-    val chapterError: StateFlow<ExtractionResult.Reason?> = _chapterError.asStateFlow()
+    private val _chapterError = MutableStateFlow<ExtractionResult.Failure?>(null)
+    val chapterError: StateFlow<ExtractionResult.Failure?> = _chapterError.asStateFlow()
     private var chapterJob: Job? = null
     private var chapterRequest = 0L
 
     /** Loads an adjacent chapter without leaving the reader or replacing unrelated playback. */
     fun openChapter(url: String) {
         val from = _shown.value ?: return
-        if (_openingChapter.value || url == from.chapter.url) return
+        if (url == from.chapter.url) return
         if (url != from.chapter.prevUrl && url != from.chapter.nextUrl) return
+        openFrom(from) { editionLoader.loadAdjacent(from.chapter, url) }
+    }
+
+    /** Opens the shown chapter in [edition] and keeps to it in the chapters that follow. */
+    fun switchEdition(edition: Edition) {
+        val from = _shown.value ?: return
+        openFrom(from) { editionLoader.switch(from.chapter, edition.path) }
+    }
+
+    private fun openFrom(from: LoadedChapter, load: suspend () -> ExtractionResult) {
+        if (_openingChapter.value) return
         val request = ++chapterRequest
         _openingChapter.value = true
         _chapterError.value = null
         chapterJob = viewModelScope.launch {
             try {
-                val result = chapterLoader.load(url)
+                val result = load()
                 // The reader or player may have moved on while the page was loading.
                 if (request != chapterRequest || !isShowing(from)) return@launch
                 when (result) {
                     is ExtractionResult.Success -> show(LoadedChapter(result.chapter, result.sentences), continuing = true)
-                    is ExtractionResult.Failure -> _chapterError.value = result.reason
+                    is ExtractionResult.Failure -> _chapterError.value = result
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 if (request == chapterRequest && isShowing(from)) {
-                    _chapterError.value = ExtractionResult.Reason.LoadFailed
+                    _chapterError.value = ExtractionResult.Failure(ExtractionResult.Reason.LoadFailed)
                 }
             } finally {
                 if (request == chapterRequest) _openingChapter.value = false
@@ -122,6 +137,24 @@ class ReaderViewModel(
     val savedBook: StateFlow<BookEntity?> = _shown
         .flatMapLatest { shown -> shown?.let { library.bookOf(it.chapter) } ?: flowOf(null) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The editions known of the shown chapter's story and the one being read. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val editions: StateFlow<StoryEditions> = _shown.map { it?.chapter?.url }.distinctUntilChanged()
+        .flatMapLatest { url -> url?.let(editionStore::observe) ?: flowOf(StoryEditions()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StoryEditions())
+
+    /** The user opened [chapter] from its page: reading goes on in its edition. */
+    fun showFromPage(chapter: LoadedChapter, continuing: Boolean) {
+        show(chapter, continuing)
+        viewModelScope.launch {
+            try {
+                editionStore.openedFromPage(chapter.chapter)
+            } catch (_: SQLException) {
+                // Storage failure: the edition chosen before stays.
+            }
+        }
+    }
 
     val sleepTimerState: StateFlow<SleepTimerState> = sleepTimer.state
 
@@ -277,7 +310,8 @@ class ReaderViewModel(
                     container.settingsRepository,
                     container.libraryRepository,
                     container.sleepTimer,
-                    container.chapterLoader,
+                    container.editionLoader,
+                    container.storyEditionRepository,
                     container.offlineChapterRepository,
                 )
             }

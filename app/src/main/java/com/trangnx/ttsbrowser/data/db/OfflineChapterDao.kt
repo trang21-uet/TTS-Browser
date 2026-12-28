@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface OfflineChapterDao {
-    /** The downloaded chapter at [url], whether it is its own URL or the link it was reached by. */
-    @Query("SELECT * FROM offline_chapter WHERE url = :url OR requestedUrl = :url LIMIT 1")
+    /** The downloaded chapter at [url]: its own URL first, else the link it was reached by. */
+    @Query("SELECT * FROM offline_chapter WHERE url = :url OR requestedUrl = :url ORDER BY url = :url DESC LIMIT 1")
     suspend fun find(url: String): OfflineChapterEntity?
 
     /** The next link of the downloaded chapter whose own URL is [url]; null while it has none or is not stored. */

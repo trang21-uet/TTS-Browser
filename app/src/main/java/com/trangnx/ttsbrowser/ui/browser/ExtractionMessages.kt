@@ -12,4 +12,6 @@ val ExtractionResult.Reason.message: Int
         ExtractionResult.Reason.TooShort -> R.string.extract_failed_too_short
         ExtractionResult.Reason.ScriptError -> R.string.extract_failed_script
         ExtractionResult.Reason.LoadFailed -> R.string.extract_failed_load
+        ExtractionResult.Reason.NeedsVerification -> R.string.extract_failed_verification
+        ExtractionResult.Reason.EditionMissing -> R.string.extract_failed_edition
     }

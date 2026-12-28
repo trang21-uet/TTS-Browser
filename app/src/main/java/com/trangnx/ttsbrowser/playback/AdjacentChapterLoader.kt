@@ -4,7 +4,7 @@ import android.database.SQLException
 import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
 import com.trangnx.ttsbrowser.extraction.Chapter
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
-import com.trangnx.ttsbrowser.extraction.ChapterLoader
+import com.trangnx.ttsbrowser.extraction.EditionLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -18,7 +18,7 @@ import kotlinx.coroutines.launch
  */
 class AdjacentChapterLoader(
     private val scope: CoroutineScope,
-    private val loader: ChapterLoader,
+    private val loader: EditionLoader,
     private val offline: OfflineChapterRepository,
     private val playback: PlaybackConnection,
 ) {
@@ -52,7 +52,7 @@ class AdjacentChapterLoader(
                 return@launch
             }
             val result = try {
-                loader.load(url)
+                loader.loadAdjacent(from, url)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

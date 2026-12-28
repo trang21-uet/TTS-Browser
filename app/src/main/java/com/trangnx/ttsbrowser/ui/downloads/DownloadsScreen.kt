@@ -35,10 +35,10 @@ private const val TAB_DOWNLOADING = 0
 private const val TAB_DOWNLOADED = 1
 
 /** Downloads in detail: "Đang tải" follows the latest download chapter by chapter
- * and lists the stories waiting, "Đã tải" lists what is stored. */
+ * ([onOpenPage] shows a page that asks for a human check) and lists the stories waiting, "Đã tải" lists what is stored. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DownloadsScreen(onBack: () -> Unit, viewModel: DownloadsViewModel = viewModel(factory = DownloadsViewModel.Factory)) {
+fun DownloadsScreen(onBack: () -> Unit, onOpenPage: (String) -> Unit, viewModel: DownloadsViewModel = viewModel(factory = DownloadsViewModel.Factory)) {
     val run by viewModel.run.collectAsStateWithLifecycle()
     val downloaded by viewModel.downloaded.collectAsStateWithLifecycle()
     val queue by viewModel.queue.collectAsStateWithLifecycle()
@@ -69,6 +69,7 @@ fun DownloadsScreen(onBack: () -> Unit, viewModel: DownloadsViewModel = viewMode
                     run, queue, failed,
                     onCancel = viewModel::cancel,
                     onRetry = viewModel::retry,
+                    onOpenPage = onOpenPage,
                     onRemove = viewModel::removeFromQueue,
                     onClearQueue = viewModel::clearQueue,
                 )

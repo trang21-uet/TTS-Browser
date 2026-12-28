@@ -76,6 +76,8 @@ fun ReaderScreen(
     var showSleepTimer by rememberSaveable { mutableStateOf(false) }
     var showSave by rememberSaveable { mutableStateOf(false) }
     var showMenu by rememberSaveable { mutableStateOf(false) }
+    var showEditions by rememberSaveable { mutableStateOf(false) }
+    val editions by viewModel.editions.collectAsStateWithLifecycle()
     val speech by viewModel.speechSettings.collectAsStateWithLifecycle()
     val openSystemVoice = rememberSystemVoiceSettingsOpener(actions.onSystemVoiceSettingsClosed)
 
@@ -134,7 +136,8 @@ fun ReaderScreen(
                     prevUrl = chapter.prevUrl,
                     nextUrl = chapter.nextUrl,
                     opening = openingChapter,
-                    error = chapterError?.let { stringResource(it.message) },
+                    error = chapterError?.let { stringResource(it.reason.message) },
+                    onOpenCheck = chapterError?.checkUrl?.let { url -> { actions.onOpenPage(url) } },
                     onOpen = viewModel::openChapter,
                 ),
                 barsHidden = barsHidden,
@@ -153,9 +156,11 @@ fun ReaderScreen(
                 onSave = { showSave = true },
                 // From the chapter after this one: the open chapter is read or downloaded already.
                 onDownload = book?.let { b ->
-                    chapter.nextUrl?.let { next -> { actions.onDownload(DownloadStart(b.id, b.title, next, chapterTitle = "")) } }
+                    chapter.nextUrl?.let { next -> { actions.onDownload(DownloadStart(b.id, b.title, next, chapterTitle = "", readingUrl = chapter.url)) } }
                 },
                 onOpenPage = { actions.onOpenPage(chapter.url) },
+                edition = editions.known.takeIf { it.size > 1 }?.let { known -> known.firstOrNull { it.path == editions.current }?.label.orEmpty() },
+                onEdition = { showEditions = true },
                 onPickOther = actions.onPickOther.takeIf { samePage != null },
                 onClearRule = actions.onClearRule.takeIf { samePage?.chapter?.source == ContentSource.Selector },
                 onVoice = {
@@ -168,6 +173,9 @@ fun ReaderScreen(
             ),
             onDismiss = { showMenu = false },
         )
+    }
+    if (showEditions) {
+        EditionSheet(editions, onChoose = viewModel::switchEdition, onDismiss = { showEditions = false })
     }
     if (showSave) {
         SaveBookDialog(

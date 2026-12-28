@@ -7,9 +7,13 @@ import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.data.db.LibraryDao
 import com.trangnx.ttsbrowser.data.db.ProgressEntity
 import com.trangnx.ttsbrowser.extraction.Chapter
+import com.trangnx.ttsbrowser.extraction.StoryAddress
 import com.trangnx.ttsbrowser.text.Sentence
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import java.io.File
+import kotlin.math.abs
 
 /** Saved stories and where each was left off. */
 class LibraryRepository(
@@ -25,10 +29,22 @@ class LibraryRepository(
 
     /**
      * The saved story [chapter] belongs to: the one whose reading position is on this chapter or the
-     * one before/after it, so moving on chapter by chapter stays inside the story.
+     * one before/after it, so moving on chapter by chapter stays inside the story, also from one edition
+     * of it to another (their pages do not link to each other's previous chapter).
      */
-    fun bookOf(chapter: Chapter): Flow<BookEntity?> =
-        dao.observeByChapterUrls(listOfNotNull(chapter.url, chapter.prevUrl, chapter.nextUrl))
+    fun bookOf(chapter: Chapter): Flow<BookEntity?> {
+        val linked = dao.observeByChapterUrls(listOfNotNull(chapter.url, chapter.prevUrl, chapter.nextUrl))
+        val address = StoryAddress.of(chapter.url) ?: return linked
+        val onSite = dao.observeByHost(hostOf(chapter.url) ?: return linked)
+        return combine(linked, onSite) { book, all ->
+            book ?: all.firstOrNull { item -> item.progress != null && isNearInOtherEdition(item.progress.chapterUrl, address) }?.book
+        }.distinctUntilChanged()
+    }
+
+    private fun isNearInOtherEdition(url: String, chapter: StoryAddress): Boolean {
+        val reading = StoryAddress.of(url) ?: return false
+        return reading.storyKey == chapter.storyKey && reading.storyPath != chapter.storyPath && abs(reading.number - chapter.number) <= 1
+    }
 
     /**
      * Saves [chapter] (at [sentence], or its start) as story [title]; a story with the same title on the

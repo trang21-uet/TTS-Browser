@@ -31,7 +31,7 @@ object ChapterLinkFinder {
     private val nextIconTokens = setOf("right", "next", "forward")
     private val prevIconTokens = setOf("left", "prev", "back", "backward")
     // Path only, and the prefix must start a word: "sach24.vn" or "/watch10" are not chapter 24 / 10.
-    private val chapterNumber = Regex("(?<![a-z0-9])(?:chuong|chapter|chap|ch)[-_/.]?(\\d+)", RegexOption.IGNORE_CASE)
+    internal val chapterNumber = Regex("(?<![a-z0-9])(?:chuong|chapter|chap|ch)[-_/.]?(\\d+)", RegexOption.IGNORE_CASE)
     private val urlParts = Regex("^https?://([^/?#]+)([^?#]*)", RegexOption.IGNORE_CASE)
     private val spaces = Regex("\\s+")
 
