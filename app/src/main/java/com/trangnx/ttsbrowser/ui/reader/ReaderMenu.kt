@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.LayersClear
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.trangnx.ttsbrowser.R
@@ -21,6 +22,9 @@ internal class ReaderMenuContent(
     /** Null while the story is not saved: downloads belong to a saved story. */
     val onDownload: (() -> Unit)?,
     val onOpenPage: () -> Unit,
+    /** The edition being read, by name; null while the story has only one. */
+    val edition: String?,
+    val onEdition: () -> Unit,
     /** Only while the browser page shows this chapter, where picking happens. */
     val onPickOther: (() -> Unit)?,
     val onClearRule: (() -> Unit)?,
@@ -43,6 +47,9 @@ internal fun ReaderMenuSheet(content: ReaderMenuContent, onDismiss: () -> Unit) 
         val download = content.onDownload
         OptionsSheetRow(stringResource(R.string.download_title), Icons.Outlined.Download, enabled = download != null, onClick = run(download ?: {}))
         OptionsSheetRow(stringResource(R.string.reader_open_page), Icons.Outlined.Public, onClick = run(content.onOpenPage))
+        content.edition?.let {
+            OptionsSheetRow(stringResource(R.string.reader_edition_row, it), Icons.Outlined.Translate, chevron = true, onClick = run(content.onEdition))
+        }
         content.onPickOther?.let {
             OptionsSheetRow(stringResource(R.string.reader_menu_pick), Icons.Outlined.CropFree, chevron = true, onClick = run(it))
         }

@@ -12,6 +12,8 @@ import com.trangnx.ttsbrowser.data.db.BookEntity
 import com.trangnx.ttsbrowser.data.db.BookWithProgress
 import com.trangnx.ttsbrowser.data.repo.LibraryRepository
 import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
+import com.trangnx.ttsbrowser.data.repo.StoryEditionRepository
+import com.trangnx.ttsbrowser.data.repo.StoryEditions
 import com.trangnx.ttsbrowser.download.ChapterAudioMaker
 import com.trangnx.ttsbrowser.download.ChapterDownloader
 import com.trangnx.ttsbrowser.download.DownloadVoice
@@ -45,6 +47,9 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.io.IOException
 
+/** Why the chapter at [url] of a saved story did not open. */
+data class OpenFailure(val reason: ExtractionResult.Reason, val url: String)
+
 /** A saved story's chapter to show in the reader at [startIndex] (unless it is playing already). */
 data class ResumeRequest(val chapter: LoadedChapter, val startIndex: Int)
 
@@ -60,6 +65,7 @@ class LibraryViewModel(
     private val offline: OfflineChapterRepository,
     private val downloader: ChapterDownloader,
     private val scanner: NewChapterScanner,
+    private val editions: StoryEditionRepository,
     private val audioMakerFor: suspend (DownloadVoice) -> ChapterAudioMaker?,
     private val listVieneuVoices: suspend () -> List<VieneuVoice>,
 ) : ViewModel() {
@@ -145,11 +151,14 @@ class LibraryViewModel(
     }
 
     /**
-     * Downloads [count] chapters from [start], with audio made by [voice] (null: text only); it waits
+     * Downloads [count] chapters from [start] in the edition at the path [edition], with audio made by [voice] (null: text only); it waits
      * in the queue while another download runs.
      */
-    fun startDownload(start: DownloadStart, count: Int, voice: DownloadVoice?): DownloadStartResult =
-        downloader.start(start.bookId, start.bookTitle, start.chapterUrl, count) { voice?.let { audioMakerFor(it) } }
+    fun startDownload(start: DownloadStart, count: Int, voice: DownloadVoice?, edition: String?): DownloadStartResult =
+        downloader.start(start.bookId, start.bookTitle, start.chapterUrl, count, edition) { voice?.let { audioMakerFor(it) } }
+
+    /** The editions known of the story of [start] and the one it is read in. */
+    fun editionsOf(start: DownloadStart): Flow<StoryEditions> = editions.observe(start.readingUrl)
 
     fun cancelDownload() = downloader.cancel()
 
@@ -177,8 +186,8 @@ class LibraryViewModel(
     private val resumeRequests = Channel<ResumeRequest>(Channel.BUFFERED)
     val resume: Flow<ResumeRequest> = resumeRequests.receiveAsFlow()
 
-    private val failureReasons = Channel<ExtractionResult.Reason>(Channel.BUFFERED)
-    val failures: Flow<ExtractionResult.Reason> = failureReasons.receiveAsFlow()
+    private val failureReasons = Channel<OpenFailure>(Channel.BUFFERED)
+    val failures: Flow<OpenFailure> = failureReasons.receiveAsFlow()
 
     private val coverFailures = Channel<Unit>(Channel.BUFFERED)
     val coverFailed: Flow<Unit> = coverFailures.receiveAsFlow()
@@ -205,12 +214,12 @@ class LibraryViewModel(
                             result.sentences.resumeIndex(progress.sentenceIndex, progress.charOffset),
                         ),
                     )
-                    is ExtractionResult.Failure -> failureReasons.trySend(result.reason)
+                    is ExtractionResult.Failure -> failureReasons.trySend(OpenFailure(result.reason, result.checkUrl ?: progress.chapterUrl))
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                failureReasons.trySend(ExtractionResult.Reason.LoadFailed)
+                failureReasons.trySend(OpenFailure(ExtractionResult.Reason.LoadFailed, progress.chapterUrl))
             } finally {
                 _opening.value = null
             }
@@ -281,6 +290,7 @@ class LibraryViewModel(
                     container.offlineChapterRepository,
                     container.chapterDownloader,
                     container.newChapterScanner,
+                    container.storyEditionRepository,
                     container::chapterAudioMaker,
                     container::vieneuVoices,
                 )

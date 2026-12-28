@@ -13,10 +13,19 @@ sealed interface ExtractionResult {
     /** [selectorMissed]: the site's saved selector no longer matched, Readability was used instead. */
     data class Success(val chapter: Chapter, val sentences: List<Sentence>, val selectorMissed: Boolean) : ExtractionResult
 
-    data class Failure(val reason: Reason, val detail: String? = null) : ExtractionResult
+    /** [checkUrl]: the page to open for the human check ([Reason.NeedsVerification]). */
+    data class Failure(val reason: Reason, val detail: String? = null, val checkUrl: String? = null) : ExtractionResult
 
     /** [LoadFailed]: the page itself did not load (headless loading only). */
-    enum class Reason { NoContent, TooShort, ScriptError, LoadFailed }
+    enum class Reason {
+        NoContent, TooShort, ScriptError, LoadFailed,
+
+        /** The site shows a human check instead of the page; only the user can pass it, in the browser tab. */
+        NeedsVerification,
+
+        /** The chapter is not published in the edition the user asked for. */
+        EditionMissing,
+    }
 }
 
 /**
@@ -68,6 +77,9 @@ class ReadabilityExtractor(
     }.also { scriptPrefix = it }
 
     private fun toResult(raw: RawPage, pageUrl: String): ExtractionResult {
+        if (VerificationPage.isTitle(raw.pageTitle) || VerificationPage.isText(raw.text)) {
+            return Failure(ExtractionResult.Reason.NeedsVerification, checkUrl = pageUrl)
+        }
         if (raw.error != null) return Failure(ExtractionResult.Reason.ScriptError, raw.error)
         if (!raw.ok) return Failure(ExtractionResult.Reason.NoContent)
         val chapter = toChapter(raw, pageUrl)
@@ -91,6 +103,7 @@ class ReadabilityExtractor(
             pageTitle = raw.pageTitle,
             coverUrl = raw.coverUrl,
             totalChapters = ChapterNumbers.total(raw.maxChapterNumber, raw.title, url),
+            editions = StoryAddress.editionsOn(url, raw.links.anchors),
         )
     }
 

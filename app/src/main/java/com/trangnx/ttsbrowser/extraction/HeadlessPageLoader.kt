@@ -4,6 +4,7 @@ import android.content.Context
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import kotlinx.coroutines.CompletableDeferred
@@ -55,6 +56,11 @@ class HeadlessPageLoader(
                     if (request.isForMainFrame) settled.complete(error.description.toString())
                 }
 
+                override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+                    // Other statuses come with real pages (403: a check that lets the page load by itself).
+                    if (request.isForMainFrame && response.statusCode in GONE_STATUSES) settled.complete(GONE)
+                }
+
                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                     settled.complete("renderer gone")
                     return true
@@ -62,10 +68,12 @@ class HeadlessPageLoader(
             }
             webView.loadUrl(url)
             val error = withTimeoutOrNull(LOAD_TIMEOUT_MS) { settled.await() } ?: "timeout"
-            if (error == LOADED) {
-                extractor.extract(webView.asScriptRunner(), webView.url ?: url)
-            } else {
-                ExtractionResult.Failure(ExtractionResult.Reason.LoadFailed, error)
+            val landed = webView.url ?: url
+            when {
+                error == GONE -> ExtractionResult.Failure(ExtractionResult.Reason.NoContent, error)
+                error != LOADED -> ExtractionResult.Failure(ExtractionResult.Reason.LoadFailed, error)
+                VerificationPage.isRedirect(url, landed) -> ExtractionResult.Failure(ExtractionResult.Reason.NeedsVerification, checkUrl = url)
+                else -> extractor.extract(webView.asScriptRunner(), landed)
             }
         } finally {
             settle?.cancel()
@@ -77,6 +85,8 @@ class HeadlessPageLoader(
 
     private companion object {
         const val LOADED = ""
+        const val GONE = "page does not exist"
+        val GONE_STATUSES = setOf(404, 410)
         const val LOAD_TIMEOUT_MS = 15_000L
         const val SETTLE_MS = 500L
     }

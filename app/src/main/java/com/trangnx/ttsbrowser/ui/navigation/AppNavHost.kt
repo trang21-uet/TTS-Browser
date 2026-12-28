@@ -105,7 +105,7 @@ fun AppNavHost() {
     LaunchedEffect(extractionViewModel) {
         extractionViewModel.openReader.collect { request ->
             if (navController.currentDestination?.route != TopLevelRoute.Browser.route) return@collect
-            readerViewModel.show(LoadedChapter(request.result.chapter, request.result.sentences), request.continuing)
+            readerViewModel.showFromPage(LoadedChapter(request.result.chapter, request.result.sentences), request.continuing)
             navController.openReader()
         }
     }
@@ -116,6 +116,12 @@ fun AppNavHost() {
             readerViewModel.resume(request.chapter, request.startIndex)
             navController.openReader()
         }
+    }
+
+    // A page that needs the user (a human check) before the app can load the site's chapters again.
+    val openPage: (String) -> Unit = { url ->
+        navController.navigateToTab(TopLevelRoute.Browser.route)
+        browserWebView.loadUrl(url)
     }
 
     Scaffold(
@@ -147,11 +153,12 @@ fun AppNavHost() {
                             libraryViewModel,
                             onOpenDownloads = { navController.navigate(LIBRARY_DOWNLOADS_ROUTE) { launchSingleTop = true } },
                             onOpenBrowser = { navController.navigateToTab(TopLevelRoute.Browser.route) },
+                            onOpenPage = openPage,
                         )
                     }
                 }
                 composable(LIBRARY_DOWNLOADS_ROUTE) {
-                    Box(tabModifier) { DownloadsScreen(onBack = { navController.popBackStack() }) }
+                    Box(tabModifier) { DownloadsScreen(onBack = { navController.popBackStack() }, onOpenPage = openPage) }
                 }
             }
             navigation(startDestination = SETTINGS_MAIN_ROUTE, route = TopLevelRoute.Settings.route) {

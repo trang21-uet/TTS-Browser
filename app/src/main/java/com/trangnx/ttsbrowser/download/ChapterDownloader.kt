@@ -5,6 +5,8 @@ import com.trangnx.ttsbrowser.data.repo.OfflineChapterRepository
 import com.trangnx.ttsbrowser.extraction.Chapter
 import com.trangnx.ttsbrowser.extraction.ChapterLoader
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
+import com.trangnx.ttsbrowser.extraction.StoryAddress
+import com.trangnx.ttsbrowser.extraction.loadInEdition
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -60,17 +62,19 @@ class ChapterDownloader(
 
     /**
      * Downloads [count] chapters starting with [fromUrl], with the audio of the maker [audio] gives (none: text
-     * only). While another download runs it waits in [queue], replacing a waiting one of the same story.
+     * only), in the edition at the path [edition] where the site has it (null: as linked). While another
+     * download runs it waits in [queue], replacing a waiting one of the same story.
      */
     fun start(
         bookId: Long,
         bookTitle: String,
         fromUrl: String,
         count: Int,
+        edition: String? = null,
         audio: suspend () -> ChapterAudioMaker? = { null },
     ): DownloadStartResult {
         if (count < 1) return DownloadStartResult.Rejected
-        return enqueue(DownloadRun(bookId, bookTitle, count, voice = null, fromUrl = fromUrl, audio = audio))
+        return enqueue(DownloadRun(bookId, bookTitle, count, voice = null, fromUrl = fromUrl, edition = edition, audio = audio))
     }
 
     /**
@@ -112,7 +116,7 @@ class ChapterDownloader(
                 null
             }
             val visited = run.chapters.mapTo(HashSet()) { it.url }
-            val result = download(run.bookId, run.bookTitle, run.fromUrl, done, run.total, visited, maker)
+            val result = download(run.bookId, run.bookTitle, run.fromUrl, done, run.total, visited, run.edition, maker)
             // A cancelled download has been finished already; the next one may be running by now.
             ensureActive()
             finish(result)
@@ -171,6 +175,7 @@ class ChapterDownloader(
         doneBefore: Int,
         count: Int,
         visited: HashSet<String>, // a site linking back to an earlier chapter must not loop
+        edition: String?,
         audio: ChapterAudioMaker?,
     ): DownloadState.Finished {
         _state.value = DownloadState.Running(bookId, title, doneBefore, total = count, withAudio = audio != null)
@@ -181,14 +186,19 @@ class ChapterDownloader(
             val pageUrl: String = url
             updateRun { it.copy(chapters = it.chapters + ChapterProgress(pageUrl)) }
             // A stored chapter without a next link may have been the newest one then: check the page again.
-            val stored = findStored(url)?.takeIf { it.nextUrl != null }
-            val chapter = stored ?: when (val result = loadOnline(url)) {
+            val wantedUrl = edition?.let { StoryAddress.inEdition(pageUrl, it) } ?: pageUrl
+            var stored = findStored(wantedUrl)?.takeIf { it.nextUrl != null && it.isIn(edition) }
+            val chapter = stored ?: when (val result = loadOnline(pageUrl, edition) { stored = it }) {
                 is ExtractionResult.Success -> result.chapter
-                is ExtractionResult.Failure -> return DownloadState.Finished(bookId, title, done, reachedEnd = false, failure = result.reason)
+                is ExtractionResult.Failure -> {
+                    updateRun { run -> run.updateLast { it.copy(checkUrl = result.checkUrl) } }
+                    return DownloadState.Finished(bookId, title, done, reachedEnd = false, failure = result.reason)
+                }
             }
-            if (stored == null) {
+            if (stored == null || !chapter.isIn(edition)) {
                 try {
-                    store.save(bookId, url, chapter)
+                    // Found by the edition asked for too, also when another one stands in for it.
+                    store.save(bookId, wantedUrl, chapter)
                 } catch (_: SQLException) {
                     return DownloadState.Finished(bookId, title, done, reachedEnd = false, failure = ExtractionResult.Reason.LoadFailed)
                 }
@@ -225,8 +235,20 @@ class ChapterDownloader(
         null
     }
 
-    private suspend fun loadOnline(url: String): ExtractionResult = try {
-        online.load(url)
+    /** Another edition of the chapter, stored for one the site did not have, is not what was asked for. */
+    private fun Chapter.isIn(edition: String?): Boolean {
+        val path = edition ?: return true
+        val own = StoryAddress.of(url) ?: return true
+        return own.storyPath == path || StoryAddress.inEdition(url, path) == null
+    }
+
+    /** [onStored] gets the stored chapter used because the site does not have [url] in [edition]. */
+    private suspend fun loadOnline(url: String, edition: String?, onStored: (Chapter) -> Unit): ExtractionResult = try {
+        val loader = ChapterLoader { page ->
+            val copy = if (page == url) findStored(page)?.takeIf { it.nextUrl != null } else null
+            if (copy == null) online.load(page) else ExtractionResult.Success(copy, emptyList(), selectorMissed = false).also { onStored(copy) }
+        }
+        loader.loadInEdition(url, edition, hasCopy = { false }).result
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {

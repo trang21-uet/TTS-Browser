@@ -58,6 +58,7 @@ fun DownloadingTab(
     failed: List<DownloadRun>,
     onCancel: () -> Unit,
     onRetry: (DownloadRun) -> Unit,
+    onOpenPage: (String) -> Unit,
     onRemove: (Long) -> Unit,
     onClearQueue: () -> Unit,
 ) {
@@ -67,7 +68,7 @@ fun DownloadingTab(
     }
     val chapters = run?.chapters.orEmpty().withIndex().reversed()
     LazyColumn(Modifier.fillMaxSize()) {
-        if (run != null) item(key = "summary") { RunSummary(run, onCancel) }
+        if (run != null) item(key = "summary") { RunSummary(run, onCancel, onOpenPage) }
         queueSection(queue, onRemove, onClearQueue)
         failedSection(failed, onRetry)
         if (chapters.isNotEmpty() && (queue.isNotEmpty() || failed.isNotEmpty())) {
@@ -82,7 +83,7 @@ fun DownloadingTab(
 }
 
 @Composable
-private fun RunSummary(run: DownloadRun, onCancel: () -> Unit) {
+private fun RunSummary(run: DownloadRun, onCancel: () -> Unit, onOpenPage: (String) -> Unit) {
     val done = run.chapters.count { it.step == ChapterStep.Done }
     val status = run.result?.let { downloadResultText(LocalResources.current, it) } ?: stringResource(R.string.downloads_status_running)
     AppCard(Modifier.fillMaxWidth().padding(Spacing.lg)) {
@@ -99,6 +100,16 @@ private fun RunSummary(run: DownloadRun, onCancel: () -> Unit) {
             AppButton(
                 stringResource(R.string.download_stop),
                 onCancel,
+                Modifier.fillMaxWidth().padding(top = Spacing.md),
+                variant = ButtonVariant.Secondary,
+            )
+        }
+        // Only the user can pass the site's check; "Thử lại" then goes on from the chapter that failed.
+        val checkUrl = run.chapters.lastOrNull()?.checkUrl
+        if (checkUrl != null) {
+            AppButton(
+                stringResource(R.string.verification_open),
+                { onOpenPage(checkUrl) },
                 Modifier.fillMaxWidth().padding(top = Spacing.md),
                 variant = ButtonVariant.Secondary,
             )

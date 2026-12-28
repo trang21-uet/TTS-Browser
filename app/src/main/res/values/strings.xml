@@ -38,6 +38,9 @@
     <string name="extract_failed_no_content">Không tìm thấy nội dung chính trên trang này.</string>
     <string name="extract_failed_too_short">Nội dung trích được quá ngắn (dưới 200 ký tự).</string>
     <string name="extract_failed_load">Không tải được trang. Kiểm tra mạng rồi thử lại, hoặc mở trang trong trình duyệt trước.</string>
+    <string name="extract_failed_verification">Trang web yêu cầu xác minh người dùng. Mở trang trong tab Trình duyệt để xác minh, rồi thử lại.</string>
+    <string name="extract_failed_edition">Chương này chưa có phiên bản đó.</string>
+    <string name="verification_open">Mở trang</string>
     <string name="extract_failed_script">Lỗi khi chạy trích nội dung. Hãy thử lại khi trang đã tải xong.</string>
     <string name="extract_failed_hint">Bạn có thể chạm chọn khối nội dung trên trang.</string>
     <string name="extract_pick_manual">Chọn vùng thủ công</string>
@@ -100,6 +103,9 @@
 
     <string name="reader_save_book">Lưu truyện</string>
     <string name="reader_saved_book">Đã lưu trong thư viện</string>
+    <string name="reader_edition">Phiên bản</string>
+    <string name="reader_edition_row">Phiên bản: %1$s</string>
+    <string name="playback_edition_fallback">Chương này chưa có phiên bản đã chọn, đang đọc phiên bản khác.</string>
     <string name="reader_menu_pick">Chọn lại vùng nội dung</string>
     <string name="reader_save_title">Lưu vào thư viện</string>
     <string name="reader_save_name">Tên truyện</string>
@@ -192,6 +198,8 @@
     <string name="downloads_chapter_audio">Audio %1$d câu · %2$s</string>
     <string name="downloads_chapter_no_audio">Chỉ có chữ</string>
     <string name="downloads_delete_message">Xóa %1$d chương đã tải của %2$s cùng audio của chúng? Truyện vẫn ở trong Thư viện.</string>
+    <string name="download_edition">Phiên bản</string>
+    <string name="download_edition_linked">Theo trang web</string>
     <string name="download_voice">Tạo sẵn audio bằng giọng</string>
     <string name="download_voice_none">Chỉ tải chữ</string>
     <string name="download_voice_group_none">Không tạo audio</string>

@@ -5,20 +5,22 @@ enum class ChapterStep { LoadingPage, MakingAudio, Done, Failed }
 
 /**
  * One chapter of a download. [title] is null until its page is read; [stored]: its text was downloaded
- * before and was not loaded again. [audioDone] of [audioTotal] sentences have audio (made or found stored).
+ * before and was not loaded again. [checkUrl]: the page to open when the site asked for a human check. [audioDone] of [audioTotal] sentences have audio (made or found stored).
  */
 data class ChapterProgress(
     val url: String,
     val title: String? = null,
     val step: ChapterStep = ChapterStep.LoadingPage,
     val stored: Boolean = false,
+    val checkUrl: String? = null,
     val audioDone: Int = 0,
     val audioTotal: Int = 0,
 )
 
 /**
  * One download in detail, chapter by chapter: waiting, running or ended. [voice] null: text only (or not
- * started yet). [result] null until it ends. It goes on from [fromUrl] with the audio of the maker [audio] gives.
+ * started yet). [result] null until it ends. It goes on from [fromUrl], in the edition at the path [edition]
+ * (null: as linked), with the audio of the maker [audio] gives.
  */
 data class DownloadRun(
     val bookId: Long,
@@ -28,6 +30,7 @@ data class DownloadRun(
     val chapters: List<ChapterProgress> = emptyList(),
     val result: DownloadState.Finished? = null,
     internal val fromUrl: String = "",
+    internal val edition: String? = null,
     internal val audio: suspend () -> ChapterAudioMaker? = { null },
 ) {
     val running: Boolean get() = result == null

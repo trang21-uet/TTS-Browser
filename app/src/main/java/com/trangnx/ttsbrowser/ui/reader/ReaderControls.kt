@@ -50,6 +50,8 @@ class ChapterNav(
     val opening: Boolean,
     /** Why the last chapter failed to open, already in words. */
     val error: String?,
+    /** Opens the page asking for a human check, when that is why it failed. */
+    val onOpenCheck: (() -> Unit)?,
     val onOpen: (String) -> Unit,
 )
 
@@ -113,6 +115,9 @@ private fun BarBody(
 ) {
     Column(Modifier.padding(horizontal = Spacing.md, vertical = Spacing.sm)) {
         listOfNotNull(chapters.error, state.error).forEach { ErrorLine(it) }
+        chapters.onOpenCheck?.let {
+            AppButton(stringResource(R.string.verification_open), it, Modifier.align(Alignment.CenterHorizontally), ButtonVariant.Secondary)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(start = Spacing.xs)) {
                 engine?.let {
