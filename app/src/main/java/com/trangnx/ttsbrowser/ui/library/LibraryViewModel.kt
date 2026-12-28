@@ -87,12 +87,13 @@ class LibraryViewModel(
 
     /**
      * Story id → chapters found by the latest scan and not read or downloaded since. A story is absent when
-     * it was not scanned, or its reading moved outside what the scan covered.
+     * it was not scanned, its reading moved outside what the scan covered, or it is marked as completed.
      */
     val unseenChapters: StateFlow<Map<Long, UnseenChapters>> =
         combine(library.books, scanner.results, offline.urls) { books, results, downloaded ->
             buildMap {
                 for (item in books) {
+                    if (item.book.completed) continue
                     val readingUrl = item.progress?.chapterUrl ?: continue
                     results[item.book.id]?.unseen(readingUrl, downloaded)?.let { put(item.book.id, it) }
                 }
@@ -119,7 +120,7 @@ class LibraryViewModel(
         }
     }
 
-    /** Looks again for new chapters of every saved story. */
+    /** Looks again for new chapters of every saved story not marked as completed. */
     fun rescan() {
         books.value?.let { scanner.scan(it.scanTargets()) }
     }
@@ -247,6 +248,19 @@ class LibraryViewModel(
             } catch (_: SQLException) {
                 // Storage failure: the cover stays.
             }
+        }
+    }
+
+    /** Marks [item] as completed (no more checks for new chapters), or takes the mark off and checks it again. */
+    fun setCompleted(item: BookWithProgress, completed: Boolean) {
+        viewModelScope.launch {
+            try {
+                library.setCompleted(item.book.id, completed)
+            } catch (_: SQLException) {
+                // Storage failure: the mark stays as it was.
+                return@launch
+            }
+            if (!completed) scanner.scanAfterCurrent(listOf(item).scanTargets())
         }
     }
 

@@ -70,6 +70,11 @@ class LibraryRepository(
     /** Stores a chapter count found on the web; a smaller one than already known is ignored. */
     suspend fun raiseTotalChapters(bookId: Long, total: Int) = dao.raiseDetectedTotal(bookId, total)
 
+    /** Marks the story as finished by its author, or takes the mark off. */
+    suspend fun setCompleted(bookId: Long, completed: Boolean) = dao.setCompleted(bookId, completed)
+
+    suspend fun isCompleted(bookId: Long): Boolean = dao.isCompleted(bookId) == true
+
     /** Uses the image at [uri] as the cover; `false` if it cannot be read as an image (the old cover stays). */
     suspend fun setCoverFromUri(bookId: Long, uri: Uri): Boolean {
         val file = covers.import(uri) ?: return false

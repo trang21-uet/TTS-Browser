@@ -145,7 +145,7 @@ Không có pause/resume trong interface: player pause = `stop()` + nhớ index, 
 
 | Bảng | Cột chính |
 |------|-----------|
-| `book` | id, title, host, createdAt, updatedAt — unique (host, title); `updatedAt` = lần đọc gần nhất (sắp xếp thư viện) |
+| `book` | id, title, host, createdAt, updatedAt, completed (v9) — unique (host, title); `updatedAt` = lần đọc gần nhất (sắp xếp thư viện); `completed` = người dùng đánh dấu truyện đã hoàn thành, `NewChapterScanner` bỏ qua |
 | `progress` | bookId (PK, FK → book, xóa theo), chapterUrl (index), chapterTitle, sentenceIndex, charOffset, updatedAt |
 | `history` | id, url, title, visitedAt |
 | `bookmark` | id, url, title, createdAt |

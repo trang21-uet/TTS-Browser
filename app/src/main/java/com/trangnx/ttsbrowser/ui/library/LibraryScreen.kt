@@ -104,6 +104,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onOpenDownloads: () -> Unit, onOp
                                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                             },
                             onClearCover = { viewModel.clearCover(item) },
+                            onToggleCompleted = { viewModel.setCompleted(item, !item.book.completed) },
                             onDelete = { toDelete = item },
                             onDownload = { downloadFor = item.downloadStart(unseenChapters[item.book.id]) },
                             onDeleteDownloads = { viewModel.deleteDownloads(item) }.takeIf { downloadedOf(item) > 0 },

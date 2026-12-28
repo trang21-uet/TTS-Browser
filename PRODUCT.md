@@ -165,13 +165,14 @@ Mục đích: quay lại truyện đang nghe dở.
 - Khi đang tải chương: thanh tiến độ "Đang tải *truyện*: 12/50 chương" hoặc "Đang tải và tạo audio *truyện*: …", nút **Dừng**; chạm thanh để mở màn Tải xuống.
 
 **Mỗi truyện**
-- Lưới (3 cột): bìa tỉ lệ 3:4; nhãn tiến độ góc dưới trái `476/1200` (biết tổng) hoặc `Ch. 476`; góc trên trái là badge số chương mới, hoặc dấu tick khi đã đọc/tải tới chương mới nhất; nút menu góc trên phải; tên truyện 2 dòng bên dưới.
+- Lưới (3 cột): bìa tỉ lệ 3:4; nhãn tiến độ góc dưới trái `476/1200` (biết tổng) hoặc `Ch. 476`; góc trên trái là dấu hai tick khi truyện đã hoàn thành, badge số chương mới, hoặc dấu tick khi đã đọc/tải tới chương mới nhất; nút menu góc trên phải; tên truyện 2 dòng bên dưới.
 - Danh sách: bìa nhỏ, tên, "Đang ở: *tên chương*" (hoặc tên miền), "Đã tải N chương".
 - Chạm → mở tiếp (đang mở thì có chỉ báo trên thẻ đó). Lỗi mở hiện snackbar.
 - Truyện chưa có bìa: cần ô bìa thay thế đẹp (chữ cái/tên truyện).
 
-**Menu truyện**: Tải chương để đọc offline · Xóa chương đã tải (khi có) · Chọn ảnh bìa từ máy · Xóa ảnh bìa (khi có) · Xóa.
+**Menu truyện**: Tải chương để đọc offline · Xóa chương đã tải (khi có) · Đánh dấu / Bỏ đánh dấu hoàn thành · Chọn ảnh bìa từ máy · Xóa ảnh bìa (khi có) · Xóa.
 - **Xóa** hỏi lại: "Xóa khỏi thư viện?" + "Chỉ xóa truyện và vị trí đã lưu trong app, không ảnh hưởng trang web." Xóa truyện xóa luôn chương và audio đã tải.
+- **Đã hoàn thành**: người dùng tự đánh dấu; app không quét chương mới cho truyện này. Bỏ đánh dấu thì quét lại.
 - **Tổng số chương**: không nhập tay. App lấy từ ô chọn/danh sách chương trên trang, hoặc từ số của chương mới nhất khi quét chương mới (chỉ tăng).
 
 **Trống**: "Thư viện trống. Mở một chương truyện, bấm Đọc rồi chọn Lưu truyện ở menu."

@@ -42,6 +42,13 @@ abstract class LibraryDao {
     @Query("UPDATE book SET coverFile = :file WHERE id = :bookId")
     abstract suspend fun setCoverFile(bookId: Long, file: String?)
 
+    @Query("UPDATE book SET completed = :completed WHERE id = :bookId")
+    abstract suspend fun setCompleted(bookId: Long, completed: Boolean)
+
+    /** Null when the story is not saved (any more). */
+    @Query("SELECT completed FROM book WHERE id = :bookId")
+    abstract suspend fun isCompleted(bookId: Long): Boolean?
+
     /** Stories only gain chapters: a smaller count (a partial list) never replaces a larger one. */
     @Query(
         "UPDATE book SET detectedTotalChapters = :total WHERE id = :bookId " +

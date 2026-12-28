@@ -8,10 +8,12 @@ import com.trangnx.ttsbrowser.extraction.Chapter
 import com.trangnx.ttsbrowser.extraction.ChapterLoader
 import com.trangnx.ttsbrowser.extraction.ContentSource
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -87,6 +89,56 @@ class NewChapterScannerTest {
         assertEquals(2, scanner.results.value[1]?.chapters?.size)
         assertEquals(0, scanner.results.value[2]?.chapters?.size)
         assertFalse(scanner.scanning.value)
+    }
+
+    @Test
+    fun aCompletedStoryIsNotScanned() {
+        val loaded = mutableListOf<String>()
+        val site = Site(last = 6)
+        val scanner = NewChapterScanner(
+            CoroutineScope(Dispatchers.Unconfined),
+            { loaded += it; site.load(it) },
+            OfflineChapterRepository(EmptyDao()),
+            pauseMs = 0,
+            isCompleted = { it == 1L },
+        )
+        scanner.scan(listOf(ScanTarget(1, url(1)), ScanTarget(2, url(5))))
+        assertEquals(setOf(2L), scanner.results.value.keys)
+        assertEquals(listOf(url(5), url(6)), loaded)
+        assertFalse(scanner.scanning.value)
+    }
+
+    @Test
+    fun aStoryMarkedCompletedDuringAScanIsSkipped() {
+        val completed = mutableSetOf<Long>()
+        val site = Site(last = 6)
+        val scanner = NewChapterScanner(
+            CoroutineScope(Dispatchers.Unconfined),
+            { completed += 2L; site.load(it) },
+            OfflineChapterRepository(EmptyDao()),
+            pauseMs = 0,
+            isCompleted = { it in completed },
+        )
+        scanner.scan(listOf(ScanTarget(1, url(4)), ScanTarget(2, url(5))))
+        assertEquals(setOf(1L), scanner.results.value.keys)
+    }
+
+    @Test
+    fun aScanAskedForDuringAnotherRunsAfterIt() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val site = Site(last = 6)
+        val scanner = NewChapterScanner(
+            CoroutineScope(Dispatchers.Unconfined),
+            { gate.await(); site.load(it) },
+            OfflineChapterRepository(EmptyDao()),
+            pauseMs = 0,
+        )
+        scanner.scan(listOf(ScanTarget(1, url(4))))
+        val waiting = launch(Dispatchers.Unconfined) { scanner.scanAfterCurrent(listOf(ScanTarget(2, url(5)))) }
+        assertTrue(waiting.isActive)
+        gate.complete(Unit)
+        waiting.join()
+        assertEquals(setOf(1L, 2L), scanner.results.value.keys)
     }
 
     @Test

@@ -53,6 +53,8 @@ import java.io.File
 class BookActions(
     val onChangeCover: () -> Unit,
     val onClearCover: () -> Unit,
+    /** Marks the story as completed, or takes the mark off. */
+    val onToggleCompleted: () -> Unit,
     val onDelete: () -> Unit,
     val onDownload: () -> Unit,
     /** Null: the story has no downloaded chapters. */
@@ -72,7 +74,7 @@ fun BookRow(item: BookWithProgress, cover: File?, downloaded: Int, loading: Bool
         headlineContent = { Text(item.book.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
             val new = actions.unseen.takeIf { actions.hasNew }
-            Text(readingText(item, downloaded, new), maxLines = readingLines(downloaded, new), overflow = TextOverflow.Ellipsis)
+            Text(readingText(item, downloaded, new), maxLines = readingLines(item, downloaded, new), overflow = TextOverflow.Ellipsis)
         },
         trailingContent = { LoadingOrMenu(item, loading, actions, menuOpen) },
         modifier = Modifier.bookClickable(loading, menuOpen, onClick),
@@ -96,6 +98,7 @@ private fun readingText(item: BookWithProgress, downloaded: Int, new: UnseenChap
     return listOfNotNull(
         reading,
         newLine,
+        stringResource(R.string.library_completed).takeIf { item.book.completed },
         stringResource(R.string.library_downloaded, downloaded).takeIf { downloaded > 0 },
     ).joinToString("\n")
 }
@@ -105,8 +108,9 @@ private fun readingText(item: BookWithProgress, downloaded: Int, new: UnseenChap
 internal fun newChaptersText(new: UnseenChapters): String =
     stringResource(if (new.atLeast) R.string.library_new_chapters_more else R.string.library_new_chapters, new.count)
 
-/** Room for a two-line chapter title plus the new and downloaded lines. */
-private fun readingLines(downloaded: Int, new: UnseenChapters?) = 2 + (if (downloaded > 0) 1 else 0) + (if (new != null) 1 else 0)
+/** Room for a two-line chapter title plus the new, completed and downloaded lines. */
+private fun readingLines(item: BookWithProgress, downloaded: Int, new: UnseenChapters?) =
+    2 + listOf(downloaded > 0, new != null, item.book.completed).count { it }
 
 /**
  * The story's menu button, or a spinner while it opens. [onCover]: drawn over the cover image, so it sits

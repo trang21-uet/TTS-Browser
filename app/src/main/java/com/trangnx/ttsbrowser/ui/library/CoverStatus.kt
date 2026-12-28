@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,13 +27,14 @@ import com.trangnx.ttsbrowser.ui.theme.FixedSpaceMaxFontScale
 import com.trangnx.ttsbrowser.ui.theme.Spacing
 
 /**
- * The cover's top-left corner: how many chapters are new while there are any, else a green tick when the
+ * The cover's top-left corner: a double tick on a [completed] story; otherwise how many chapters are new while there are any, else a green tick when the
  * newest chapter is read or downloaded. A story whose newest chapter is not known has the tick when it has
  * [downloaded] chapters.
  */
 @Composable
-internal fun CoverStatus(unseen: UnseenChapters?, downloaded: Int, modifier: Modifier = Modifier) {
+internal fun CoverStatus(completed: Boolean, unseen: UnseenChapters?, downloaded: Int, modifier: Modifier = Modifier) {
     when {
+        completed -> CompletedTick(modifier)
         unseen != null && unseen.count > 0 -> NewCountBadge(unseen, modifier)
         unseen?.upToDate == true -> CoverTick(stringResource(R.string.library_up_to_date), modifier)
         downloaded > 0 -> CoverTick(stringResource(R.string.library_has_downloads), modifier)
@@ -60,6 +62,19 @@ private fun NewCountBadge(unseen: UnseenChapters, modifier: Modifier) {
                 )
             }
         }
+    }
+}
+
+/** Light on a filled disc: the thin double tick could not be made out straight on a busy cover. */
+@Composable
+private fun CompletedTick(modifier: Modifier) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.tertiary, modifier = modifier) {
+        Icon(
+            Icons.Filled.DoneAll,
+            contentDescription = stringResource(R.string.library_completed),
+            tint = MaterialTheme.colorScheme.onTertiary,
+            modifier = Modifier.padding(Spacing.xs).size(CoverTickSize - Spacing.xs),
+        )
     }
 }
 
