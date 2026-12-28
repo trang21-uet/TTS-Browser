@@ -2,6 +2,12 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.26.0] - 2026-12-29
+
+### Added
+
+- Menu của truyện trong Thư viện có mục **Đánh dấu đã hoàn thành**. App không quét chương mới cho truyện đã đánh dấu, cả khi mở app lẫn khi bấm nút quét. Bìa truyện có dấu hai tick, dạng danh sách có dòng "Đã hoàn thành". **Bỏ đánh dấu hoàn thành** thì app kiểm tra lại truyện đó.
+
 ## [0.25.1] - 2026-12-28
 
 Gồm cả các thay đổi của 0.24.0 và 0.25.0, hai bản không phát hành riêng.

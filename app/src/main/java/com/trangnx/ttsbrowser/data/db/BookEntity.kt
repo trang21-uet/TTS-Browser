@@ -1,5 +1,6 @@
 package com.trangnx.ttsbrowser.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -18,6 +19,8 @@ data class BookEntity(
     val detectedTotalChapters: Int? = null,
     /** No longer used (the count comes from the web only); kept so the table needs no migration. */
     val userTotalChapters: Int? = null,
+    /** The user marked the story as finished by its author: it is not checked for new chapters. */
+    @ColumnInfo(defaultValue = "0") val completed: Boolean = false,
 ) {
     /** What the library shows as the story's chapter count. */
     val totalChapters: Int? get() = detectedTotalChapters

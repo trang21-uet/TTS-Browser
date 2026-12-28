@@ -219,6 +219,7 @@ class AppContainer(context: Context) {
         NewChapterScanner(
             appScope, pageLoader, offlineChapterRepository,
             editionOf = storyEditionRepository::currentFor,
+            isCompleted = libraryRepository::isCompleted,
             onTotalFound = libraryRepository::raiseTotalChapters,
         )
     }

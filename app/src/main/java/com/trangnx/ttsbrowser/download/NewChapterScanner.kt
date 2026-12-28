@@ -24,7 +24,7 @@ data class ScanTarget(val bookId: Long, val chapterUrl: String)
  * Looks for new chapters of saved stories: from the chapter being read, follows the `nextUrl` links to the
  * newest chapter published (chapters downloaded before are read from the store, others from the site, one
  * page at a time with a short pause). The story's chapter count learned on the way goes to [onTotalFound].
- * One scan at a time; a story whose page cannot be loaded has no result.
+ * One scan at a time; a story whose page cannot be loaded has no result, and one that [isCompleted] is skipped.
  */
 class NewChapterScanner(
     private val scope: CoroutineScope,
@@ -33,6 +33,8 @@ class NewChapterScanner(
     private val pauseMs: Long = ChapterDownloader.PAUSE_BETWEEN_PAGES_MS,
     /** The edition a story is read in, given the chapter being read; null: as the site links. */
     private val editionOf: suspend (url: String) -> String? = { null },
+    /** The story is finished: nothing to look for. Asked right before each story, so a mark set during a scan counts. */
+    private val isCompleted: suspend (bookId: Long) -> Boolean = { false },
     private val onTotalFound: suspend (bookId: Long, total: Int) -> Unit = { _, _ -> },
 ) {
     private val _results = MutableStateFlow<Map<Long, NewChapters>>(emptyMap())
@@ -54,6 +56,7 @@ class NewChapterScanner(
         job = scope.launch {
             try {
                 for (target in todo) {
+                    if (skips(target.bookId)) continue
                     val found = scanOne(target) ?: continue
                     _results.update { it + (target.bookId to found) }
                 }
@@ -61,6 +64,18 @@ class NewChapterScanner(
                 _scanning.value = false
             }
         }
+    }
+
+    /** Scans [targets] without a result yet, after the scan running now (if any) instead of being dropped. */
+    suspend fun scanAfterCurrent(targets: List<ScanTarget>) {
+        while (job?.isActive == true) job?.join()
+        scan(targets, onlyUnscanned = true)
+    }
+
+    private suspend fun skips(bookId: Long): Boolean = try {
+        isCompleted(bookId)
+    } catch (_: SQLException) {
+        false
     }
 
     internal suspend fun scanOne(target: ScanTarget): NewChapters? {

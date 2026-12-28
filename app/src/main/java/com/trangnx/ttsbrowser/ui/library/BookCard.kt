@@ -30,7 +30,7 @@ internal const val COVER_BADGE_ALPHA = 0.9f
 
 /**
  * One story as a cell of the three-column grid: the cover carries the reading progress ("476/1200")
- * at the bottom, [CoverStatus] (new chapters or a tick) and the menu at the top; the title below.
+ * at the bottom, [CoverStatus] (completed, new chapters or a tick) and the menu at the top; the title below.
  * A long press opens the same menu.
  */
 @Composable
@@ -39,7 +39,7 @@ fun BookCard(item: BookWithProgress, cover: File?, downloaded: Int, loading: Boo
     Column(Modifier.bookClickable(loading, menuOpen, onClick).padding(bottom = Spacing.sm)) {
         Box {
             CoverImage(cover, Modifier.fillMaxWidth().aspectRatio(COVER_RATIO).clip(MaterialTheme.shapes.small))
-            CoverStatus(actions.unseen, downloaded, Modifier.align(Alignment.TopStart).padding(Spacing.xs))
+            CoverStatus(item.book.completed, actions.unseen, downloaded, Modifier.align(Alignment.TopStart).padding(Spacing.xs))
             Box(Modifier.align(Alignment.TopEnd)) { LoadingOrMenu(item, loading, actions, menuOpen, onCover = true) }
             progressLabel(item)?.let { label ->
                 Surface(

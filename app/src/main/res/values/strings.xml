@@ -144,6 +144,9 @@
     <string name="library_has_downloads">Có chương đã tải</string>
     <string name="library_up_to_date">Đã đọc hoặc tải tới chương mới nhất</string>
     <string name="action_save">Lưu</string>
+    <string name="library_completed">Đã hoàn thành</string>
+    <string name="library_mark_completed">Đánh dấu đã hoàn thành</string>
+    <string name="library_unmark_completed">Bỏ đánh dấu hoàn thành</string>
     <string name="library_cover_change">Chọn ảnh bìa từ máy</string>
     <string name="library_cover_clear">Xóa ảnh bìa</string>
     <string name="library_cover_failed">Không đọc được ảnh đã chọn.</string>
