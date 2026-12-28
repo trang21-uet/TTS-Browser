@@ -2,6 +2,21 @@
 
 Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấy nội dung mục khớp với `versionName` làm ghi chú của GitHub release.
 
+## [0.25.0] - 2026-12-28
+
+### Added
+
+- App tự ẩn phần thừa ở đầu và cuối chương: tên chương lặp lại, ngày đăng, tên tác giả hoặc người dịch, lời kêu gọi donate. Tắt được theo từng truyện.
+- Giữ vào một đoạn trong màn đọc để ẩn đoạn đó, hoặc ẩn mọi đoạn có cùng cụm từ. Có nút **Hoàn tác**. Áp dụng ngay cho cả chương đã tải, audio của các câu còn lại vẫn dùng được.
+- Menu màn đọc có mục **Lọc nội dung**: xem những đoạn đang bị ẩn và lý do; thêm, sửa, xóa quy tắc theo cụm từ, regex hoặc bộ chọn CSS, có xem thử trước khi lưu.
+- Khi chạm chọn trên trang web, ngoài lấy một khối còn có thể **Bỏ khối** thừa, chọn được nhiều khối liền nhau.
+- Mỗi quy tắc dùng cho riêng truyện đang đọc hoặc cho cả trang web.
+- Đổi quy tắc theo khối thì app hỏi có tải lại các chương đã tải không. Câu không đổi vẫn dùng audio đã có.
+
+### Changed
+
+- **Chọn lại vùng nội dung** và **Bỏ vùng đã chọn** trong menu màn đọc được gộp vào **Lọc nội dung**. Vùng đã chọn trước đây được giữ nguyên, dùng cho cả trang web như cũ.
+
 ## [0.24.0] - 2026-12-28
 
 ### Added

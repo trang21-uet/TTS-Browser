@@ -21,8 +21,8 @@ android {
         applicationId = "com.trangnx.ttsbrowser"
         minSdk = 26
         targetSdk = 36
-        versionCode = 42
-        versionName = "0.24.0"
+        versionCode = 43
+        versionName = "0.25.0"
         // Device tests cover what needs real codecs (Opus encoding of downloaded audio).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The user's own voice gateway, reached through a cloudflared named tunnel.

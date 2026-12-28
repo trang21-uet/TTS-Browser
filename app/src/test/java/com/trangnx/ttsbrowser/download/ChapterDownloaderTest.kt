@@ -121,6 +121,52 @@ class ChapterDownloaderTest {
         assertEquals(DownloadState.Finished(1, "T", done = 4, reachedEnd = true), downloader.state.value)
     }
 
+    /** The same site after its pages changed: other text, chapter 2 gone, chapter 3 redirected to 4. */
+    private fun changedSite(loaded: MutableList<String>, failAt: () -> Int? = { null }) = ChapterLoader { url ->
+        loaded += url
+        when (val n = url.substringAfterLast('-').toInt()) {
+            failAt() -> ExtractionResult.Failure(ExtractionResult.Reason.LoadFailed)
+            2 -> ExtractionResult.Failure(ExtractionResult.Reason.NoContent)
+            3 -> ExtractionResult.Success(chapter(4, null), emptyList(), selectorMissed = false)
+            else -> ExtractionResult.Success(chapter(n, null).copy(paragraphs = listOf("Mới $n.")), emptyList(), selectorMissed = false)
+        }
+    }
+
+    @Test
+    fun reloadReplacesTheTextOfChaptersThatAreStillThere() {
+        downloader(FakeSite(last = 10)).start(1, "T", url(1), count = 4)
+        val before = dao.rows.value
+        val loaded = mutableListOf<String>()
+        val downloader = downloader(changedSite(loaded))
+        val urls = (1..4).map(::url)
+
+        assertEquals(DownloadStartResult.Started, downloader.reload(1, "T", urls))
+
+        assertEquals(urls, loaded)
+        assertEquals(DownloadState.Finished(1, "T", done = 4, reachedEnd = false), downloader.state.value)
+        assertEquals(before.getValue(url(2)), dao.rows.value.getValue(url(2)))
+        assertEquals(before.getValue(url(3)), dao.rows.value.getValue(url(3)))
+        val first = runBlocking { store.find(url(1)) }!!
+        assertEquals(listOf("Mới 1."), first.paragraphs)
+        assertEquals("the link the page no longer has is kept", url(2), first.nextUrl)
+    }
+
+    @Test
+    fun aFailedReloadGoesOnFromTheFailedChapter() {
+        downloader(FakeSite(last = 10)).start(1, "T", url(1), count = 4)
+        val loaded = mutableListOf<String>()
+        var failAt: Int? = 4
+        val downloader = downloader(changedSite(loaded) { failAt })
+        downloader.reload(1, "T", (1..4).map(::url))
+        assertEquals(ExtractionResult.Reason.LoadFailed, (downloader.state.value as DownloadState.Finished).failure)
+
+        failAt = null
+        loaded.clear()
+        assertEquals(DownloadStartResult.Started, downloader.retry())
+        assertEquals(listOf(url(4)), loaded)
+        assertEquals(DownloadState.Finished(1, "T", done = 4, reachedEnd = false), downloader.state.value)
+    }
+
     @Test
     fun rejectsInvalidCount() {
         assertEquals(DownloadStartResult.Rejected, downloader(FakeSite(last = 3)).start(1, "T", url(1), count = 0))

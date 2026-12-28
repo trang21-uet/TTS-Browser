@@ -22,9 +22,11 @@ import com.trangnx.ttsbrowser.download.OpusAudioCompressor
 import com.trangnx.ttsbrowser.download.ChapterDownloader
 import com.trangnx.ttsbrowser.download.NewChapterScanner
 import com.trangnx.ttsbrowser.download.DownloadVoice
+import com.trangnx.ttsbrowser.extraction.ChapterFilter
 import com.trangnx.ttsbrowser.extraction.ChapterLoader
+import com.trangnx.ttsbrowser.extraction.FilteringChapterLoader
 import com.trangnx.ttsbrowser.extraction.OfflineFirstChapterLoader
-import com.trangnx.ttsbrowser.data.repo.SiteRuleRepository
+import com.trangnx.ttsbrowser.data.repo.ContentRuleRepository
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
 import com.trangnx.ttsbrowser.extraction.AdBlocker
 import com.trangnx.ttsbrowser.extraction.EditionLoader
@@ -79,10 +81,13 @@ class AppContainer(context: Context) {
         BrowsingRepository(database.historyDao(), database.bookmarkDao())
     }
 
-    val siteRuleRepository: SiteRuleRepository by lazy { SiteRuleRepository(database.siteRuleDao()) }
+    val contentRuleRepository: ContentRuleRepository by lazy { ContentRuleRepository(database.contentRuleDao()) }
+
+    /** Hides what the user's rules say in chapters to read; downloads store the whole text. */
+    val chapterFilter: ChapterFilter by lazy { ChapterFilter(contentRuleRepository) }
 
     val readabilityExtractor: ReadabilityExtractor by lazy {
-        ReadabilityExtractor(extractionScripts, siteRuleRepository)
+        ReadabilityExtractor(extractionScripts, contentRuleRepository)
     }
 
     val libraryRepository: LibraryRepository by lazy { LibraryRepository(database.libraryDao(), CoverStore(appContext)) }
@@ -173,11 +178,15 @@ class AppContainer(context: Context) {
         }
     }
 
+    val headlessPageLoader: HeadlessPageLoader by lazy { HeadlessPageLoader(appContext, readabilityExtractor, adBlocker) }
+
     /** Loads pages without the browser tab, remembering the editions each page offers. */
     private val pageLoader: ChapterLoader by lazy {
-        val headless = HeadlessPageLoader(appContext, readabilityExtractor, adBlocker)
-        ChapterLoader { url -> headless.load(url).also { noteEditions(it) } }
+        ChapterLoader { url -> headlessPageLoader.load(url).also { noteEditions(it) } }
     }
+
+    /** Reads a chapter's page again, also when it is downloaded. */
+    val freshChapterLoader: ChapterLoader by lazy { FilteringChapterLoader(pageLoader, chapterFilter) }
 
     private suspend fun noteEditions(result: ExtractionResult) {
         try {
@@ -192,7 +201,9 @@ class AppContainer(context: Context) {
     }
 
     /** Opens chapters without the browser tab: a downloaded copy if there is one, otherwise the page. */
-    val chapterLoader: ChapterLoader by lazy { OfflineFirstChapterLoader(offlineChapterRepository, pageLoader, appScope) }
+    val chapterLoader: ChapterLoader by lazy {
+        FilteringChapterLoader(OfflineFirstChapterLoader(offlineChapterRepository, pageLoader, appScope), chapterFilter)
+    }
 
     val storyEditionRepository: StoryEditionRepository by lazy { StoryEditionRepository(database.storyPreferenceDao()) }
 
@@ -220,7 +231,7 @@ class AppContainer(context: Context) {
             SpeechEngine.VieNeu -> VieneuTtsEngine.voice(savedVieneuClient() ?: return null, choice.voice)
         }
         // Edge already sends compact MP3; VieNeu's WAV is stored as Opus, about a tenth of the size.
-        return ChapterAudioMaker(choice, voice, audioDiskStore, compress = OpusAudioCompressor::compress)
+        return ChapterAudioMaker(choice, voice, audioDiskStore, filter = chapterFilter::apply, compress = OpusAudioCompressor::compress)
     }
 
     /** Names of the voices on the user's VieNeu server; throws when it cannot be reached. */

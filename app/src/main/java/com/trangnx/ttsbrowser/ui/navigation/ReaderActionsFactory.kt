@@ -14,7 +14,7 @@ import com.trangnx.ttsbrowser.ui.library.DownloadStart
 import com.trangnx.ttsbrowser.ui.reader.ReaderActions
 
 /**
- * The reader's requests to the rest of the app: the browser page (open, pick a region, clear it), the
+ * The reader's requests to the rest of the app: the browser page (open, pick on it), the
  * voice screens of the Settings tab and the host-level download sheet.
  */
 @Composable
@@ -30,21 +30,17 @@ internal fun rememberReaderActions(
     return remember(navController, browserWebView, extractionViewModel) {
         // Over to the browser tab, loading [url] unless the page shows it already.
         // Switching tabs like the tab bar keeps a Library/Settings tab's saved state.
-        val showPage: (String?) -> Unit = { url ->
+        val showPage: (String) -> Unit = { url ->
             navController.popBackStack(READER_ROUTE, inclusive = true)
             navController.navigateToTab(TopLevelRoute.Browser.route)
-            if (url != null && pageOf(url) != browserWebView.url?.let(::pageOf)) browserWebView.loadUrl(url)
+            if (pageOf(url) != browserWebView.url?.let(::pageOf)) browserWebView.loadUrl(url)
         }
         ReaderActions(
             onBack = { navController.popBackStack(READER_ROUTE, inclusive = true) },
             onOpenPage = showPage,
-            onPickOther = {
-                extractionViewModel.request(PageRequest.Pick)
-                showPage(null)
-            },
-            onClearRule = {
-                extractionViewModel.request(PageRequest.ClearRule)
-                showPage(null)
+            onPickOnPage = { url ->
+                extractionViewModel.request(PageRequest.Pick(url, fromUrl = browserWebView.url.orEmpty()))
+                showPage(url)
             },
             onDownload = { download(it) },
             // Pushed over the reader inside the Settings tab; back returns to the reader.

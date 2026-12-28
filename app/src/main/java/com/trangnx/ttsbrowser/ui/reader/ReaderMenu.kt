@@ -3,9 +3,8 @@ package com.trangnx.ttsbrowser.ui.reader
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkAdded
 import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material.icons.outlined.CropFree
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.LayersClear
+import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Translate
@@ -25,9 +24,7 @@ internal class ReaderMenuContent(
     /** The edition being read, by name; null while the story has only one. */
     val edition: String?,
     val onEdition: () -> Unit,
-    /** Only while the browser page shows this chapter, where picking happens. */
-    val onPickOther: (() -> Unit)?,
-    val onClearRule: (() -> Unit)?,
+    val onRules: () -> Unit,
     val onVoice: () -> Unit,
 )
 
@@ -50,12 +47,7 @@ internal fun ReaderMenuSheet(content: ReaderMenuContent, onDismiss: () -> Unit) 
         content.edition?.let {
             OptionsSheetRow(stringResource(R.string.reader_edition_row, it), Icons.Outlined.Translate, chevron = true, onClick = run(content.onEdition))
         }
-        content.onPickOther?.let {
-            OptionsSheetRow(stringResource(R.string.reader_menu_pick), Icons.Outlined.CropFree, chevron = true, onClick = run(it))
-        }
-        content.onClearRule?.let {
-            OptionsSheetRow(stringResource(R.string.extract_clear_rule), Icons.Outlined.LayersClear, chevron = true, onClick = run(it))
-        }
+        OptionsSheetRow(stringResource(R.string.rules_title), Icons.Outlined.FilterAlt, chevron = true, onClick = run(content.onRules))
         OptionsSheetRow(stringResource(R.string.settings_voice_row), Icons.Outlined.Mic, chevron = true, onClick = run(content.onVoice))
     }
 }

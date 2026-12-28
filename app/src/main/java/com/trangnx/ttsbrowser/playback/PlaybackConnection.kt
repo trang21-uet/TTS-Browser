@@ -12,6 +12,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import com.trangnx.ttsbrowser.R
+import com.trangnx.ttsbrowser.text.indexAfterChange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -58,6 +59,13 @@ class PlaybackConnection(context: Context, private val player: TtsPlayer) {
         // First, so a listener never sees the new chapter's sentence index next to the old chapter.
         _loaded.value = chapter
         if (changed) player.setChapter(chapter.chapter, chapter.sentences, startIndex)
+    }
+
+    /** The loaded chapter's text changed to [chapter]'s: goes on from the sentence being read, or the next one left. */
+    fun refresh(chapter: LoadedChapter) {
+        val current = _loaded.value?.takeIf { it.chapter.url == chapter.chapter.url } ?: return
+        val reading = current.sentences.getOrNull(_state.value.sentenceIndex)
+        load(chapter, reading?.let(chapter.sentences::indexAfterChange) ?: 0)
     }
 
     fun togglePlayPause() = withController(retry = true) { Util.handlePlayPauseButtonAction(it) }

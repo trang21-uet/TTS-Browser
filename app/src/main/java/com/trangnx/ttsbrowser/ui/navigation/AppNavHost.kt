@@ -43,6 +43,8 @@ import com.trangnx.ttsbrowser.ui.library.LibraryScreen
 import com.trangnx.ttsbrowser.ui.library.LibraryViewModel
 import com.trangnx.ttsbrowser.ui.reader.ReaderScreen
 import com.trangnx.ttsbrowser.ui.reader.ReaderViewModel
+import com.trangnx.ttsbrowser.ui.rules.ContentRulesViewModel
+import com.trangnx.ttsbrowser.ui.rules.ReloadChaptersDialog
 import com.trangnx.ttsbrowser.ui.settings.BackgroundPlaybackGuide
 import com.trangnx.ttsbrowser.ui.settings.EdgeVoiceScreen
 import com.trangnx.ttsbrowser.ui.settings.SettingsScreen
@@ -78,6 +80,7 @@ fun AppNavHost() {
     val extractionViewModel: ExtractionViewModel = viewModel(factory = ExtractionViewModel.Factory)
     val readerViewModel: ReaderViewModel = viewModel(factory = ReaderViewModel.Factory)
     val libraryViewModel: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory)
+    val rulesViewModel: ContentRulesViewModel = viewModel(factory = ContentRulesViewModel.Factory)
     val browserWebView = rememberBrowserWebView(browserViewModel, container.adBlocker)
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -101,12 +104,18 @@ fun AppNavHost() {
         scope.launch { snackbar.showSnackbar(downloadQueued) }
     }
 
+    val reloadOffer by rulesViewModel.reloadOffer.collectAsStateWithLifecycle()
+    if (reloadOffer.isNotEmpty()) {
+        ReloadChaptersDialog(reloadOffer.sumOf { it.chapters.size }, onReload = rulesViewModel::acceptReload, onKeep = rulesViewModel::declineReload)
+    }
+
     // Collected for the whole Activity; a result that finishes after the user left the browser is dropped.
     LaunchedEffect(extractionViewModel) {
-        extractionViewModel.openReader.collect { request ->
+        extractionViewModel.openReader.collect { result ->
             if (navController.currentDestination?.route != TopLevelRoute.Browser.route) return@collect
-            readerViewModel.showFromPage(LoadedChapter(request.result.chapter, request.result.sentences), request.continuing)
+            readerViewModel.showFromPage(LoadedChapter(result.chapter, result.sentences), continuing = false)
             navController.openReader()
+            rulesViewModel.finishPageChanges()
         }
     }
 
@@ -181,7 +190,7 @@ fun AppNavHost() {
             }
             composable(READER_ROUTE) {
                 val pageResult by extractionViewModel.pageResult.collectAsStateWithLifecycle()
-                ReaderScreen(readerViewModel, pageResult, readerActions, snackbar)
+                ReaderScreen(readerViewModel, rulesViewModel, pageResult, readerActions, snackbar)
             }
         }
     }

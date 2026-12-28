@@ -1,6 +1,7 @@
 package com.trangnx.ttsbrowser.extraction
 
 import kotlinx.coroutines.CancellationException
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** The element currently outlined by the picker, e.g. `div.chapter-c` with 3 200 chars of text. */
@@ -27,6 +28,17 @@ class ElementPicker(private val scripts: ExtractionScripts) {
 
     /** A CSS selector uniquely matching the picked element, or `null`. */
     suspend fun selector(runner: PageScriptRunner): String? = JsResult.string(runner.evaluate(call("selector")))
+
+    /**
+     * Marks the picked element, and what looks like it, as left out and returns the selector for them; `null`
+     * when nothing sets it apart from the story's own paragraphs.
+     */
+    suspend fun exclude(runner: PageScriptRunner): String? = JsResult.string(runner.evaluate(call("exclude")))
+
+    /** Marks what [selectors] leave out already. */
+    suspend fun showExcluded(runner: PageScriptRunner, selectors: List<String>) {
+        runner.evaluate("window.__ttsPicker && window.__ttsPicker.showExcluded(${JSONArray(selectors)})")
+    }
 
     suspend fun stop(runner: PageScriptRunner) {
         runner.evaluate(call("stop"))

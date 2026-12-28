@@ -20,13 +20,16 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -42,17 +45,22 @@ import com.trangnx.ttsbrowser.ui.browser.message
 import com.trangnx.ttsbrowser.ui.common.rememberBarsVisibility
 import com.trangnx.ttsbrowser.ui.library.DownloadStart
 import com.trangnx.ttsbrowser.ui.player.SleepTimerSheet
+import com.trangnx.ttsbrowser.ui.rules.ContentRulesDialog
+import com.trangnx.ttsbrowser.ui.rules.ContentRulesViewModel
+import com.trangnx.ttsbrowser.ui.rules.HideParagraphSheet
 import com.trangnx.ttsbrowser.ui.settings.rememberSystemVoiceSettingsOpener
+import kotlinx.coroutines.launch
 
 /**
  * Reader for [ReaderViewModel.shown]; player state (highlight, position, errors) only when the player
- * holds that chapter. [pageResult] is the browser page's extraction: when it is this chapter, picking
- * another region / clearing the site's selector are offered. App-wide snackbars show through [snackbar]
+ * holds that chapter. [pageResult] is the browser page's extraction: when it is this chapter, a region that
+ * was not found on it is reported. App-wide snackbars show through [snackbar]
  * so they land above the TTS bar.
  */
 @Composable
 fun ReaderScreen(
     viewModel: ReaderViewModel,
+    rules: ContentRulesViewModel,
     pageResult: ExtractionResult.Success?,
     actions: ReaderActions,
     snackbar: SnackbarHostState,
@@ -76,6 +84,9 @@ fun ReaderScreen(
     var showSleepTimer by rememberSaveable { mutableStateOf(false) }
     var showSave by rememberSaveable { mutableStateOf(false) }
     var showMenu by rememberSaveable { mutableStateOf(false) }
+    var showRules by rememberSaveable { mutableStateOf(false) }
+    var held by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     var showEditions by rememberSaveable { mutableStateOf(false) }
     val editions by viewModel.editions.collectAsStateWithLifecycle()
     val speech by viewModel.speechSettings.collectAsStateWithLifecycle()
@@ -145,6 +156,7 @@ fun ReaderScreen(
                 snackbar = snackbar,
                 viewModel = viewModel,
                 onRate = { showDisplay = true },
+                onParagraphHold = { held = it },
             )
         }
     }
@@ -161,8 +173,7 @@ fun ReaderScreen(
                 onOpenPage = { actions.onOpenPage(chapter.url) },
                 edition = editions.known.takeIf { it.size > 1 }?.let { known -> known.firstOrNull { it.path == editions.current }?.label.orEmpty() },
                 onEdition = { showEditions = true },
-                onPickOther = actions.onPickOther.takeIf { samePage != null },
-                onClearRule = actions.onClearRule.takeIf { samePage?.chapter?.source == ContentSource.Selector },
+                onRules = { showRules = true },
                 onVoice = {
                     when (val engine = speech?.engine) {
                         null -> Unit
@@ -172,6 +183,35 @@ fun ReaderScreen(
                 },
             ),
             onDismiss = { showMenu = false },
+        )
+    }
+    if (showRules) {
+        ContentRulesDialog(
+            rules, chapter,
+            onPick = {
+                showRules = false
+                actions.onPickOnPage(chapter.url)
+            },
+            onClose = {
+                showRules = false
+                if (rules.finishPageChanges()) viewModel.reloadShown()
+            },
+        )
+    }
+    held?.let { paragraph ->
+        val hidden = stringResource(R.string.hide_done)
+        val undo = stringResource(R.string.hide_undo)
+        HideParagraphSheet(
+            chapter, paragraph,
+            onHide = { ruleScope, kind, value ->
+                rules.save(chapter.url, ruleScope, kind, value) { rule ->
+                    scope.launch {
+                        val answer = snackbar.showSnackbar(hidden, undo, duration = SnackbarDuration.Short)
+                        if (answer == SnackbarResult.ActionPerformed) rules.delete(chapter.url, rule)
+                    }
+                }
+            },
+            onDismiss = { held = null },
         )
     }
     if (showEditions) {

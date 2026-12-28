@@ -34,7 +34,7 @@ class OfflineFirstChapterLoader(
         }
         if (chapter == null) return online.load(url)
         if (chapter.nextUrl == null) checkNextLink(chapter.url)
-        return ExtractionResult.Success(chapter, segmenter.segment(chapter.paragraphs), selectorMissed = false)
+        return ExtractionResult.Success(chapter, segmenter.segment(chapter), selectorMissed = false)
     }
 
     private fun checkNextLink(url: String) {

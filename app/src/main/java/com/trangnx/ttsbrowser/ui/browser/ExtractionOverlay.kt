@@ -44,7 +44,7 @@ fun BoxScope.ExtractionOverlay(
     LaunchedEffect(pageUrl) { viewModel.onPageUrlChanged(runner, pageUrl) }
     LaunchedEffect(request, pageUrl, isLoading) {
         // Restarted (so cancelled) whenever loading resumes or the URL changes during the wait.
-        if (request is PageRequest.ExtractWhenLoaded && !isLoading) delay(LOAD_SETTLE_MS)
+        if (request is PageRequest.Pick && !isLoading) delay(LOAD_SETTLE_MS)
         viewModel.handleRequest(runner, pageUrl, isLoading)
     }
 
@@ -59,9 +59,11 @@ fun BoxScope.ExtractionOverlay(
             }
             ElementPickerBar(
                 state = current,
+                onScope = viewModel::setPickScope,
                 onExpand = { viewModel.expandPick(runner) },
-                onConfirm = { viewModel.confirmPick(runner, pageUrl) },
-                onCancel = { viewModel.cancelPick(runner) },
+                onExclude = { viewModel.excludePick(runner, pageUrl) },
+                onTake = { viewModel.confirmPick(runner, pageUrl) },
+                onClose = { if (current.excluded > 0) viewModel.finishPicking(runner, pageUrl) else viewModel.cancelPick(runner) },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
@@ -77,7 +79,7 @@ fun BoxScope.ExtractionOverlay(
     (state as? ExtractionUiState.Failed)?.let { failed ->
         ExtractionFailedDialog(
             reason = failed.reason,
-            onPick = { viewModel.startPicking(runner) },
+            onPick = { viewModel.startPicking(runner, pageUrl) },
             onDismiss = viewModel::dismiss,
         )
     }

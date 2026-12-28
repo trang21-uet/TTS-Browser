@@ -1,16 +1,17 @@
 package com.trangnx.ttsbrowser.extraction
 
-import com.trangnx.ttsbrowser.data.repo.SiteRuleRepository
+import com.trangnx.ttsbrowser.data.repo.ContentRuleRepository
 import com.trangnx.ttsbrowser.text.ChapterNumbers
 import com.trangnx.ttsbrowser.text.Sentence
 import com.trangnx.ttsbrowser.text.SentenceSegmenter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
+import org.json.JSONArray
 import org.json.JSONObject
 
 sealed interface ExtractionResult {
-    /** [selectorMissed]: the site's saved selector no longer matched, Readability was used instead. */
+    /** [selectorMissed]: the region picked for the page was not on it, Readability was used instead. */
     data class Success(val chapter: Chapter, val sentences: List<Sentence>, val selectorMissed: Boolean) : ExtractionResult
 
     /** [checkUrl]: the page to open for the human check ([Reason.NeedsVerification]). */
@@ -29,38 +30,40 @@ sealed interface ExtractionResult {
 }
 
 /**
- * Extracts the current page of a WebView into a [Chapter]: the site's saved selector if any,
- * otherwise Readability.js; then cleans the text, finds chapter links and splits sentences.
+ * Extracts the current page of a WebView into a [Chapter]: the region the user picked if any, otherwise
+ * Readability.js, both without the blocks the user excluded; then cleans the text, finds chapter links and
+ * splits sentences. Rules on the text itself are applied later, by [ChapterFilter].
  */
 class ReadabilityExtractor(
     private val scripts: ExtractionScripts,
-    private val siteRules: SiteRuleRepository,
+    private val contentRules: ContentRuleRepository,
     private val segmenter: SentenceSegmenter = SentenceSegmenter(),
 ) {
     /** Readability.js + extract-page.js wrapped in an IIFE, built once; only the args differ per call. */
     @Volatile
     private var scriptPrefix: String? = null
 
-    suspend fun extract(runner: PageScriptRunner, pageUrl: String): ExtractionResult {
-        val selector = try {
-            siteRules.selectorFor(pageUrl)
+    /** [rules] null: the saved ones for the page. */
+    suspend fun extract(runner: PageScriptRunner, pageUrl: String, rules: PageRules? = null): ExtractionResult {
+        val applied = rules ?: try {
+            contentRules.rulesFor(pageUrl).page
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            null // A broken rule lookup should not block extraction.
+            PageRules() // A broken rule lookup should not block extraction.
         }
-        val first = run(runner, selector) ?: return TIMEOUT
+        val first = run(runner, applied) ?: return TIMEOUT
         val result = toResult(first, pageUrl)
         if (first.source == ContentSource.Selector && (result as? Failure)?.reason == ExtractionResult.Reason.TooShort) {
             // The saved region matched but is (nearly) empty on this page: let Readability try.
-            val fallback = run(runner, selector = null) ?: return TIMEOUT
+            val fallback = run(runner, applied.copy(region = null)) ?: return TIMEOUT
             return toResult(fallback.copy(selectorMissed = true), pageUrl)
         }
         return result
     }
 
-    private suspend fun run(runner: PageScriptRunner, selector: String?): RawPage? {
-        val args = JSONObject().put("selector", selector ?: JSONObject.NULL)
+    private suspend fun run(runner: PageScriptRunner, rules: PageRules): RawPage? {
+        val args = JSONObject().put("selector", rules.region ?: JSONObject.NULL).put("exclude", JSONArray(rules.excludes))
         val script = "${scriptPrefix()}$args);"
         return try {
             JsResult.rawPage(withTimeout(TIMEOUT_MS) { runner.evaluate(script) })
@@ -84,7 +87,7 @@ class ReadabilityExtractor(
         if (!raw.ok) return Failure(ExtractionResult.Reason.NoContent)
         val chapter = toChapter(raw, pageUrl)
         if (chapter.length < MIN_CONTENT_LENGTH) return Failure(ExtractionResult.Reason.TooShort)
-        return ExtractionResult.Success(chapter, segmenter.segment(chapter.paragraphs), raw.selectorMissed)
+        return ExtractionResult.Success(chapter, segmenter.segment(chapter), raw.selectorMissed)
     }
 
     private fun toChapter(raw: RawPage, pageUrl: String): Chapter {

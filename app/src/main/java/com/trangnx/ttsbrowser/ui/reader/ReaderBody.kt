@@ -52,6 +52,7 @@ internal fun ReaderBody(
     snackbar: SnackbarHostState,
     viewModel: ReaderViewModel,
     onRate: () -> Unit,
+    onParagraphHold: (String) -> Unit,
 ) {
     // The bar floats over the text, which can scroll above it.
     val density = LocalDensity.current
@@ -64,6 +65,7 @@ internal fun ReaderBody(
             fontFamily = settings.font.family,
             note = note,
             onSentenceClick = viewModel::playFrom,
+            onParagraphHold = onParagraphHold,
             modifier = Modifier.padding(top = padding.calculateTopPadding()),
             bottomInset = maxOf(barHeight, padding.calculateBottomPadding()),
         )
