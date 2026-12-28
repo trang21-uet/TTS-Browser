@@ -4,17 +4,14 @@ Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấ
 
 ## [0.25.1] - 2026-12-28
 
-### Fixed
-
-- Tự lọc cuối chương nay ẩn cả lời chúc và cảm ơn độc giả, xin lì xì, mời đăng ký kênh và dòng chỉ có link.
-- Khi chạm chọn khối trên trang, thanh địa chỉ, mini player và thanh tab ẩn đi để thấy được trang, nhất là khi xoay ngang.
-- Màn thêm quy tắc khi xoay ngang và mở bàn phím không còn bị nút che mất ô nhập.
-
-## [0.25.0] - 2026-12-28
+Gồm cả các thay đổi của 0.24.0 và 0.25.0, hai bản không phát hành riêng.
 
 ### Added
 
-- App tự ẩn phần thừa ở đầu và cuối chương: tên chương lặp lại, ngày đăng, tên tác giả hoặc người dịch, lời kêu gọi donate. Tắt được theo từng truyện.
+- Truyện có nhiều phiên bản (dịch tay, dịch AI, convert): chương trước và chương sau giữ đúng phiên bản đang đọc, kể cả khi trang web trỏ sang phiên bản mặc định. Áp dụng cho nút trên màn đọc, thông báo và khi tự sang chương.
+- Menu màn đọc có mục **Phiên bản** để đổi ngay sang bản khác của chương đang mở. App nhớ lựa chọn theo từng truyện.
+- Bảng **Tải chương** có ô chọn phiên bản, mặc định là bản đang đọc. Chương đã tải của các phiên bản được giữ song song.
+- App tự ẩn phần thừa ở đầu và cuối chương: tên chương lặp lại, ngày đăng, tên tác giả hoặc người dịch, lời chúc và cảm ơn độc giả, lời kêu gọi donate hoặc đăng ký kênh, dòng chỉ có link. Tắt được theo từng truyện.
 - Giữ vào một đoạn trong màn đọc để ẩn đoạn đó, hoặc ẩn mọi đoạn có cùng cụm từ. Có nút **Hoàn tác**. Áp dụng ngay cho cả chương đã tải, audio của các câu còn lại vẫn dùng được.
 - Menu màn đọc có mục **Lọc nội dung**: xem những đoạn đang bị ẩn và lý do; thêm, sửa, xóa quy tắc theo cụm từ, regex hoặc bộ chọn CSS, có xem thử trước khi lưu.
 - Khi chạm chọn trên trang web, ngoài lấy một khối còn có thể **Bỏ khối** thừa, chọn được nhiều khối liền nhau.
@@ -23,24 +20,15 @@ Mỗi phiên bản có một mục `## [x.y.z]`. Workflow `release-apk.yml` lấ
 
 ### Changed
 
-- **Chọn lại vùng nội dung** và **Bỏ vùng đã chọn** trong menu màn đọc được gộp vào **Lọc nội dung**. Vùng đã chọn trước đây được giữ nguyên, dùng cho cả trang web như cũ.
-
-## [0.24.0] - 2026-12-28
-
-### Added
-
-- Truyện có nhiều phiên bản (dịch tay, dịch AI, convert): chương trước và chương sau giữ đúng phiên bản đang đọc, kể cả khi trang web trỏ sang phiên bản mặc định. Áp dụng cho nút trên màn đọc, thông báo và khi tự sang chương.
-- Menu màn đọc có mục **Phiên bản** để đổi ngay sang bản khác của chương đang mở. App nhớ lựa chọn theo từng truyện.
-- Bảng **Tải chương** có ô chọn phiên bản, mặc định là bản đang đọc. Chương đã tải của các phiên bản được giữ song song.
-
-### Changed
-
 - Chương chưa có phiên bản đã chọn thì app dùng bản trang web đưa ra, báo một lần, rồi thử lại phiên bản đã chọn ở chương kế tiếp.
+- **Chọn lại vùng nội dung** và **Bỏ vùng đã chọn** trong menu màn đọc được gộp vào **Lọc nội dung**. Vùng đã chọn trước đây được giữ nguyên, dùng cho cả trang web như cũ.
+- Khi chạm chọn khối trên trang, thanh địa chỉ, mini player và thanh tab ẩn đi để thấy được trang, nhất là khi xoay ngang.
 
 ### Fixed
 
 - Trang xác minh người dùng không còn bị coi là nội dung chương. Lượt tải dừng lại, có nút **Mở trang** để tự xác minh rồi **Thử lại** từ chương bị dừng; màn đọc và thư viện cũng có nút này.
 - Trang báo không tồn tại (404) không còn bị lưu thành chương.
+- Màn toàn màn hình có ô nhập (như thêm giọng từ YouTube) khi xoay ngang và mở bàn phím không còn bị nút che mất ô nhập.
 
 ## [0.23.1] - 2026-12-28
 
