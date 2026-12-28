@@ -3,12 +3,14 @@
  * Concatenated after Readability.js inside an IIFE by ReadabilityExtractor, so nothing
  * leaks into the page's globals. Returns a JSON string (see RawPage.kt).
  *
- * args: { selector: string|null }
+ * args: { selector: string|null, exclude: string[] }: the region to take (null: Readability finds it) and
+ * the blocks to leave out
  */
 function ttsExtractPage(args) {
   var BLOCK_TAGS = /^(P|DIV|SECTION|ARTICLE|MAIN|HEADER|FOOTER|ASIDE|BLOCKQUOTE|PRE|UL|OL|LI|DL|DT|DD|TABLE|TR|H1|H2|H3|H4|H5|H6|HR|FIGURE|FIGCAPTION)$/;
   var SKIP_TAGS = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|IFRAME|OBJECT|EMBED|SVG|CANVAS|FORM|BUTTON|SELECT|TEXTAREA|INPUT|INS|NAV)$/;
   var MAX_ANCHORS = 400;
+  var EXCLUDED = "data-tts-excluded";
 
   function clip(value, max) {
     value = (value || "").replace(/\s+/g, " ").trim();
@@ -51,6 +53,32 @@ function ttsExtractPage(args) {
     return candidate || heading || clip(document.title, 300);
   }
 
+  // Selectors describe the live page, so blocks are marked there and dropped from the copies.
+  function markExcluded(selectors) {
+    selectors.forEach(function (selector) {
+      try {
+        document.querySelectorAll(selector).forEach(function (el) {
+          if (el !== document.body && el !== document.documentElement) el.setAttribute(EXCLUDED, "");
+        });
+      } catch (e) {
+        // Not a valid selector: the other rules still apply.
+      }
+    });
+  }
+
+  function unmarkExcluded() {
+    document.querySelectorAll("[" + EXCLUDED + "]").forEach(function (el) {
+      el.removeAttribute(EXCLUDED);
+    });
+  }
+
+  function withoutExcluded(copy) {
+    copy.querySelectorAll("[" + EXCLUDED + "]").forEach(function (el) {
+      el.remove();
+    });
+    return copy;
+  }
+
   function fromSelector(selector) {
     var el;
     try {
@@ -59,11 +87,11 @@ function ttsExtractPage(args) {
       return null;
     }
     if (!el) return null;
-    return { title: pickTitle(document.title), text: toText(el.cloneNode(true)) };
+    return { title: pickTitle(document.title), text: toText(withoutExcluded(el.cloneNode(true))) };
   }
 
   function fromReadability() {
-    var article = new Readability(document.cloneNode(true)).parse();
+    var article = new Readability(withoutExcluded(document.cloneNode(true))).parse();
     if (!article || !article.content) return null;
     // DOMParser gives an inert document: no scripts or event handlers run.
     var doc = new DOMParser().parseFromString(article.content, "text/html");
@@ -137,6 +165,7 @@ function ttsExtractPage(args) {
   }
 
   try {
+    markExcluded(args.exclude || []);
     var source = "readability";
     var selectorMissed = false;
     var content = null;
@@ -160,5 +189,7 @@ function ttsExtractPage(args) {
     });
   } catch (e) {
     return JSON.stringify({ ok: false, error: String(e && e.message ? e.message : e) });
+  } finally {
+    unmarkExcluded();
   }
 }

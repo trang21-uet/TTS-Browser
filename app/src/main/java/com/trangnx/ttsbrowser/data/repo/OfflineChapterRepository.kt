@@ -5,11 +5,13 @@ import com.trangnx.ttsbrowser.data.db.OfflineChapterEntity
 import com.trangnx.ttsbrowser.data.db.OfflineChapterSummary
 import com.trangnx.ttsbrowser.extraction.Chapter
 import com.trangnx.ttsbrowser.extraction.ContentSource
+import com.trangnx.ttsbrowser.extraction.StoryKey
 import com.trangnx.ttsbrowser.tts.stream.AudioDiskStore
 import com.trangnx.ttsbrowser.tts.stream.ChapterAudioUsage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
@@ -65,6 +67,24 @@ class OfflineChapterRepository(
         val old = dao.find(url) ?: return
         if (old.url == fresh.url && fresh.nextUrl != null) dao.upsert(old.copy(nextUrl = fresh.nextUrl))
     }
+
+    /** Gives the downloaded chapter [fresh] was read again from its new text; null if it is not stored any more. */
+    suspend fun replaceText(fresh: Chapter): Chapter? {
+        val old = dao.find(fresh.url)?.takeIf { it.url == fresh.url } ?: return null
+        val chapter = fresh.copy(nextUrl = fresh.nextUrl ?: old.nextUrl, prevUrl = fresh.prevUrl ?: old.prevUrl)
+        dao.upsert(toEntity(old.bookId, old.requestedUrl, chapter).copy(savedAt = old.savedAt))
+        return chapter
+    }
+
+    /** The downloaded chapters rules saved for [scopes] (stories or sites, see `ContentRuleEntity`) are for, by story. */
+    suspend fun chaptersIn(scopes: Set<String>): List<BookDownloads> = dao.observeSummaries().first()
+        .filter { StoryKey.of(it.url) in scopes || hostOf(it.url) in scopes }
+        .groupBy { it.bookId }
+        .map { (bookId, chapters) -> BookDownloads(bookId, chapters.first().bookTitle, chapters.map { DownloadedChapter(it, audio = null) }) }
+
+    /** URLs of story [bookId]'s downloaded chapters that have audio. */
+    suspend fun chaptersWithAudio(bookId: Long): Set<String> =
+        audio?.let { store -> withContext(Dispatchers.IO) { store.usage(bookId).filterValues { it.sentences > 0 }.keys } }.orEmpty()
 
     /** Bytes of audio made for story [bookId]'s downloaded chapters; reads the files off the main thread. */
     suspend fun audioBytes(bookId: Long): Long =

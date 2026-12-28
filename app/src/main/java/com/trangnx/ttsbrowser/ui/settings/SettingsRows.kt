@@ -64,8 +64,8 @@ internal fun SectionTitle(label: String) {
 }
 
 @Composable
-internal fun HintText(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun HintText(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** Radio row; the selected one is tinted like a chosen chip. */

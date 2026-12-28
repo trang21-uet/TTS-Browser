@@ -1,6 +1,7 @@
 package com.trangnx.ttsbrowser.download
 
 import com.trangnx.ttsbrowser.extraction.Chapter
+import com.trangnx.ttsbrowser.extraction.segment
 import com.trangnx.ttsbrowser.text.SentenceSegmenter
 import com.trangnx.ttsbrowser.tts.stream.AudioDiskStore
 import com.trangnx.ttsbrowser.tts.stream.AudioKey
@@ -17,7 +18,7 @@ import kotlinx.coroutines.withContext
 /**
  * Makes the audio of every sentence of a downloaded chapter ahead with [choice], synthesized by [voice],
  * so the chapter plays from [store] without the network. Sentences are cut exactly as the reader cuts them.
- * [compress] turns each sentence's audio into what is stored (blocking, run on [io]); it must return a
+ * [filter] hides what the reader does not read aloud. [compress] turns each sentence's audio into what is stored (blocking, run on [io]); it must return a
  * file ExoPlayer can play, or its input unchanged.
  */
 class ChapterAudioMaker(
@@ -26,6 +27,7 @@ class ChapterAudioMaker(
     private val store: AudioDiskStore,
     private val segmenter: SentenceSegmenter = SentenceSegmenter(),
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val filter: suspend (Chapter) -> Chapter = { it },
     private val compress: (ByteArray) -> ByteArray = { it },
 ) {
     /**
@@ -33,7 +35,7 @@ class ChapterAudioMaker(
      * [onProgress] gets (sentences with audio, all sentences) after each sentence, on the caller's dispatcher.
      */
     suspend fun make(bookId: Long, chapter: Chapter, onProgress: (Int, Int) -> Unit = { _, _ -> }) {
-        val keys = segmenter.segment(chapter.paragraphs).map { voice.key(it.text, choice.rate, choice.pitch) }.distinct()
+        val keys = segmenter.segment(filter(chapter)).map { voice.key(it.text, choice.rate, choice.pitch) }.distinct()
         var done = 0
         onProgress(done, keys.size)
         // A sliding window, not fixed batches: a long sentence must not leave the server's other slots idle.

@@ -58,7 +58,7 @@ private const val MAX_LAYOUT_WAIT_FRAMES = 3
 
 /**
  * Chapter text, one item per paragraph, with the sentence being read highlighted; tapping a sentence
- * reads from it. Follows the current sentence until the user drags the list; a button turns it back on.
+ * reads from it, holding a paragraph asks to hide it. Paragraphs the user's rules hide take no space. Follows the current sentence until the user drags the list; a button turns it back on.
  */
 @Composable
 fun ReaderText(
@@ -68,6 +68,7 @@ fun ReaderText(
     fontFamily: FontFamily,
     note: String?,
     onSentenceClick: (Int) -> Unit,
+    onParagraphHold: (String) -> Unit,
     modifier: Modifier = Modifier,
     /** Height covered at the bottom (the floating TTS bar): the text can scroll above it. */
     bottomInset: Dp = 0.dp,
@@ -80,8 +81,8 @@ fun ReaderText(
     // Not state: read by the scroll effect only, written during layout. A new font size starts an
     // empty map, so the effect never measures with layouts of the old size.
     val layouts = remember(loaded, fontSizeSp, fontFamily) { HashMap<Int, TextLayoutResult>() }
-    var follow by remember(loaded) { mutableStateOf(true) }
-    var animate by remember(loaded) { mutableStateOf(false) }
+    var follow by remember(chapter.url) { mutableStateOf(true) }
+    var animate by remember(chapter.url) { mutableStateOf(false) }
     val paddingPx = with(LocalDensity.current) { PARAGRAPH_PADDING_V.roundToPx() }
     val onClick by rememberUpdatedState(onSentenceClick)
     val style = MaterialTheme.typography.bodyLarge.copy(
@@ -121,6 +122,7 @@ fun ReaderText(
                 }
             }
             itemsIndexed(chapter.paragraphs) { index, paragraph ->
+                if (index in chapter.hidden) return@itemsIndexed
                 ParagraphText(
                     paragraph = paragraph,
                     spans = spans[index],
@@ -131,6 +133,7 @@ fun ReaderText(
                         follow = true
                         onClick(it)
                     },
+                    onHold = { onParagraphHold(paragraph) },
                     onLayout = { layouts[index] = it },
                 )
             }
@@ -164,6 +167,7 @@ private fun ParagraphText(
     highlight: Color,
     style: TextStyle,
     onSentenceClick: (Int) -> Unit,
+    onHold: () -> Unit,
     onLayout: (TextLayoutResult) -> Unit,
 ) {
     val onClick by rememberUpdatedState(onSentenceClick)
@@ -188,6 +192,7 @@ private fun ParagraphText(
         onTextLayout = onLayout,
         modifier = Modifier
             .fillMaxWidth()
+            .onHold(stringResource(R.string.hide_title), onHold)
             .padding(horizontal = TEXT_PADDING_H, vertical = PARAGRAPH_PADDING_V),
     )
 }

@@ -126,7 +126,7 @@ class DownloadQueueTest {
         start('b')
         start('c')
         start('d')
-        downloader.removeFromQueue(id('b'))
+        downloader.removeFromQueue(downloader.queue.value.first { it.bookId == id('b') })
         assertEquals(listOf("c", "d"), waiting())
         downloader.clearQueue()
         open('a')

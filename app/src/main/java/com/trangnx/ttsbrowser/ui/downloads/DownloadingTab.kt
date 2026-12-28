@@ -59,7 +59,7 @@ fun DownloadingTab(
     onCancel: () -> Unit,
     onRetry: (DownloadRun) -> Unit,
     onOpenPage: (String) -> Unit,
-    onRemove: (Long) -> Unit,
+    onRemove: (DownloadRun) -> Unit,
     onClearQueue: () -> Unit,
 ) {
     if (run == null && queue.isEmpty() && failed.isEmpty()) {

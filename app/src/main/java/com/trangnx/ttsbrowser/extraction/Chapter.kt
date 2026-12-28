@@ -1,5 +1,8 @@
 package com.trangnx.ttsbrowser.extraction
 
+import com.trangnx.ttsbrowser.text.Sentence
+import com.trangnx.ttsbrowser.text.SentenceSegmenter
+
 /** Where the chapter text came from. */
 enum class ContentSource { Readability, Selector }
 
@@ -23,7 +26,12 @@ data class Chapter(
     val totalChapters: Int? = null,
     /** The editions the page offers this chapter in, its own included; empty: only one, or not known. */
     val editions: List<Edition> = emptyList(),
+    /** Indices in [paragraphs] the user's rules hide ([ContentFilter]): kept, but neither shown nor read aloud. */
+    val hidden: Set<Int> = emptySet(),
 ) {
     /** Length of the story text, without the title paragraph. */
     val length: Int get() = paragraphs.drop(if (startsWithTitle) 1 else 0).sumOf { it.length }
 }
+
+/** Sentences of what is shown of [chapter]; positions count its hidden paragraphs too, so they outlive a rule. */
+fun SentenceSegmenter.segment(chapter: Chapter): List<Sentence> = segment(chapter.paragraphs, chapter.hidden)

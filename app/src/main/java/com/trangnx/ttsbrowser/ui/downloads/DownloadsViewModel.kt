@@ -39,7 +39,7 @@ class DownloadsViewModel(
         downloader.retry(run)
     }
 
-    fun removeFromQueue(bookId: Long) = downloader.removeFromQueue(bookId)
+    fun removeFromQueue(run: DownloadRun) = downloader.removeFromQueue(run)
 
     fun clearQueue() = downloader.clearQueue()
 

@@ -31,9 +31,17 @@ data class DownloadRun(
     val result: DownloadState.Finished? = null,
     internal val fromUrl: String = "",
     internal val edition: String? = null,
+    /** Chapters already downloaded whose pages are read again, by their own URLs; null: a download that follows the next links. */
+    internal val reload: List<String>? = null,
     internal val audio: suspend () -> ChapterAudioMaker? = { null },
 ) {
     val running: Boolean get() = result == null
+
+    /** It reads the pages of downloaded chapters again instead of adding chapters. */
+    val reloads: Boolean get() = reload != null
+
+    /** A story waits, or can be retried, at most once for each of the two. */
+    internal fun isSameTask(other: DownloadRun) = bookId == other.bookId && reloads == other.reloads
 
     /** It ended on its own before all chapters were done (not stopped by the user). */
     val failed: Boolean get() = result != null && (result.failure != null || result.audioFailed)

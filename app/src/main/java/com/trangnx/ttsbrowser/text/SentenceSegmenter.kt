@@ -17,12 +17,16 @@ class SentenceSegmenter(
     private val locale: Locale = Locale.forLanguageTag("vi"),
     private val maxLength: Int = DEFAULT_MAX_LENGTH,
 ) {
-    fun segment(paragraphs: List<String>): List<Sentence> {
+    /** Paragraphs at the indices [hidden] give no sentences but still count in [Sentence.start]. */
+    fun segment(paragraphs: List<String>, hidden: Set<Int> = emptySet()): List<Sentence> {
         val result = ArrayList<Sentence>()
         var base = 0
         // BreakIterator is stateful and not thread-safe: one instance per call.
         val iterator = BreakIterator.getSentenceInstance(locale)
         paragraphs.forEachIndexed { paragraphIndex, paragraph ->
+            val textStart = base
+            base += paragraph.length + PARAGRAPH_SEPARATOR.length
+            if (paragraphIndex in hidden) return@forEachIndexed
             iterator.setText(paragraph)
             val ranges = ArrayList<Pair<Int, Int>>()
             var start = iterator.first()
@@ -35,9 +39,8 @@ class SentenceSegmenter(
                 end = iterator.next()
             }
             for ((from, to) in mergeShort(paragraph, ranges)) {
-                result += Sentence(result.size, paragraph.substring(from, to), paragraphIndex, base + from)
+                result += Sentence(result.size, paragraph.substring(from, to), paragraphIndex, textStart + from)
             }
-            base += paragraph.length + PARAGRAPH_SEPARATOR.length
         }
         return result
     }

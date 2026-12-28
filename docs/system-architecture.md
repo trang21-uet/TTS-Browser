@@ -29,7 +29,7 @@ app/src/main/java/com/trangnx/ttsbrowser/
 │   ├── library/       LibraryScreen, LibraryViewModel (mở truyện đã lưu qua ChapterLoader), DownloadChaptersSheet (sheet tải chương offline)
 │   ├── settings/      SettingsScreen, SettingsViewModel (chặn quảng cáo, tự ẩn thanh công cụ, nguồn giọng, hai giọng Edge, tốc độ/cao độ); VieneuSettingsSection, VieneuSettingsViewModel, VieneuUiState, VieneuCloneDialog, SampleAudioPlayer (máy chủ, giọng, clone từ YouTube)
 │   └── player/        MiniPlayerBar, PlayPauseButton, SleepTimerSheet
-├── extraction/        ReadabilityExtractor, ChapterLinkFinder, TextCleaner, JsResult/RawPage, PageScriptRunner, PageWebViewSettings, ElementPicker (chọn vùng thủ công), ChapterLoader/OfflineFirstChapterLoader, StoryAddress/EditionLoader (phiên bản truyện), VerificationPage, HeadlessPageLoader, AdBlocker/AdHostBlocklist (chặn host quảng cáo từ assets/ad-hosts.txt cho WebView trình duyệt và headless)
+├── extraction/        ReadabilityExtractor, ChapterLinkFinder, TextCleaner, JsResult/RawPage, PageScriptRunner, PageWebViewSettings, ElementPicker (chọn khối để lấy hoặc bỏ), ContentRules/ContentFilter/ChapterEnds/ChapterFilter (quy tắc lọc nội dung), StoryKey, ChapterLoader/OfflineFirstChapterLoader, StoryAddress/EditionLoader (phiên bản truyện), VerificationPage, HeadlessPageLoader, AdBlocker/AdHostBlocklist (chặn host quảng cáo từ assets/ad-hosts.txt cho WebView trình duyệt và headless)
 ├── text/              SentenceSegmenter, Sentence, ResumePosition (khôi phục câu theo charOffset), BookTitleSuggester
 ├── tts/
 │   ├── TtsEngine.kt          interface chung (+ TtsEvent, TtsInitException)
@@ -40,9 +40,9 @@ app/src/main/java/com/trangnx/ttsbrowser/
 │   └── vieneu/               VieneuTtsEngine, VieneuTtsClient (HTTP tới gateway), VieneuHttp (đọc phản hồi có giới hạn, ánh xạ lỗi), VieneuJson, PcmWav
 ├── playback/          PlaybackService (MediaSessionService), PlaybackConnection (MediaController, state cho UI), PlaybackUiState, TtsPlayer (SimpleBasePlayer), SpeechDriver, SentencePlaylist, AudioFocusHandler, BecomingNoisyReceiver, SleepTimer, ProgressTracker, AdjacentChapterLoader
 ├── data/
-│   ├── db/            AppDatabase, entities (Book, Progress, History, Bookmark, SiteRule), DAOs
+│   ├── db/            AppDatabase, entities (Book, Progress, History, Bookmark, ContentRule), DAOs
 │   ├── settings/      SpeechSettings (SpeechEngine, VieneuServer, SpeechPreferences), SettingsRepository (DataStore: chặn quảng cáo, cỡ chữ, phông, nền và màu chữ reader, tự ẩn thanh, engine/giọng, tốc độ/cao độ riêng mỗi engine)
-│   └── repo/          BrowsingRepository (history, bookmark), SiteRuleRepository, LibraryRepository (truyện + tiến độ), OfflineChapterRepository (chương tải offline)
+│   └── repo/          BrowsingRepository (history, bookmark), ContentRuleRepository (quy tắc lọc nội dung), LibraryRepository (truyện + tiến độ), OfflineChapterRepository (chương tải offline)
 └── di/                AppContainer
 ```
 
@@ -120,11 +120,14 @@ Không có pause/resume trong interface: player pause = `stop()` + nhớ index, 
 ### Trích nội dung (Phase 3)
 - `assets/js/`: `Readability.js` (Mozilla 0.6.0, Apache-2.0), `extract-page.js`, `element-picker.js`.
 - Mỗi lần trích: nối `Readability.js` + `extract-page.js` vào một IIFE rồi `evaluateJavascript` → chuỗi JSON (`RawPage`): text (giữ ngắt đoạn), tiêu đề, ứng viên link. Kotlin làm sạch (`TextCleaner`), chấm điểm link (`ChapterLinkFinder`), tách câu (`SentenceSegmenter`) → `Chapter` + `List<Sentence>`.
-- Thứ tự: selector trong `site_rule` theo host → Readability. Nội dung < 200 ký tự → lỗi, mời chọn vùng thủ công.
-- `element-picker.js` cài `window.__ttsPicker`; Kotlin gọi `status/parent/selector/stop` qua `evaluateJavascript` (poll 500ms), không dùng JS bridge.
+- Thứ tự: vùng đã chọn của truyện → vùng của trang web → Readability; khối cần bỏ được đánh dấu trên trang rồi xóa khỏi bản sao trước khi lấy chữ. Nội dung < 200 ký tự → lỗi, mời chọn vùng thủ công.
+- `element-picker.js` cài `window.__ttsPicker`; Kotlin gọi `status/parent/selector/exclude/showExcluded/stop` qua `evaluateJavascript` (poll 500ms), không dùng JS bridge.
+
+- Lọc nội dung (0.25.0): quy tắc ở bảng `content_rule`, phạm vi là truyện (`StoryKey`: `host/ten-truyen`) hoặc host. `Region`/`Exclude` là CSS, chỉ có tác dụng khi đọc trang. `Paragraph`/`Phrase`/`Regex` và bộ lọc tự động đầu/cuối chương (`ChapterEnds`, tắt bằng dòng `KeepEnds`) chạy trên chữ: `ContentFilter` chỉ điền `Chapter.hidden` (số thứ tự đoạn), không xóa `paragraphs`. Chương tải về vẫn lưu đủ chữ, nên bỏ quy tắc là đoạn hiện lại, và `Sentence.start`, vị trí đã lưu, audio theo câu đều còn đúng. `ChapterFilter` áp dụng ở `FilteringChapterLoader`, `ExtractionViewModel` và `ChapterAudioMaker`; `ReaderViewModel` theo dõi quy tắc để lọc lại chương đang mở và chương trong player. Quy tắc nào ẩn hết chương thì không được áp dụng.
+- Tải lại sau khi đổi quy tắc CSS: `ContentRuleRepository.pageChanges` ghi phạm vi đã đổi, `ContentRulesViewModel` hỏi rồi gọi `ChapterDownloader.reload` với danh sách URL; trang mất hoặc chuyển sang chương khác thì giữ bản cũ.
 
 ### HeadlessPageLoader — Phase 6
-- WebView không gắn vào UI (tạo bằng application context, hủy sau khi xong): tải URL, chờ `onPageFinished` rồi 500ms không có lần tải nào nữa (redirect, trang chờ Cloudflare), rồi chạy `ReadabilityExtractor` như tab trình duyệt (cùng site_rule, cùng cookie). Timeout tải 15s; lỗi tải / timeout → `Reason.LoadFailed`.
+- WebView không gắn vào UI (tạo bằng application context, hủy sau khi xong): tải URL, chờ `onPageFinished` rồi 500ms không có lần tải nào nữa (redirect, trang chờ Cloudflare), rồi chạy `ReadabilityExtractor` như tab trình duyệt (cùng quy tắc, cùng cookie). Timeout tải 15s; lỗi tải / timeout → `Reason.LoadFailed`.
 - Dùng bởi `AdjacentChapterLoader` (chương trước/sau từ media player → `load` + `playFrom(0)`, một lần một lúc) và `LibraryViewModel` (mở truyện đã lưu).
 - Các nơi mở chương không qua tab trình duyệt (`AdjacentChapterLoader`, `LibraryViewModel`, `ReaderViewModel.openChapter`) dùng `ChapterLoader` = `OfflineFirstChapterLoader`: có bản tải offline (`offline_chapter`, tìm theo `url` hoặc `requestedUrl`) thì tách câu từ đó, không thì `HeadlessPageLoader`. Chương đã tải luôn trả về ngay; nếu chưa có link chương sau, trang được tải ở nền (app scope) để tìm link và lưu vào `offline_chapter`: `ReaderViewModel` theo dõi `OfflineChapterRepository.nextUrl` để bật nút chương sau, `AdjacentChapterLoader` đọc lại link này khi chuyển chương. Chữ giữ nguyên bản đã tải vì audio được tìm theo đúng nguyên văn từng câu.
 - Cấu hình WebView chung (`PageWebViewSettings`): JS + DOM storage bật, tắt truy cập file/content; chặn scheme khác http/https.
@@ -147,7 +150,7 @@ Không có pause/resume trong interface: player pause = `stop()` + nhớ index, 
 | `history` | id, url, title, visitedAt |
 | `bookmark` | id, url, title, createdAt |
 | `story_preference` | storyKey (PK, `host/ten-truyen`), editionPath, editions (mỗi dòng `path<TAB>nhãn`), updatedAt — phiên bản đang đọc và các phiên bản đã thấy (v7) |
-| `site_rule` | host (PK), contentSelector, updatedAt — selector từ chọn vùng thủ công |
+| `content_rule` | id, scope (`host/ten-truyen` hoặc host), kind, value, createdAt — unique (scope, kind, value); thay `site_rule` từ v8 (Migration 7→8 chuyển dữ liệu cũ thành `Region`) |
 
 Schema Room export ra `app/schemas/` (Room Gradle plugin); thêm bảng ở phase sau bằng AutoMigration. Phase 2 có `history`, `bookmark` (v1); Phase 3 thêm `site_rule` (v2); Phase 6 thêm `book`, `progress` (v3). Bảng `chapter` (cache nội dung) và `book.coverUrl`/`currentChapterUrl` chưa làm: chưa có đọc offline, vị trí nằm ở `progress`.
 

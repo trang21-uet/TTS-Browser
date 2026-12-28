@@ -53,7 +53,7 @@ Còn lại: tách `ReaderScrollbar.kt`, `ReaderViewModel.kt`, `LibraryViewModel.
 ## Phase 2 (sau MVP)
 
 - Tự động sang chương sau
-- Adapter CSS selector theo trang
+- ~~Adapter CSS selector theo trang~~ — xong ở 0.25.0 (quy tắc lọc nội dung theo truyện hoặc theo trang)
 - Tải trước / đọc offline
 - ~~Chặn quảng cáo (host blocklist)~~ — xong ở 0.6.0
 - Nhập TXT/EPUB

@@ -19,6 +19,8 @@ import com.trangnx.ttsbrowser.data.settings.ReaderTheme
 import com.trangnx.ttsbrowser.data.settings.SettingsRepository
 import com.trangnx.ttsbrowser.data.settings.SpeechEngine
 import com.trangnx.ttsbrowser.data.settings.SpeechSettings
+import com.trangnx.ttsbrowser.extraction.ChapterFilter
+import com.trangnx.ttsbrowser.extraction.ChapterLoader
 import com.trangnx.ttsbrowser.extraction.ExtractionResult
 import com.trangnx.ttsbrowser.extraction.Edition
 import com.trangnx.ttsbrowser.extraction.EditionLoader
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -60,6 +63,8 @@ class ReaderViewModel(
     private val editionLoader: EditionLoader,
     private val editionStore: StoryEditionRepository,
     private val offline: OfflineChapterRepository,
+    private val filter: ChapterFilter,
+    private val freshLoader: ChapterLoader,
 ) : ViewModel() {
 
     private val _shown = MutableStateFlow<LoadedChapter?>(null)
@@ -86,7 +91,23 @@ class ReaderViewModel(
         openFrom(from) { editionLoader.switch(from.chapter, edition.path) }
     }
 
-    private fun openFrom(from: LoadedChapter, load: suspend () -> ExtractionResult) {
+    /** Reads the shown chapter's page again, after the rules for reading pages changed. */
+    fun reloadShown() {
+        val from = _shown.value ?: return
+        openFrom(from, show = ::replaceShown) { freshLoader.load(from.chapter.url) }
+    }
+
+    /** The shown chapter with another text; the player goes on in it when it holds that chapter. */
+    private fun replaceShown(chapter: LoadedChapter) {
+        _shown.value = chapter
+        playback.refresh(chapter)
+    }
+
+    private fun openFrom(
+        from: LoadedChapter,
+        show: (LoadedChapter) -> Unit = { show(it, continuing = true) },
+        load: suspend () -> ExtractionResult,
+    ) {
         if (_openingChapter.value) return
         val request = ++chapterRequest
         _openingChapter.value = true
@@ -97,7 +118,7 @@ class ReaderViewModel(
                 // The reader or player may have moved on while the page was loading.
                 if (request != chapterRequest || !isShowing(from)) return@launch
                 when (result) {
-                    is ExtractionResult.Success -> show(LoadedChapter(result.chapter, result.sentences), continuing = true)
+                    is ExtractionResult.Success -> show(LoadedChapter(result.chapter, result.sentences))
                     is ExtractionResult.Failure -> _chapterError.value = result
                 }
             } catch (e: CancellationException) {
@@ -171,6 +192,25 @@ class ReaderViewModel(
             }
         }
         viewModelScope.launch { followLateNextLinks() }
+        viewModelScope.launch { followRules(_shown) { _shown.value = it } }
+        // The player may hold another chapter than the one shown.
+        viewModelScope.launch { followRules(playback.loaded, playback::refresh) }
+    }
+
+    /** Hides or shows paragraphs of [chapter] as soon as the user changes a rule for it. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun followRules(chapter: StateFlow<LoadedChapter?>, onChanged: (LoadedChapter) -> Unit) {
+        chapter.map { it?.chapter?.url }.distinctUntilChanged()
+            .flatMapLatest { url -> if (url == null) emptyFlow() else filter.observe(url).map { url to it }.catch { if (it !is SQLException) throw it } }
+            .collectLatest { (url, rules) ->
+                val before = chapter.value?.takeIf { it.chapter.url == url } ?: return@collectLatest
+                val filtered = filter.apply(before.chapter, rules)
+                if (filtered.hidden == before.chapter.hidden) return@collectLatest
+                val sentences = filter.sentencesOf(filtered)
+                // It may have gained its next link meanwhile.
+                val now = chapter.value?.takeIf { it.chapter.url == before.chapter.url && it.chapter.paragraphs == before.chapter.paragraphs }
+                if (now != null) onChanged(LoadedChapter(now.chapter.copy(hidden = filtered.hidden), sentences))
+            }
     }
 
     /** A downloaded newest chapter opens without a next link; shows the link once its page has been checked. */
@@ -313,6 +353,8 @@ class ReaderViewModel(
                     container.editionLoader,
                     container.storyEditionRepository,
                     container.offlineChapterRepository,
+                    container.chapterFilter,
+                    container.freshChapterLoader,
                 )
             }
         }

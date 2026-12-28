@@ -8,8 +8,8 @@ class ReaderActions(
     val onBack: () -> Unit,
     /** Show the chapter's page in the browser. */
     val onOpenPage: (String) -> Unit,
-    val onPickOther: () -> Unit,
-    val onClearRule: () -> Unit,
+    /** Choose on the page, in the browser, what of it is the chapter. */
+    val onPickOnPage: (String) -> Unit,
     /** Open the "Tải chương đọc offline" sheet. */
     val onDownload: (DownloadStart) -> Unit,
     /** The voice screen of an Edge or VieNeu source; the system source opens Android's TTS settings here. */

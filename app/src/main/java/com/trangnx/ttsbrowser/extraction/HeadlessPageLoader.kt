@@ -28,9 +28,12 @@ class HeadlessPageLoader(
 ) : ChapterLoader {
     private val appContext = context.applicationContext
 
-    override suspend fun load(url: String): ExtractionResult = withContext(Dispatchers.Main) { loadAndExtract(url) }
+    override suspend fun load(url: String): ExtractionResult = load(url, rules = null)
 
-    private suspend fun loadAndExtract(url: String): ExtractionResult = coroutineScope {
+    /** Reads the page with [rules] instead of the saved ones (null: the saved ones), to try them out. */
+    suspend fun load(url: String, rules: PageRules?): ExtractionResult = withContext(Dispatchers.Main) { loadAndExtract(url, rules) }
+
+    private suspend fun loadAndExtract(url: String, rules: PageRules?): ExtractionResult = coroutineScope {
         val webView = WebView(appContext)
         val settled = CompletableDeferred<String>() // LOADED, otherwise why not
         var settle: Job? = null
@@ -73,7 +76,7 @@ class HeadlessPageLoader(
                 error == GONE -> ExtractionResult.Failure(ExtractionResult.Reason.NoContent, error)
                 error != LOADED -> ExtractionResult.Failure(ExtractionResult.Reason.LoadFailed, error)
                 VerificationPage.isRedirect(url, landed) -> ExtractionResult.Failure(ExtractionResult.Reason.NeedsVerification, checkUrl = url)
-                else -> extractor.extract(webView.asScriptRunner(), landed)
+                else -> extractor.extract(webView.asScriptRunner(), landed, rules)
             }
         } finally {
             settle?.cancel()
