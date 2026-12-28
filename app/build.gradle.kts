@@ -30,6 +30,13 @@ android {
     }
 
     signingConfigs {
+        // In the repository on purpose, so debug builds of any machine (and CI) install over each other. Never for release.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (hasReleaseSigning) {
             create("personalRelease") {
                 storeFile = rootProject.file(releaseSigning.getValue("TTS_KEYSTORE_PATH")!!)

@@ -19,7 +19,7 @@ Người dùng chọn giữ APK chưa ký trong phiên Phase 8 ngày 2026-10-26.
 | `TTS_KEY_ALIAS` | Alias của key |
 | `TTS_KEY_PASSWORD` | Mật khẩu key |
 
-Chạy lại `assembleRelease`; kết quả là `app-release.apk`. Không truyền mật khẩu qua tham số dòng lệnh, không đưa vào file tracked. `.jks` và `.keystore` đã được ignore. Giữ bản sao key an toàn: những lần cập nhật phải dùng cùng key. APK debug đã cài có thể dùng key khác; sao lưu tiến độ trước khi gỡ app để đổi key.
+Chạy lại `assembleRelease`; kết quả là `app-release.apk`. Không truyền mật khẩu qua tham số dòng lệnh, không đưa vào file tracked. `.jks` và `.keystore` đã được ignore, trừ `app/debug.keystore`: key debug cố định, công khai, để bản debug build ở máy nào hoặc trên CI cũng cài đè được lên nhau. Giữ bản sao key an toàn: những lần cập nhật phải dùng cùng key. APK debug đã cài có thể dùng key khác; sao lưu tiến độ trước khi gỡ app để đổi key.
 
 ## Phát hành tự động trên GitHub
 
